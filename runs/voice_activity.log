@@ -1,0 +1,108 @@
+[01:33:47] [HEARD_IGNORED] "Hello, are you hearing me?" (no wake word)
+[01:36:23] [HEARD_IGNORED] "open settings" (no wake word)
+[01:36:57] [MIC] Refreshed mics (2 found) -> [1] Microphone Array (Intel® Smart
+[01:36:58] [MIC] Refreshed mics (2 found) -> [1] Microphone Array (Intel® Smart
+[01:38:04] [CMD] heard="open YouTube" commands=['open youtube']
+[01:38:05] [FAST] Opened Youtube.
+[01:38:14] [CMD] heard="close YouTube tab" commands=['close tab']
+[01:38:14] [FAST] Closed current tab.
+[01:38:21] [CMD] heard="close YouTube tab" commands=['close tab']
+[01:38:21] [FAST] Closed current tab.
+[01:38:28] [CMD] heard="minimize this window" commands=['minimize window']
+[01:38:28] [FAST] Minimized active window.
+[01:38:35] [CMD] heard="close this window" commands=['close window']
+[01:38:36] [FAST] Closed active window.
+[01:38:44] [CMD] heard="open settings" commands=['open settings']
+[01:38:45] [FAST] Opened Settings.
+[01:38:52] [CMD] heard="band kar do is setting ko" commands=['close window']
+[01:38:52] [FAST] Closed active window.
+[01:39:03] [CMD] heard="minimize karo Freefall app ko" commands=['minimize window']
+[01:39:04] [FAST] Minimized active window.
+[01:39:14] [CMD] heard="open Chrome" commands=['open chrome']
+[01:39:14] [FAST] Opened Chrome.
+[01:39:22] [HEARD_IGNORED] "oh bhai kya haal bas aise hi chrome chala rahe the" (no wake word)
+[01:44:48] [CMD] heard="open YouTube" commands=['open youtube']
+[01:44:48] [FAST] Opened Youtube.
+[01:44:56] [CMD] heard="maximize the window" commands=['maximize window']
+[01:44:57] [FAST] Maximized active window.
+[01:44:57] [WATCHDOG] Wake mode idle — auto-resuming listener
+[01:45:05] [CMD] heard="search on YouTube Hitesh" commands=['search youtube for Hitesh']
+[01:45:05] [FAST] Searched YouTube for "Hitesh".
+[01:45:15] [CMD] heard="close this YouTube tab" commands=['close tab']
+[01:45:15] [FAST] Closed current tab.
+[01:45:15] [WATCHDOG] Wake mode idle — auto-resuming listener
+[01:45:25] [CMD] heard="search on this YouTube tab AI" commands=['search youtube for AI']
+[01:45:25] [FAST] Searched YouTube for "AI".
+[01:45:33] [VOICE_EMPTY] No speech recognized
+[01:45:38] [WAKE] "Jarvis" -> awaiting command
+[01:45:44] [WATCHDOG] Wake mode idle — auto-resuming listener
+[01:45:51] [WATCHDOG] Wake mode idle — auto-resuming listener
+[01:45:56] [WATCHDOG] Wake mode idle — auto-resuming listener
+[01:46:02] [WATCHDOG] Wake mode idle — auto-resuming listener
+[01:46:11] [WATCHDOG] Wake mode idle — auto-resuming listener
+[01:46:19] [WATCHDOG] Wake mode idle — auto-resuming listener
+[01:46:25] [WATCHDOG] Wake mode idle — auto-resuming listener
+[01:46:36] [WATCHDOG] Wake mode idle — auto-resuming listener
+[01:46:45] [WATCHDOG] Wake mode idle — auto-resuming listener
+[01:46:55] [WATCHDOG] Wake mode idle — auto-resuming listener
+[01:49:15] [CMD] heard="open YouTube" commands=['open youtube']
+[01:49:15] [FAST] Opened Youtube.
+[01:49:15] [CMD] heard="maximize window" commands=['maximize window']
+[01:49:15] [FAST] Maximized active window.
+[01:49:15] [CMD] heard="search on YouTube AI" commands=['search youtube for AI']
+[01:49:15] [FAST] Searched YouTube for "AI".
+[01:49:16] [WAKE] "Jarvis" -> awaiting command
+[01:49:26] [CMD] heard="open YouTube" commands=['open youtube']
+[01:49:26] [FAST] Opened Youtube.
+[01:49:26] [CMD] heard="maximize window" commands=['maximize window']
+[01:49:26] [FAST] Maximized active window.
+[01:49:27] [CMD] heard="search on YouTube AI" commands=['search youtube for AI']
+[01:49:27] [FAST] Searched YouTube for "AI".
+[01:49:27] [WAKE] "Jarvis" -> awaiting command
+[01:49:28] [WATCHDOG] Wake mode stalled — auto-resuming listener
+[01:49:28] [CMD] heard="open Chrome" commands=['open chrome']
+[01:49:28] [FAST] Opened Chrome.
+[01:49:28] [HEARD_IGNORED] "oh bhai kya haal hai" (no wake word)
+[01:49:28] [CMD] heard="scroll down" commands=['scroll down']
+[01:49:28] [FAST] Scrolled down immediately.
+[01:51:43] [CMD] heard="open YouTube" commands=['open youtube']
+[01:51:43] [FAST] Opened Youtube.
+[01:51:50] [CMD] heard="close YouTube tab" commands=['close tab']
+[01:51:50] [FAST] Closed current tab.
+[01:51:55] [HEARD_IGNORED] "minimize the window" (no wake word)
+[01:52:02] [WATCHDOG] Wake mode stalled — auto-resuming listener
+[01:52:08] [WATCHDOG] Wake mode stalled — auto-resuming listener
+[01:52:13] [WATCHDOG] Wake mode stalled — auto-resuming listener
+[01:52:17] [WATCHDOG] Wake mode stalled — auto-resuming listener
+[01:52:26] [WATCHDOG] Wake mode stalled — auto-resuming listener
+[01:52:36] [WATCHDOG] Wake mode stalled — auto-resuming listener
+[01:52:42] [WATCHDOG] Wake mode stalled — auto-resuming listener
+[01:52:58] [WATCHDOG] Wake mode stalled — auto-resuming listener
+[01:53:04] [WATCHDOG] Wake mode stalled — auto-resuming listener
+[01:53:15] [WATCHDOG] Wake mode stalled — auto-resuming listener
+[01:53:19] [WATCHDOG] Wake mode stalled — auto-resuming listener
+[01:53:44] [CMD] heard="shut down the windows" commands=['close window']
+[01:53:44] [FAST] Kept Aris running (use Stop or X to exit).
+[01:53:50] [VOICE_EMPTY] No speech recognized
+[01:53:58] [CMD] heard="open settings" commands=['open settings']
+[01:53:58] [FAST] Opened Settings.
+[01:54:05] [HEARD_IGNORED] "close the settings" (no wake word)
+[01:54:13] [WATCHDOG] Wake mode stalled — auto-resuming listener
+[01:54:25] [WATCHDOG] Wake mode stalled — auto-resuming listener
+[01:54:30] [WATCHDOG] Wake mode stalled — auto-resuming listener
+[08:44:19] [CMD] heard="open YouTube" commands=['open youtube']
+[08:44:20] [FAST] Opened Youtube.
+[08:45:05] [CMD] heard="open new tab" commands=['new tab']
+[08:45:05] [FAST] Opened a new tab.
+[08:45:10] [VOICE_EMPTY] No speech recognized
+[08:45:16] [CMD] heard="open YouTube" commands=['open youtube']
+[08:45:17] [FAST] Opened Youtube.
+[08:45:26] [VOICE_EMPTY] No speech recognized
+[08:45:43] [HEARD_IGNORED] "search it is" (no wake word)
+[08:45:54] [WATCHDOG] Wake mode stalled — auto-resuming listener
+[08:46:03] [WATCHDOG] Wake mode stalled — auto-resuming listener
+[08:46:09] [WATCHDOG] Wake mode stalled — auto-resuming listener
+[08:46:18] [WATCHDOG] Wake mode stalled — auto-resuming listener
+[08:46:23] [WATCHDOG] Wake mode stalled — auto-resuming listener
+[08:46:30] [WATCHDOG] Wake mode stalled — auto-resuming listener
+[08:46:35] [WATCHDOG] Wake mode stalled — auto-resuming listener
