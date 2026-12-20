@@ -106,3 +106,326 @@
 [08:46:23] [WATCHDOG] Wake mode stalled — auto-resuming listener
 [08:46:30] [WATCHDOG] Wake mode stalled — auto-resuming listener
 [08:46:35] [WATCHDOG] Wake mode stalled — auto-resuming listener
+[08:53:41] [CMD] heard="open file explorer" commands=['open explorer']
+[08:53:41] [FAST] Opened Explorer.
+[08:53:49] [HEARD_IGNORED] "close file explorer" (no wake word)
+[08:54:00] [WATCHDOG] Wake mode stalled — auto-resuming listener
+[08:54:04] [WATCHDOG] Wake mode stalled — auto-resuming listener
+[08:54:09] [WATCHDOG] Wake mode stalled — auto-resuming listener
+[08:54:18] [WATCHDOG] Wake mode stalled — auto-resuming listener
+[08:54:33] [WATCHDOG] Wake mode stalled — auto-resuming listener
+[08:54:39] [WATCHDOG] Wake mode stalled — auto-resuming listener
+[08:54:49] [WATCHDOG] Wake mode stalled — auto-resuming listener
+[09:03:39] [CMD] heard="open YouTube" commands=['open YouTube']
+[09:03:39] [FAST] Opened Youtube.
+[09:03:49] [CMD] heard="close YouTube" commands=['close YouTube']
+[09:03:56] [CMD] heard="close YouTube" commands=['close YouTube']
+[09:04:08] [CMD] heard="open YouTube" commands=['open youtube']
+[09:04:08] [FAST] Opened Youtube.
+[09:04:13] [VOICE_EMPTY] No speech recognized
+[09:04:18] [CMD] heard="scroll down" commands=['scroll down']
+[09:04:19] [FAST] Scrolled down.
+[09:04:27] [WAKE] "Alice" -> awaiting command
+[09:04:53] [INPUT] "close youtube"
+[09:05:31] [FAST] Youtube isn't open.
+[09:09:25] [t1] [CMD] heard="open YouTube" commands=['open youtube'] (200ms)
+[09:09:25] [-] [STATE] IDLE -> EXECUTING | execute_commands
+[09:09:25] [-] [FAST] Opened Youtube.
+[09:09:25] [-] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[09:09:25] [t2] [CMD] heard="scroll down" commands=['scroll down'] (200ms)
+[09:09:25] [-] [STATE] WAITING_FOR_FOLLOW_UP -> EXECUTING | execute_commands
+[09:09:25] [-] [FAST] Scrolled down.
+[09:09:25] [-] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[09:09:25] [t3] [CMD] heard="scroll up" commands=['scroll up'] (200ms)
+[09:09:25] [-] [STATE] WAITING_FOR_FOLLOW_UP -> EXECUTING | execute_commands
+[09:09:25] [-] [FAST] Scrolled up.
+[09:09:25] [-] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[09:09:25] [t4] [CMD] heard="open new tab" commands=['new tab'] (200ms)
+[09:09:25] [-] [STATE] WAITING_FOR_FOLLOW_UP -> EXECUTING | execute_commands
+[09:09:25] [-] [FAST] Opened a new tab.
+[09:09:25] [-] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[09:09:25] [t5] [CMD] heard="search youtube for react" commands=['search youtube for react'] (200ms)
+[09:09:25] [-] [STATE] WAITING_FOR_FOLLOW_UP -> EXECUTING | execute_commands
+[09:09:25] [-] [FAST] Searched YouTube for "react".
+[09:09:25] [-] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[09:09:26] [t6] [CMD] heard="maximize window" commands=['maximize window'] (200ms)
+[09:09:26] [-] [STATE] WAITING_FOR_FOLLOW_UP -> EXECUTING | execute_commands
+[09:09:26] [-] [FAST] Maximized active window.
+[09:09:26] [-] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[09:09:26] [t7] [CMD] heard="minimize window" commands=['minimize window'] (200ms)
+[09:09:26] [-] [STATE] WAITING_FOR_FOLLOW_UP -> EXECUTING | execute_commands
+[09:09:26] [-] [FAST] Minimized active window.
+[09:09:26] [-] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[09:09:26] [t8] [CMD] heard="open chrome" commands=['open chrome'] (200ms)
+[09:09:26] [-] [STATE] WAITING_FOR_FOLLOW_UP -> EXECUTING | execute_commands
+[09:09:26] [-] [FAST] Opened Chrome.
+[09:09:26] [-] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[09:09:26] [t9] [CMD] heard="close tab" commands=['close tab'] (200ms)
+[09:09:26] [-] [STATE] WAITING_FOR_FOLLOW_UP -> EXECUTING | execute_commands
+[09:09:26] [-] [FAST] Closed current tab.
+[09:09:26] [-] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[09:09:26] [t10] [CMD] heard="thank you" commands=[] (200ms)
+[09:09:26] [chatter] [HEARD_IGNORED] "random talk with friends" (no wake word) (150ms)
+[09:09:38] [t1] [CMD] heard="open YouTube" commands=['open youtube'] (200ms)
+[09:09:38] [-] [STATE] IDLE -> EXECUTING | execute_commands
+[09:09:38] [-] [FAST] Opened Youtube.
+[09:09:38] [-] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[09:09:38] [t2] [CMD] heard="scroll down" commands=['scroll down'] (200ms)
+[09:09:38] [-] [STATE] WAITING_FOR_FOLLOW_UP -> EXECUTING | execute_commands
+[09:09:38] [-] [FAST] Scrolled down.
+[09:09:38] [-] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[09:09:38] [t3] [CMD] heard="scroll up" commands=['scroll up'] (200ms)
+[09:09:38] [-] [STATE] WAITING_FOR_FOLLOW_UP -> EXECUTING | execute_commands
+[09:09:38] [-] [FAST] Scrolled up.
+[09:09:38] [-] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[09:09:38] [t4] [CMD] heard="open new tab" commands=['new tab'] (200ms)
+[09:09:38] [-] [STATE] WAITING_FOR_FOLLOW_UP -> EXECUTING | execute_commands
+[09:09:38] [-] [FAST] Opened a new tab.
+[09:09:38] [-] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[09:09:38] [t5] [CMD] heard="search youtube for react" commands=['search youtube for react'] (200ms)
+[09:09:38] [-] [STATE] WAITING_FOR_FOLLOW_UP -> EXECUTING | execute_commands
+[09:09:38] [-] [FAST] Searched YouTube for "react".
+[09:09:38] [-] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[09:09:38] [t6] [CMD] heard="maximize window" commands=['maximize window'] (200ms)
+[09:09:38] [-] [STATE] WAITING_FOR_FOLLOW_UP -> EXECUTING | execute_commands
+[09:09:38] [-] [FAST] Maximized active window.
+[09:09:38] [-] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[09:09:38] [t7] [CMD] heard="minimize window" commands=['minimize window'] (200ms)
+[09:09:38] [-] [STATE] WAITING_FOR_FOLLOW_UP -> EXECUTING | execute_commands
+[09:09:38] [-] [FAST] Minimized active window.
+[09:09:38] [-] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[09:09:38] [t8] [CMD] heard="open chrome" commands=['open chrome'] (200ms)
+[09:09:38] [-] [STATE] WAITING_FOR_FOLLOW_UP -> EXECUTING | execute_commands
+[09:09:38] [-] [FAST] Opened Chrome.
+[09:09:38] [-] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[09:09:38] [t9] [CMD] heard="close tab" commands=['close tab'] (200ms)
+[09:09:38] [-] [STATE] WAITING_FOR_FOLLOW_UP -> EXECUTING | execute_commands
+[09:09:38] [-] [FAST] Closed current tab.
+[09:09:38] [-] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[09:09:38] [t10] [CMD] heard="thank you" commands=[] (200ms)
+[09:09:38] [chatter] [HEARD_IGNORED] "random talk with friends" (no wake word) (150ms)
+[09:30:17] [-] [STATE] IDLE -> LISTENING | mic_started
+[09:30:22] [b0d716ac] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[09:30:25] [b0d716ac] [CMD] heard="open YouTube and play some interesting video" commands=['open youtube', 'play'] (2298ms)
+[09:30:25] [b0d716ac] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[09:30:25] [b0d716ac] [FAST] Opened Youtube. → Toggled play/pause.
+[09:30:25] [b0d716ac] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[09:30:26] [b0d716ac] [STATE] WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started
+[09:30:35] [572d1714] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[09:30:37] [572d1714] [CMD] heard="Alice, refresh and zoom in" commands=['refresh', 'zoom in'] (1701ms)
+[09:30:37] [572d1714] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[09:30:37] [572d1714] [FAST] Refreshed page. → Zoomed in.
+[09:30:37] [572d1714] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[09:30:38] [572d1714] [STATE] WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started
+[09:30:45] [c597044b] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[09:30:48] [c597044b] [CMD] heard="ladies" commands=[] (2461ms)
+[09:30:48] [c597044b] [STATE] TRANSCRIBING -> LISTENING | mic_started
+[09:30:56] [d5666ec7] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[09:31:02] [d5666ec7] [STATE] TRANSCRIBING -> LISTENING | mic_started
+[09:31:08] [00c6e872] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[09:31:11] [00c6e872] [STATE] TRANSCRIBING -> LISTENING | mic_started
+[09:31:17] [8ec7d550] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[09:31:21] [8ec7d550] [STATE] TRANSCRIBING -> LISTENING | mic_started
+[09:31:29] [b53f6227] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[09:31:32] [b53f6227] [STATE] TRANSCRIBING -> LISTENING | mic_started
+[09:31:36] [517f878c] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[09:31:39] [517f878c] [STATE] TRANSCRIBING -> LISTENING | mic_started
+[10:51:35] [-] [STATE] IDLE -> LISTENING | mic_started
+[10:51:40] [21d19bb1] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[10:51:42] [21d19bb1] [CMD] heard="open Chrome" commands=['open Chrome'] (2091ms)
+[10:51:42] [21d19bb1] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[10:51:42] [21d19bb1] [FAST] Opened Chrome.
+[10:51:42] [21d19bb1] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[10:51:43] [21d19bb1] [STATE] WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started
+[10:51:50] [2c66dc15] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[10:51:53] [2c66dc15] [CMD] heard="open ChatGPT in Chrome and maximize the screen" commands=['open ChatGPT', 'maximize window'] (2562ms)
+[10:51:53] [2c66dc15] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[10:51:54] [2c66dc15] [FAST] Opened Chatgpt. → Maximized active window.
+[10:51:54] [2c66dc15] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[10:51:54] [2c66dc15] [STATE] WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started
+[10:52:00] [3847ba3f] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[10:52:02] [3847ba3f] [CMD] heard="Alice, refresh the page" commands=['refresh'] (2285ms)
+[10:52:02] [3847ba3f] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[10:52:02] [3847ba3f] [FAST] Refreshed page.
+[10:52:02] [3847ba3f] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[10:52:03] [3847ba3f] [STATE] WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started
+[10:52:06] [f82fa3d1] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[10:52:08] [f82fa3d1] [CMD] heard="chat GPT" commands=['open ChatGPT'] (1861ms)
+[10:52:08] [f82fa3d1] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[10:52:08] [f82fa3d1] [FAST] Opened Chatgpt.
+[10:52:08] [f82fa3d1] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[10:52:09] [f82fa3d1] [STATE] WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started
+[10:52:13] [f2d72137] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[10:52:15] [f2d72137] [VOICE_EMPTY] No speech recognized (2116ms)
+[10:52:15] [f2d72137] [STATE] TRANSCRIBING -> LISTENING | mic_started
+[10:52:18] [0bacdf1a] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[10:52:20] [0bacdf1a] [CMD] heard="close open tab of ChatGPT" commands=['close tab'] (1661ms)
+[10:52:20] [0bacdf1a] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[10:52:20] [0bacdf1a] [FAST] Closed current tab.
+[10:52:20] [0bacdf1a] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[10:52:20] [0bacdf1a] [STATE] WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started
+[10:52:28] [231ed3ac] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[10:52:30] [231ed3ac] [CMD] heard="scroll down left side of chat" commands=['scroll down'] (2003ms)
+[10:52:30] [231ed3ac] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[10:52:30] [231ed3ac] [FAST] Scrolled down.
+[10:52:30] [231ed3ac] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[10:52:31] [231ed3ac] [STATE] WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started
+[10:52:36] [f12ce15c] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[10:52:39] [f12ce15c] [CMD] heard="scroll left side of" commands=['scroll down'] (2924ms)
+[10:52:39] [f12ce15c] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[10:52:39] [f12ce15c] [FAST] Scrolled down.
+[10:52:39] [f12ce15c] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[10:52:39] [f12ce15c] [STATE] WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started
+[10:52:41] [d331810c] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[10:52:43] [d331810c] [VOICE_EMPTY] No speech recognized (1617ms)
+[10:52:43] [d331810c] [STATE] TRANSCRIBING -> LISTENING | mic_started
+[10:52:47] [fc69a9bb] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[10:52:52] [fc69a9bb] [CMD] heard="setting ko kholo" commands=['open settings'] (5321ms)
+[10:52:52] [fc69a9bb] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[10:52:53] [fc69a9bb] [FAST] Opened Settings.
+[10:52:53] [fc69a9bb] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[10:52:53] [fc69a9bb] [STATE] WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started
+[10:52:58] [64caadf8] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[10:53:00] [64caadf8] [CMD] heard="setting ko minimize karo" commands=['minimize window'] (1839ms)
+[10:53:00] [64caadf8] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[10:53:00] [64caadf8] [FAST] Minimized active window.
+[10:53:00] [64caadf8] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[10:53:00] [64caadf8] [STATE] WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started
+[10:53:05] [55559ce2] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[10:53:07] [55559ce2] [CMD] heard="etting ko band kar do" commands=['close settings'] (1978ms)
+[10:53:07] [55559ce2] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[10:53:07] [55559ce2] [APPROVAL_WAIT] ['close settings']
+[10:53:07] [55559ce2] [STATE] EXECUTING -> LISTENING | mic_started
+[10:53:12] [224217b3] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[10:53:14] [224217b3] [CMD] heard="Steam kholo" commands=['open Steam'] (1941ms)
+[10:53:14] [224217b3] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[10:53:14] [224217b3] [FAST] Opened Steam.
+[10:53:14] [224217b3] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[10:53:14] [224217b3] [STATE] WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started
+[10:53:20] [23b09c0f] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[10:53:23] [23b09c0f] [CMD] heard="Steam ko maximize karo" commands=['maximize window'] (2725ms)
+[10:53:23] [23b09c0f] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[10:53:23] [23b09c0f] [FAST] Maximized active window.
+[10:53:23] [23b09c0f] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[10:53:23] [23b09c0f] [STATE] WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started
+[10:53:34] [d957b5ed] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[10:53:35] [d957b5ed] [CMD] heard="Alice, Steam ko band kar do" commands=['close Steam'] (1898ms)
+[10:53:36] [d957b5ed] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[10:53:36] [d957b5ed] [APPROVAL_WAIT] ['close Steam']
+[10:53:36] [d957b5ed] [STATE] EXECUTING -> LISTENING | mic_started
+[10:53:41] [d957b5ed] [FAST] Closed Steam.
+[10:53:41] [d957b5ed] [STATE] LISTENING -> WAITING_FOR_FOLLOW_UP | followup_open
+[10:53:41] [93660318] [STATE] WAITING_FOR_FOLLOW_UP -> TRANSCRIBING | speech_ended
+[10:53:43] [93660318] [VOICE_EMPTY] No speech recognized (1865ms)
+[10:53:44] [93660318] [STATE] TRANSCRIBING -> LISTENING | mic_started
+[10:53:49] [6b06ca18] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[10:53:53] [6b06ca18] [CMD] heard="Steam ko dobara open karo aur setting ko band kar do" commands=['open Steam', 'close settings'] (3891ms)
+[10:53:53] [6b06ca18] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[10:53:53] [6b06ca18] [APPROVAL_WAIT] ['open Steam', 'close settings']
+[10:53:53] [6b06ca18] [STATE] EXECUTING -> LISTENING | mic_started
+[10:53:56] [3dbf0149] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[10:53:57] [3dbf0149] [FAST] Opened Steam. → Closed Settings.
+[10:53:57] [3dbf0149] [STATE] TRANSCRIBING -> WAITING_FOR_FOLLOW_UP | followup_open
+[10:53:58] [3dbf0149] [CMD] heard="Steam ko dobara open karo aur setting ko band kar do" commands=['open Steam', 'close settings'] (1599ms)
+[10:53:58] [3dbf0149] [STATE] WAITING_FOR_FOLLOW_UP -> EXECUTING | execute_commands
+[10:53:58] [3dbf0149] [APPROVAL_WAIT] ['open Steam', 'close settings']
+[10:53:58] [3dbf0149] [STATE] EXECUTING -> LISTENING | mic_started
+[10:54:01] [3dbf0149] [FAST] Opened Steam. → Settings isn't open.
+[10:54:01] [3dbf0149] [STATE] LISTENING -> WAITING_FOR_FOLLOW_UP | followup_open
+[10:54:09] [d9302471] [STATE] WAITING_FOR_FOLLOW_UP -> TRANSCRIBING | speech_ended
+[10:54:12] [d9302471] [CMD] heard="Alice, Steam ko dobara open karo aur setting ko band kar do" commands=['open Steam', 'close settings'] (2916ms)
+[10:54:12] [d9302471] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[10:54:12] [d9302471] [APPROVAL_WAIT] ['open Steam', 'close settings']
+[10:54:12] [d9302471] [STATE] EXECUTING -> LISTENING | mic_started
+[10:54:18] [d9302471] [FAST] Opened Steam. → Settings isn't open.
+[10:54:18] [d9302471] [STATE] LISTENING -> WAITING_FOR_FOLLOW_UP | followup_open
+[10:54:20] [8d7b4025] [STATE] WAITING_FOR_FOLLOW_UP -> TRANSCRIBING | speech_ended
+[10:54:23] [8d7b4025] [CMD] heard="Alice, Steam ko dobara open karo aur setting ko band kar do" commands=['open Steam', 'close settings'] (2584ms)
+[10:54:23] [8d7b4025] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[10:54:23] [8d7b4025] [APPROVAL_WAIT] ['open Steam', 'close settings']
+[10:54:23] [8d7b4025] [STATE] EXECUTING -> LISTENING | mic_started
+[10:54:34] [8d7b4025] [FAST] Opened Steam. → Settings isn't open.
+[10:54:34] [8d7b4025] [STATE] LISTENING -> WAITING_FOR_FOLLOW_UP | followup_open
+[10:54:37] [8d7b4025] [STATE] WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started
+[10:54:42] [052c9966] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[10:54:44] [052c9966] [CMD] heard="click dismiss on the screen you are seeing" commands=['click dismiss'] (1934ms)
+[10:54:44] [052c9966] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[10:54:50] [052c9966] [STATE] EXECUTING -> LISTENING | mic_started
+[10:54:53] [62757106] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[10:54:54] [62757106] [HEARD_IGNORED] "scroll down karo page ko" (no wake word) (1556ms)
+[10:54:55] [62757106] [STATE] TRANSCRIBING -> LISTENING | mic_started
+[10:54:58] [b0541fd6] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[10:55:00] [b0541fd6] [STATE] TRANSCRIBING -> LISTENING | mic_started
+[10:55:03] [2787fa65] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[10:55:06] [2787fa65] [STATE] TRANSCRIBING -> LISTENING | mic_started
+[10:55:11] [9d9a1649] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[10:55:14] [9d9a1649] [STATE] TRANSCRIBING -> LISTENING | mic_started
+[10:55:19] [523ca97c] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[10:55:23] [523ca97c] [STATE] TRANSCRIBING -> LISTENING | mic_started
+[10:55:26] [d57f052a] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[10:55:29] [d57f052a] [STATE] TRANSCRIBING -> LISTENING | mic_started
+[10:56:03] [df0a66fc] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[10:56:07] [df0a66fc] [STATE] TRANSCRIBING -> LISTENING | mic_started
+[10:56:38] [a834a65b] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[10:56:41] [a834a65b] [STATE] TRANSCRIBING -> LISTENING | mic_started
+[10:56:53] [-] [STATE] IDLE -> LISTENING | mic_started
+[10:57:00] [2a40a852] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[10:57:02] [2a40a852] [HEARD_IGNORED] "jo tab khula hua hai anti gravity ka wahan par jao" (no wake word) (1969ms)
+[10:57:02] [2a40a852] [STATE] TRANSCRIBING -> LISTENING | mic_started
+[10:57:05] [e40002c0] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[10:57:08] [e40002c0] [STATE] TRANSCRIBING -> LISTENING | mic_started
+[10:57:13] [86cc6810] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[10:57:15] [86cc6810] [STATE] TRANSCRIBING -> LISTENING | mic_started
+[10:57:20] [a8a54d5d] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[10:57:27] [-] [STATE] IDLE -> LISTENING | mic_started
+[10:57:34] [94e8c02d] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[10:57:46] [94e8c02d] [HEARD_IGNORED] "Anti-gravity ka tab open karo jo pehle se open hai" (no wake word) (12108ms)
+[10:57:47] [94e8c02d] [STATE] TRANSCRIBING -> LISTENING | mic_started
+[10:57:54] [7bea340d] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[10:57:57] [7bea340d] [STATE] TRANSCRIBING -> LISTENING | mic_started
+[10:57:59] [6f192d2f] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[11:03:26] [-] [STATE] IDLE -> LISTENING | mic_started
+[11:03:34] [c082827f] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[11:03:36] [c082827f] [HEARD_IGNORED] "open settings" (no wake word) (2229ms)
+[11:03:36] [c082827f] [STATE] TRANSCRIBING -> LISTENING | mic_started
+[11:03:40] [8dc11c50] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[11:03:43] [8dc11c50] [STATE] TRANSCRIBING -> LISTENING | mic_started
+[11:03:46] [20b77366] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[11:03:49] [20b77366] [STATE] TRANSCRIBING -> LISTENING | mic_started
+[11:03:55] [13358fe6] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[11:03:59] [13358fe6] [STATE] TRANSCRIBING -> LISTENING | mic_started
+[11:03:59] [13358fe6] [STATE] LISTENING -> IDLE | stop_all
+[14:58:18] [-] [STATE] IDLE -> LISTENING | mic_started
+[14:58:25] [a3bb886e] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[14:58:28] [a3bb886e] [CMD] heard="open YouTube ChatGPT and" commands=['open youtube', 'open chatgpt'] (2789ms)
+[14:58:28] [a3bb886e] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[14:58:29] [a3bb886e] [FAST] Opened Youtube. → Opened Chatgpt.
+[14:58:29] [a3bb886e] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[14:58:29] [a3bb886e] [STATE] WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started
+[14:58:34] [4b87c84d] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[14:58:36] [4b87c84d] [CMD] heard="close ChatGPT and YouTube" commands=['close chatgpt', 'close youtube'] (1837ms)
+[14:58:36] [4b87c84d] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[14:58:37] [4b87c84d] [FAST] Closed the Chatgpt tab. → Closed the Youtube tab.
+[14:58:37] [4b87c84d] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[14:58:37] [4b87c84d] [STATE] WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started
+[14:58:42] [2fe27d5d] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[14:58:44] [2fe27d5d] [CMD] heard="Alice and" commands=[] (1726ms)
+[14:58:45] [2fe27d5d] [STATE] TRANSCRIBING -> LISTENING | mic_started
+[14:58:46] [24a441ed] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[14:58:49] [24a441ed] [STATE] TRANSCRIBING -> LISTENING | mic_started
+[14:58:55] [d036e458] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[14:58:58] [d036e458] [STATE] TRANSCRIBING -> LISTENING | mic_started
+[14:59:01] [3448fab2] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[14:59:04] [3448fab2] [STATE] TRANSCRIBING -> LISTENING | mic_started
+[14:59:12] [3a990fb0] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[14:59:16] [3a990fb0] [STATE] TRANSCRIBING -> LISTENING | mic_started
+[14:59:22] [3ff82de2] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[14:59:25] [3ff82de2] [STATE] TRANSCRIBING -> LISTENING | mic_started
+[14:59:28] [308bd396] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[14:59:31] [308bd396] [STATE] TRANSCRIBING -> LISTENING | mic_started
+[14:59:36] [11b93636] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[14:59:39] [11b93636] [STATE] TRANSCRIBING -> LISTENING | mic_started
+[14:59:44] [900be109] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[14:59:48] [900be109] [STATE] TRANSCRIBING -> LISTENING | mic_started
+[14:59:51] [65b4b312] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[14:59:54] [65b4b312] [STATE] TRANSCRIBING -> LISTENING | mic_started
