@@ -1712,8 +1712,302 @@ def format_observation_for_ai(obs: dict) -> str:
     return f"{base} {tab_sum}" if tab_sum else base
 
 
-def build_unified_context(memory=None, include_media: bool = False) -> dict:
-    """Phase B unified context snapshot: desktop + CDP browser tabs + memory + optional GSMTC."""
+_PS_UIA_OBSERVE = r"""
+$ErrorActionPreference = 'SilentlyContinue'
+Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
+$targetHwnd = 0
+if ($env:NOVA_UIA_HWND) { $targetHwnd = [int64]$env:NOVA_UIA_HWND }
+$maxItems = 25
+if ($env:NOVA_UIA_MAX) { $maxItems = [int]$env:NOVA_UIA_MAX }
+$win = $null
+if ($targetHwnd -ne 0) {
+    $win = [System.Windows.Automation.AutomationElement]::FromHandle([IntPtr]$targetHwnd)
+}
+if ($null -eq $win) {
+    $fe = [System.Windows.Automation.AutomationElement]::FocusedElement
+    $walker = [System.Windows.Automation.TreeWalker]::ControlViewWalker
+    $cur = $fe
+    while ($null -ne $cur -and $cur.Current.ControlType -ne [System.Windows.Automation.ControlType]::Window) {
+        $p = $walker.GetParent($cur)
+        if ($null -eq $p -or $p -eq [System.Windows.Automation.AutomationElement]::RootElement) { break }
+        $cur = $p
+    }
+    $win = $cur
+}
+if ($null -eq $win) { Write-Output '[]'; exit 0 }
+$ctProp = [System.Windows.Automation.AutomationElement]::ControlTypeProperty
+$cond = [System.Windows.Automation.OrCondition]::new(
+    [System.Windows.Automation.PropertyCondition]::new($ctProp, [System.Windows.Automation.ControlType]::Button),
+    [System.Windows.Automation.PropertyCondition]::new($ctProp, [System.Windows.Automation.ControlType]::Edit),
+    [System.Windows.Automation.PropertyCondition]::new($ctProp, [System.Windows.Automation.ControlType]::Document),
+    [System.Windows.Automation.PropertyCondition]::new($ctProp, [System.Windows.Automation.ControlType]::TabItem),
+    [System.Windows.Automation.PropertyCondition]::new($ctProp, [System.Windows.Automation.ControlType]::ListItem),
+    [System.Windows.Automation.PropertyCondition]::new($ctProp, [System.Windows.Automation.ControlType]::MenuItem),
+    [System.Windows.Automation.PropertyCondition]::new($ctProp, [System.Windows.Automation.ControlType]::Hyperlink),
+    [System.Windows.Automation.PropertyCondition]::new($ctProp, [System.Windows.Automation.ControlType]::CheckBox),
+    [System.Windows.Automation.PropertyCondition]::new($ctProp, [System.Windows.Automation.ControlType]::RadioButton),
+    [System.Windows.Automation.PropertyCondition]::new($ctProp, [System.Windows.Automation.ControlType]::ComboBox)
+)
+$els = $win.FindAll([System.Windows.Automation.TreeScope]::Descendants, $cond)
+$out = @()
+$idx = 0
+foreach ($e in $els) {
+    if ($out.Count -ge $maxItems) { break }
+    $c = $e.Current
+    $ct = ($c.ControlType.ProgrammaticName -replace '^ControlType\.', '')
+    if ($ct -notin @('Button','Edit','Document','TabItem','ListItem','MenuItem','Hyperlink','CheckBox','RadioButton','ComboBox','Text')) { continue }
+    $name = [string]$c.Name
+    if ([string]::IsNullOrWhiteSpace($name) -and $ct -notin @('Edit','Document')) { continue }
+    $r = $c.BoundingRectangle
+    if ($r.Width -le 0 -or $r.Height -le 0 -or [double]::IsInfinity($r.Left)) { continue }
+    $val = ''
+    if ($c.IsPassword) {
+        $val = '[REDACTED_PASSWORD]'
+    } elseif ($ct -in @('Edit','Document')) {
+        $vp = $null
+        if ($e.TryGetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern, [ref]$vp)) {
+            $rawV = [string]$vp.Current.Value
+            if ($rawV.Length -gt 120) { $rawV = $rawV.Substring(0, 120) }
+            $val = $rawV
+        }
+    }
+    $idx++
+    $out += [pscustomobject]@{
+        id = "uia_$idx"
+        name = $(if ($name.Length -gt 60) { $name.Substring(0, 60) } else { $name })
+        control_type = $ct
+        rect = @([int]$r.Left, [int]$r.Top, [int]$r.Right, [int]$r.Bottom)
+        enabled = [bool]$c.IsEnabled
+        focused = [bool]$c.HasKeyboardFocus
+        value = $val
+        source = 'uia'
+    }
+}
+if ($out.Count -eq 0) { Write-Output '[]' } else { $out | ConvertTo-Json -Compress }
+"""
+
+
+_PS_UIA_WORKER = r"""
+$ErrorActionPreference = 'SilentlyContinue'
+Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
+$ctProp = [System.Windows.Automation.AutomationElement]::ControlTypeProperty
+$cond = [System.Windows.Automation.OrCondition]::new(
+    [System.Windows.Automation.PropertyCondition]::new($ctProp, [System.Windows.Automation.ControlType]::Button),
+    [System.Windows.Automation.PropertyCondition]::new($ctProp, [System.Windows.Automation.ControlType]::Edit),
+    [System.Windows.Automation.PropertyCondition]::new($ctProp, [System.Windows.Automation.ControlType]::Document),
+    [System.Windows.Automation.PropertyCondition]::new($ctProp, [System.Windows.Automation.ControlType]::TabItem),
+    [System.Windows.Automation.PropertyCondition]::new($ctProp, [System.Windows.Automation.ControlType]::ListItem),
+    [System.Windows.Automation.PropertyCondition]::new($ctProp, [System.Windows.Automation.ControlType]::MenuItem),
+    [System.Windows.Automation.PropertyCondition]::new($ctProp, [System.Windows.Automation.ControlType]::Hyperlink),
+    [System.Windows.Automation.PropertyCondition]::new($ctProp, [System.Windows.Automation.ControlType]::CheckBox),
+    [System.Windows.Automation.PropertyCondition]::new($ctProp, [System.Windows.Automation.ControlType]::RadioButton),
+    [System.Windows.Automation.PropertyCondition]::new($ctProp, [System.Windows.Automation.ControlType]::ComboBox)
+)
+$walker = [System.Windows.Automation.TreeWalker]::ControlViewWalker
+[Console]::Out.WriteLine('{"ready":true}')
+[Console]::Out.Flush()
+while ($null -ne ($line = [Console]::In.ReadLine())) {
+    if ($line -eq 'EXIT') { break }
+    $reqId = ''
+    try {
+        $req = $line | ConvertFrom-Json
+        $reqId = [string]$req.req_id
+        $targetHwnd = [int64]$req.hwnd
+        $maxItems = [Math]::Max(1, [Math]::Min(60, [int]$req.max))
+        $win = $null
+        if ($targetHwnd -ne 0) {
+            $win = [System.Windows.Automation.AutomationElement]::FromHandle([IntPtr]$targetHwnd)
+        }
+        if ($null -eq $win) {
+            $cur = [System.Windows.Automation.AutomationElement]::FocusedElement
+            while ($null -ne $cur -and $cur.Current.ControlType -ne [System.Windows.Automation.ControlType]::Window) {
+                $p = $walker.GetParent($cur)
+                if ($null -eq $p -or $p -eq [System.Windows.Automation.AutomationElement]::RootElement) { break }
+                $cur = $p
+            }
+            $win = $cur
+        }
+        $out = @()
+        if ($null -ne $win) {
+            $els = $win.FindAll([System.Windows.Automation.TreeScope]::Descendants, $cond)
+            $idx = 0
+            foreach ($e in $els) {
+                if ($out.Count -ge $maxItems) { break }
+                $c = $e.Current
+                $ct = ($c.ControlType.ProgrammaticName -replace '^ControlType\.', '')
+                $name = [string]$c.Name
+                if ([string]::IsNullOrWhiteSpace($name) -and $ct -notin @('Edit','Document')) { continue }
+                $r = $c.BoundingRectangle
+                if ($r.Width -le 0 -or $r.Height -le 0 -or [double]::IsInfinity($r.Left)) { continue }
+                $val = ''
+                if ($c.IsPassword) {
+                    $val = '[REDACTED_PASSWORD]'
+                } elseif ($ct -in @('Edit','Document')) {
+                    $vp = $null
+                    if ($e.TryGetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern, [ref]$vp)) {
+                        $rawV = [string]$vp.Current.Value
+                        if ($rawV.Length -gt 120) { $rawV = $rawV.Substring(0, 120) }
+                        $val = $rawV
+                    }
+                }
+                $idx++
+                $out += [pscustomobject]@{
+                    id = "uia_$idx"
+                    name = $(if ($name.Length -gt 60) { $name.Substring(0, 60) } else { $name })
+                    control_type = $ct
+                    rect = @([int]$r.Left, [int]$r.Top, [int]$r.Right, [int]$r.Bottom)
+                    enabled = [bool]$c.IsEnabled
+                    focused = [bool]$c.HasKeyboardFocus
+                    value = $val
+                    source = 'uia'
+                }
+            }
+        }
+        $resp = [pscustomobject]@{ req_id = $reqId; ok = $true; items = $out }
+        [Console]::Out.WriteLine(($resp | ConvertTo-Json -Compress -Depth 5))
+    } catch {
+        $resp = [pscustomobject]@{ req_id = $reqId; ok = $false; items = @() }
+        [Console]::Out.WriteLine(($resp | ConvertTo-Json -Compress))
+    }
+    [Console]::Out.Flush()
+}
+"""
+
+
+class _PersistentUIAWorker:
+    """Lazy-started persistent PowerShell UIA helper (loads .NET UIA once, clean shutdown)."""
+
+    def __init__(self) -> None:
+        self._proc: subprocess.Popen[str] | None = None
+        self._lock = threading.Lock()
+        self._restarts = 0
+        self._max_restarts = 3
+        self._seq = 0
+
+    def _ensure_started(self) -> bool:
+        if self._proc is not None and self._proc.poll() is None:
+            return True
+        if self._restarts >= self._max_restarts:
+            return False
+        self._restarts += 1
+        try:
+            proc = subprocess.Popen(
+                ["powershell", "-NoProfile", "-Command", _PS_UIA_WORKER],
+                stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                text=True, encoding="utf-8", errors="replace", bufsize=1,
+                creationflags=subprocess.CREATE_NO_WINDOW,
+            )
+            ready = proc.stdout.readline() if proc.stdout else ""
+            if '"ready":true' not in ready:
+                proc.terminate()
+                return False
+            self._proc = proc
+            return True
+        except Exception:
+            self._proc = None
+            return False
+
+    def query(self, hwnd: int, max_elements: int) -> list[dict] | None:
+        with self._lock:
+            if not self._ensure_started() or self._proc is None or not self._proc.stdin or not self._proc.stdout:
+                return None
+            self._seq += 1
+            rid = f"u{self._seq}"
+            try:
+                req = json.dumps({"req_id": rid, "hwnd": int(hwnd), "max": int(max_elements)})
+                self._proc.stdin.write(req + "\n")
+                self._proc.stdin.flush()
+                line = self._proc.stdout.readline()
+                if not line:
+                    self._terminate_locked()
+                    return None
+                obj = json.loads(line)
+                if obj.get("req_id") == rid and obj.get("ok"):
+                    self._restarts = 0
+                    items = obj.get("items")
+                    return items if isinstance(items, list) else []
+                return None
+            except Exception:
+                self._terminate_locked()
+                return None
+
+    def _terminate_locked(self) -> None:
+        proc = self._proc
+        self._proc = None
+        if proc is not None and proc.poll() is None:
+            try:
+                if proc.stdin:
+                    proc.stdin.write("EXIT\n")
+                    proc.stdin.flush()
+                proc.wait(timeout=1.5)
+            except Exception:
+                try:
+                    proc.terminate()
+                except Exception:
+                    pass
+
+    def shutdown(self) -> None:
+        with self._lock:
+            self._terminate_locked()
+
+
+_uia_worker = _PersistentUIAWorker()
+
+
+def shutdown_uia_worker() -> None:
+    """Cleanly terminate the persistent UIA helper process (zero orphan PowerShell)."""
+    _uia_worker.shutdown()
+
+
+import atexit
+atexit.register(shutdown_uia_worker)
+
+
+_UIA_CACHE_TTL_S = 2.5
+_uia_cache: dict[int, tuple[float, list[dict]]] = {}
+
+
+def reset_uia_cache() -> None:
+    _uia_cache.clear()
+
+
+def observe_ui_elements(hwnd: int = 0, max_elements: int = 25, use_cache: bool = True) -> list[dict]:
+    """Level-2 native Windows UI Automation reader (persistent worker + 2.5s TTL cache + one-shot fallback)."""
+    if os.name != "nt":
+        return []
+    key = int(hwnd or 0)
+    now = time.monotonic()
+    if use_cache and key in _uia_cache:
+        ts, cached = _uia_cache[key]
+        if (now - ts) < _UIA_CACHE_TTL_S:
+            return list(cached[:max_elements])
+    items = _uia_worker.query(key, max(1, min(60, int(max_elements))))
+    if items is not None:
+        _uia_cache[key] = (time.monotonic(), items)
+        return list(items[:max_elements])
+    # Fallback to one-shot PowerShell UIA if persistent worker is unavailable
+    env = os.environ.copy()
+    env["NOVA_UIA_HWND"] = str(key)
+    env["NOVA_UIA_MAX"] = str(max(1, min(60, int(max_elements))))
+    try:
+        res = subprocess.run(
+            ["powershell", "-NoProfile", "-Command", _PS_UIA_OBSERVE],
+            env=env, capture_output=True, text=True, encoding="utf-8", errors="replace",
+            timeout=6, creationflags=subprocess.CREATE_NO_WINDOW,
+        )
+        raw = (res.stdout or "").strip()
+        if not raw:
+            return []
+        data = json.loads(raw)
+        items = [data] if isinstance(data, dict) else (data if isinstance(data, list) else [])
+        _uia_cache[key] = (time.monotonic(), items)
+        return items
+    except Exception:
+        return []
+
+
+def build_unified_context(memory=None, include_media: bool = False, include_ui: bool = False) -> dict:
+    """Phase B/E unified context snapshot: Level 1 (fast), Level 2 (+UIA elements), optional GSMTC."""
     obs = observe_desktop_state(max_windows=10)
     tabs = nbrowser.list_tabs()
     active_tab_state: dict = {}
@@ -1721,12 +2015,14 @@ def build_unified_context(memory=None, include_media: bool = False) -> dict:
         active_tab_state = nbrowser.get_page_state(tabs[0])
     mem_ctx = memory.get_context() if (memory is not None and memory.is_context_fresh()) else {}
     media_status = control_windows_media("status") if include_media else ""
+    ui_elements = observe_ui_elements(hwnd=int(obs.get("foreground_hwnd") or 0), max_elements=20) if include_ui else []
     return {
         "observed_at": time.monotonic(),
         "desktop": obs,
         "browser_cdp_active": bool(tabs),
         "browser_tabs": [{"id": t["id"], "title": t["title"][:60], "url": t["url"][:120]} for t in tabs[:10]],
         "active_tab_state": active_tab_state,
+        "ui_elements": ui_elements,
         "memory": mem_ctx,
         "media_status": media_status,
     }

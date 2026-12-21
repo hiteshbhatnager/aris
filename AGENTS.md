@@ -33,9 +33,10 @@ Read this file **first** before modifying any code in `d:\ai projects\sky dive\`
 2. Make the smallest surgical edit that fixes the root cause.
 3. Run:
    ```powershell
-   C:\Python314\python.exe -m py_compile "d:\ai projects\sky dive\app\nova_engine.py" "d:\ai projects\sky dive\app\nova_backend.py" "d:\ai projects\sky dive\app\nova_icons.py" "d:\ai projects\sky dive\app\nova_app.py"
+   C:\Python314\python.exe -m py_compile "d:\ai projects\sky dive\app\nova_engine.py" "d:\ai projects\sky dive\app\nova_backend.py" "d:\ai projects\sky dive\app\nova_browser.py" "d:\ai projects\sky dive\app\nova_icons.py" "d:\ai projects\sky dive\app\nova_app.py" "d:\ai projects\sky dive\app\nova_native_host.py" "d:\ai projects\sky dive\browser_ext\register_host.py"
    C:\Python314\python.exe "d:\ai projects\sky dive\tests\test_nova_regressions.py"
    ```
+- **Native messaging security:** Never print debug logs to `stdout` in `nova_native_host.py`; always enforce `allowed_origins` for exact 32-char extension IDs and `HKCU`-only registration.
 4. For any queue/lifecycle test, use the **real Tkinter `root.after()` + `mainloop()`** (`wait_variable`) — never call `_drain_queue()` manually.
 5. Do **not** mark physical microphone, TTS room-acoustics, or sleep/resume tests as `VERIFIED` unless actually tested on hardware.
 6. Update `BUGS.md` / `MEMORY.md` / `README.md` as appropriate.

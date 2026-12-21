@@ -1,6 +1,6 @@
 # NOVA — Intelligence in motion.
 
-**Version:** `2.1.0` (`APP_VERSION = "2.0.0"` constant in `app/nova_engine.py`)  
+**Version:** `2.1.0` (`APP_VERSION = "2.1.0"` in `app/nova_engine.py`)  
 **Platform:** Windows 11 (64-bit) · Python `3.14.6` (zero extra pip runtime dependencies)
 
 NOVA is a lightweight, native Windows AI desktop assistant inspired by OpenAI Skydive. It combines hands-free English/Hindi/Hinglish voice control, visual mouse automation, live desktop observation, structured task memory, native WinRT media control, and on-demand Freefall screen vision.
@@ -13,6 +13,8 @@ NOVA is a lightweight, native Windows AI desktop assistant inspired by OpenAI Sk
 - Single-timer, exception-isolated Tkinter event queue (`_drain_queue` + `_process_single_event` + watchdog heartbeat)
 - Dual interaction modes (top-bar switch): **Subtitle Mode** (default) and **Voice Agent Mode** (TTS + echo guard + auto follow-up)
 - Direct WinMM PCM16 microphone recording (`WaveInRecorder`) with 64-bit `ctypes` prototypes, GC pinning, full return-code checks, and automatic muted-mic skipping
+- Native Windows single-instance mutex (`CreateMutexW`) preventing duplicate launches
+- Native Windows `UIAutomationClient` reader (`observe_ui_elements()`, password-redacted, lazy persistent PowerShell worker `_PersistentUIAWorker`: **`199.7 ms` fresh**, `0.012 ms` cached, auto-invalidated after actions, clean shutdown)
 - Adaptive speech endpointing (`0.8 s` base silence, `+0.25 s` for longer sentences `>= 2.2 s`, `20 s` follow-up window, `10 s` initial timeout)
 - Cloud STT & intent reasoning via Gemini `gemini-3.1-flash-lite` REST API (`x-goog-api-key` header) with live desktop observation (`obs_summary`) and Hinglish/Hindi/English auto-detection
 - Distinct native Windows **WinRT GSMTC** media controls (`pause`, `resume`, `stop`, `next`, `previous`, `status`) — idempotent, never toggles blindly
@@ -56,8 +58,12 @@ Voice (WinMM PCM16, Intel Array)
 
 | Path | Lines | Purpose & Key Symbols | Dependencies |
 |---|---:|---|---|
-| `app/nova_app.py` | 2,383 | Main UI, `NovaApp`, `FloatingAssistant`, `ScreenOverlay`, `AudioWaveform`, single-instance mutex, `_drain_queue`, `_execute_commands`, `_run_freefall_cli`, `main` | `tkinter`, `ctypes`, `faulthandler`, `nova_*` |
-| `app/nova_browser.py` | ~225 | Localhost-only Chrome/Edge CDP bridge (`list_tabs`, `find_tab`, `activate_tab`, `open_tab`, `close_tab`, `navigate_tab`, `eval_js`, `get_page_state`, `control_tab_media`) with zero-dep RFC 6455 WebSocket | stdlib (`urllib`, `socket`, `hashlib`, `struct`) |
+| `app/nova_app.py` | 2,396 | Main UI, `NovaApp`, `FloatingAssistant`, `ScreenOverlay`, `AudioWaveform`, single-instance mutex, `_drain_queue`, `_execute_commands`, `_run_freefall_cli`, `main` | `tkinter`, `ctypes`, `faulthandler`, `nova_*` |
+| `app/nova_browser.py` | ~290 | Multi-backend browser bridge: (1) MV3 extension snapshot (`runs/browser_bridge_state.json`), (2) localhost CDP (`127.0.0.1:9222/9223`, 8 s negative-probe cache, `PUT /json/new`, 2 MB WS cap) | stdlib (`urllib`, `socket`, `hashlib`, `struct`) |
+| `app/nova_native_host.py` | ~105 | Stdlib Chrome/Edge Native Messaging Host (4-byte length-prefixed JSON, 1 MB cap, writes `runs/browser_bridge_state.json`, zero stdout debug logs) | stdlib (`struct`, `json`, `sys`) |
+| `browser_ext/manifest.json` | 15 | Minimal Manifest V3 extension (`tabs`, `activeTab`, `scripting`, `nativeMessaging`) | Chrome / Edge |
+| `browser_ext/background.js` | ~115 | Plain JS MV3 service worker pushing live tab snapshots & handling validated tab/media commands | Chrome / Edge APIs |
+| `browser_ext/register_host.py` | ~55 | Current-user (`HKCU`) Native Messaging Host manifest installer (no admin required, strict 32-char ID check) | stdlib (`winreg`, `json`) |
 | `app/nova_backend.py` | 1,786 | `WaveInRecorder`, `observe_desktop_state`, `focus_existing_tab_or_window`, `control_windows_media` (WinRT GSMTC), `try_fast_local_command`, `open_youtube_and_play`, `plan_with_gemini`, `transcribe_wav_with_gemini`, `load_prefs`/`save_prefs` | stdlib, `winmm.dll`, `user32.dll`, PowerShell |
 | `app/nova_engine.py` | 808 | Identity constants, wake-word matcher (`extract_after_wake_word`), 15-state `VoiceStateMachine`, `StructuredLogger`, `SQLiteMemoryStore`, `ConversationMemory`, `WindowsTTS`, `TOOL_REGISTRY`, `validate_tool_call`, `validate_action_consistency`, `ExecutionLoopGuard` | stdlib (`sqlite3`, `subprocess`, `threading`) |
 | `app/nova_icons.py` | 295 | Color palette tokens, Win11 DWM styling, Lucide vector icons, CPU-optimized `AnimatedNovaLogo`, `IconButton` | `tkinter`, `dwmapi` |

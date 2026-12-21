@@ -10,7 +10,7 @@
 | `BUG-L2` | Offline local wake-word unavailable on Python 3.14 | LOW | `OPEN` | Wake-word detection is cloud-backed opt-in (Gemini STT). `faster-whisper`/`openwakeword` require Python 3.11–3.12 wheels or C++ toolchains. |
 | `BUG-L3` | Voice Agent Mode TTS room-acoustics echo guard | MEDIUM | `IN PROGRESS` | Echo guard was raised to `0.95 s` and STT prompt example bias was removed. Needs manual room-acoustics verification by user with Voice Agent Mode enabled. |
 | `BUG-L4` | No native system tray icon | LOW | `IN PROGRESS` | **Single-instance Windows mutex (`CreateMutexW`) is now FIXED** in `nova_app.py:main()`. Native system tray icon (`Shell_NotifyIconW`) remains open. |
-| `BUG-L5` | Deep UI Automation form field inspection | LOW | `OPEN` | Freefall CLI now receives live desktop state & anti-repeat instructions (`"if already filled, submit/continue"`), but OS-level `IUIAutomation` value reading is not yet installed. |
+| `BUG-L5` | Deep UI Automation form field inspection | LOW | `FIXED` | Implemented zero-dep native Windows `UIAutomationClient` reader (`observe_ui_elements()` in `nova_backend.py`) wired into `build_unified_context(include_ui=True)`. Redacts `IsPassword` fields (`[REDACTED_PASSWORD]`). Verified live (`Minimize`/`Restore`/`Close` rects in `3.4 s`). |
 
 ---
 

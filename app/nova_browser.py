@@ -19,6 +19,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+from pathlib import Path
 from typing import Any
 
 CDP_HOST = "127.0.0.1"
@@ -26,6 +27,22 @@ CDP_PORTS = (9222, 9223)
 _PROBE_TIMEOUT_S = 0.18
 _REQ_TIMEOUT_S = 1.5
 _WS_GUID = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11"
+_EXT_STATE_PATH = Path(__file__).resolve().parent.parent / "runs" / "browser_bridge_state.json"
+_EXT_CMD_PATH = Path(__file__).resolve().parent.parent / "runs" / "browser_bridge_cmd.json"
+_EXT_RESULT_PATH = Path(__file__).resolve().parent.parent / "runs" / "browser_bridge_result.json"
+_EXT_MAX_AGE_S = 15.0
+
+
+def enqueue_extension_command(cmd: str, req_id: str = "", **params: Any) -> str:
+    """Queue a validated bidirectional command for the MV3 extension (no open network ports)."""
+    rid = req_id or f"cmd_{int(time.time() * 1000)}"
+    payload: dict[str, Any] = {"req_id": rid, "cmd": cmd, "ts": time.time()}
+    payload.update(params)
+    _EXT_CMD_PATH.parent.mkdir(parents=True, exist_ok=True)
+    tmp = _EXT_CMD_PATH.with_suffix(".tmp")
+    tmp.write_text(json.dumps(payload, ensure_ascii=False), encoding="utf-8")
+    tmp.replace(_EXT_CMD_PATH)
+    return rid
 
 
 _MAX_WS_PAYLOAD = 2_000_000
@@ -86,8 +103,39 @@ def is_available() -> bool:
     return detect_cdp_port() is not None
 
 
+def list_extension_tabs() -> list[dict[str, Any]]:
+    """Read fresh tab snapshot pushed by the authorized MV3 Chrome/Edge extension."""
+    try:
+        if not _EXT_STATE_PATH.is_file():
+            return []
+        data = json.loads(_EXT_STATE_PATH.read_text(encoding="utf-8"))
+        if not isinstance(data, dict):
+            return []
+        if (time.time() - float(data.get("updated_at", 0))) > _EXT_MAX_AGE_S:
+            return []
+        tabs = []
+        for it in data.get("tabs") or []:
+            if not isinstance(it, dict):
+                continue
+            tabs.append({
+                "id": str(it.get("id") or ""),
+                "title": str(it.get("title") or "").strip(),
+                "url": str(it.get("url") or "").strip(),
+                "active": bool(it.get("active", False)),
+                "ws_url": "",
+                "source": "extension",
+            })
+        return tabs
+    except Exception:
+        return []
+
+
 def list_tabs(port: int | None = None) -> list[dict[str, Any]]:
-    """Return open page tabs with id, title, url, and ws_url."""
+    """Return open page tabs: authorized extension first, then CDP (9222/9223)."""
+    if port is None:
+        ext_tabs = list_extension_tabs()
+        if ext_tabs:
+            return ext_tabs
     p = port if port is not None else detect_cdp_port()
     if p is None:
         return []

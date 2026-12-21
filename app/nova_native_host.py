@@ -20,6 +20,8 @@ MAX_MSG_BYTES = 1_048_576  # 1 MB hard cap
 APP_DIR = Path(__file__).resolve().parent
 RUNS_DIR = APP_DIR.parent / "runs"
 STATE_PATH = RUNS_DIR / "browser_bridge_state.json"
+CMD_PATH = RUNS_DIR / "browser_bridge_cmd.json"
+RESULT_PATH = RUNS_DIR / "browser_bridge_result.json"
 LOG_PATH = RUNS_DIR / "native_host.log"
 
 
@@ -80,16 +82,48 @@ def _save_snapshot(tabs: list[Any]) -> None:
         _log(f"save_snapshot error: {exc}")
 
 
+def _pop_pending_cmd() -> dict[str, Any] | None:
+    try:
+        if not CMD_PATH.is_file():
+            return None
+        data = json.loads(CMD_PATH.read_text(encoding="utf-8"))
+        CMD_PATH.unlink(missing_ok=True)
+        if not isinstance(data, dict):
+            return None
+        if (time.time() - float(data.get("ts", 0))) > 10.0:
+            return None
+        return data
+    except Exception:
+        return None
+
+
+def _save_cmd_result(msg: dict[str, Any]) -> None:
+    try:
+        RUNS_DIR.mkdir(parents=True, exist_ok=True)
+        data = {"updated_at": time.time(), "req_id": str(msg.get("req_id") or ""), "ok": bool(msg.get("ok")), "error": str(msg.get("error") or "")}
+        tmp = RESULT_PATH.with_suffix(".tmp")
+        tmp.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+        tmp.replace(RESULT_PATH)
+    except Exception as exc:
+        _log(f"save_cmd_result error: {exc}")
+
+
 def handle_message(msg: dict[str, Any]) -> dict[str, Any] | None:
     mtype = str(msg.get("type") or "")
-    if mtype == "ping":
-        return {"req_id": msg.get("req_id", ""), "ok": True, "host": "nova_native_host"}
+    if mtype == "cmd_result":
+        _save_cmd_result(msg)
+        return {"req_id": msg.get("req_id", ""), "ok": True}
     if mtype == "tabs_snapshot":
         tabs = msg.get("tabs")
         if isinstance(tabs, list):
             _save_snapshot(tabs)
-        return {"req_id": msg.get("req_id", ""), "ok": True}
-    return {"req_id": msg.get("req_id", ""), "ok": True}
+    resp: dict[str, Any] = {"req_id": msg.get("req_id", ""), "ok": True}
+    if mtype == "ping":
+        resp["host"] = "nova_native_host"
+    pending = _pop_pending_cmd()
+    if pending is not None:
+        resp["pending_cmd"] = pending
+    return resp
 
 
 def main() -> None:

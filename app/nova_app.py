@@ -1422,6 +1422,7 @@ class NovaApp:
                 )
                 if res is not None:
                     done_msgs.append(res)
+                    nb.reset_uia_cache()  # Invalidate stale UI cache after any state-changing action!
                     self.loop_guard.record(cmd, res, made_progress=("not found" not in res.lower() and "isn't open" not in res.lower()))
                     self._update_task_context_from_result(cmd, res)
                     if idx < len(validated) - 1:
@@ -2036,6 +2037,7 @@ class NovaApp:
                 self.process.terminate()
             except Exception:
                 pass
+        nb.shutdown_uia_worker()
         self.running = False
         self._set_screen_viewing(False)
         if hasattr(self, "stop_main_btn"):
@@ -2290,6 +2292,7 @@ class NovaApp:
                 self.process.terminate()
             except Exception:
                 pass
+        nb.shutdown_uia_worker()
         try:
             self.overlay.hide()
             self.floating.hide()

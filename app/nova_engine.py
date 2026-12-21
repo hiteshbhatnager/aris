@@ -24,7 +24,7 @@ from typing import Any, Callable
 APP_NAME = "NOVA"
 APP_DISPLAY_NAME = "Nova"
 APP_TAGLINE = "Intelligence in motion."
-APP_VERSION = "2.0.0"
+APP_VERSION = "2.1.0"
 
 # ── Centralized Wake-Word Configuration ──
 WAKE_WORD_PRIMARY = "Nova"

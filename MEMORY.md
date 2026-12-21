@@ -29,7 +29,13 @@
 - Calling `_drain_queue()` manually in tests (hid `BUG-A1` early `return` bug).
 
 ## 5. Current Status & Next Priorities
-- **Current status:** Stable, running cleanly (`runs/crash.log` is `0` bytes since `BUG-A15`). Phase A (`app/nova_browser.py` verified in real headless Chrome, fixed `BUG-A19` HTTP `PUT`), Phase B (`build_unified_context()` wired into voice STT & planner, 8 s CDP negative-probe cache), Phase C (`TaskState`, official Gemini REST `call_gemini_function_calling()` using `TOOL_REGISTRY` declarations), and single-instance mutex (`CreateMutexW`) implemented.
+- **Current status:** Stable (`runs/crash.log` is `0` bytes). **Phase A–D complete:**
+  - `app/nova_browser.py`: extension snapshot first, then localhost CDP (`127.0.0.1:9222/9223`, 8 s negative-probe cache; `build_unified_context()` dropped from `420.9 ms` → **`2.3 ms`**).
+  - `browser_ext/` + `app/nova_native_host.py`: plain-JS Manifest V3 Chrome/Edge extension + stdlib length-prefixed JSON native host (`HKCU`-only registration via `register_host.py`).
+  - **Phase E:** Native Windows `UIAutomationClient` reader (`observe_ui_elements()` in `nova_backend.py`, fixes `BUG-L5`, password-redacted, live-verified `Minimize`/`Restore`/`Close` rects in `3.4 s`) + bidirectional native messaging command/result queue (`enqueue_extension_command` → `pending_cmd` → `cmd_result` in `nova_browser.py` & `nova_native_host.py`).
+  - **Phase G:** Persistent lazy-started PowerShell UIA worker (`_PersistentUIAWorker` + `shutdown_uia_worker()` + `atexit` + `stop_all()`/`_on_close()` cleanup) dropped **fresh** (uncached) UIA observation from `3486.2 ms` → **`199.7 ms`** (**17.5× faster!**), first call `1492.1 ms`, cached **`0.012 ms`**. Automatic `reset_uia_cache()` invalidation after every state-changing action.
+  - **Phase F:** Narrowed `observe_ui_elements()` with `OrCondition` + `2.5 s` per-`hwnd` TTL cache (`UIA_COLD_MS=3486.2 ms` dominated by PowerShell/.NET cold start, **`UIA_WARM_MS=0.02 ms`**). Gemini Live API streaming **deferred** (requires paid per-minute audio billing; `gemini-3.1-flash-lite` free-tier REST preserved). `OpenWakeWord` / `faster-whisper` remain deferred on Python 3.14 Windows (`BUG-L2` open).
+  - Official Gemini REST function calling (`call_gemini_function_calling()`, verified `focus_tab` `851 ms`, `media_action:pause`, `chat`), `TaskState`, `ExecutionLoopGuard`, and single-instance Windows mutex (`CreateMutexW`).
 - **Pending / Future (only if requested):**
   1. Physical voice verification of Voice Agent Mode echo guard (`0.95 s`), GSMTC pause/resume, and long silence recovery.
   2. Native Windows system tray icon (`Shell_NotifyIconW`).
