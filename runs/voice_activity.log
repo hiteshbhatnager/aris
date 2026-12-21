@@ -429,3 +429,1684 @@
 [14:59:48] [900be109] [STATE] TRANSCRIBING -> LISTENING | mic_started
 [14:59:51] [65b4b312] [STATE] LISTENING -> TRANSCRIBING | speech_ended
 [14:59:54] [65b4b312] [STATE] TRANSCRIBING -> LISTENING | mic_started
+[16:07:32] [-] [STATE] IDLE -> RECOVERING | manual_or_auto_reset
+[16:07:32] [-] [RECOVERY] Voice engine reset (#1), mic=[0] Microphone Array (Intel® Smart
+[16:07:32] [r1] [CMD] heard="open YouTube" commands=['open youtube'] (150ms)
+[16:07:32] [-] [STATE] RECOVERING -> EXECUTING | execute_commands
+[16:07:32] [-] [FAST] Opened Youtube.
+[16:07:32] [-] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[16:07:33] [r2] [CMD] heard="scroll down" commands=['scroll down'] (150ms)
+[16:07:33] [-] [STATE] WAITING_FOR_FOLLOW_UP -> EXECUTING | execute_commands
+[16:07:33] [-] [FAST] Scrolled down.
+[16:07:33] [-] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[16:07:33] [r3] [CMD] heard="scroll up" commands=['scroll up'] (150ms)
+[16:07:33] [-] [STATE] WAITING_FOR_FOLLOW_UP -> EXECUTING | execute_commands
+[16:07:33] [-] [FAST] Scrolled up.
+[16:07:33] [-] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[16:07:33] [r4] [CMD] heard="new tab" commands=['new tab'] (150ms)
+[16:07:33] [-] [STATE] WAITING_FOR_FOLLOW_UP -> EXECUTING | execute_commands
+[16:07:33] [-] [FAST] Opened a new tab.
+[16:07:33] [-] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[16:07:33] [r5] [CMD] heard="search youtube for react" commands=['search youtube for react'] (150ms)
+[16:07:33] [-] [STATE] WAITING_FOR_FOLLOW_UP -> EXECUTING | execute_commands
+[16:07:33] [-] [FAST] Searched YouTube for "react".
+[16:07:33] [-] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[16:07:33] [r6] [CMD] heard="maximize window" commands=['maximize window'] (150ms)
+[16:07:33] [-] [STATE] WAITING_FOR_FOLLOW_UP -> EXECUTING | execute_commands
+[16:07:33] [-] [FAST] Maximized active window.
+[16:07:33] [-] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[16:07:33] [r7] [CMD] heard="minimize window" commands=['minimize window'] (150ms)
+[16:07:33] [-] [STATE] WAITING_FOR_FOLLOW_UP -> EXECUTING | execute_commands
+[16:07:33] [-] [FAST] Minimized active window.
+[16:07:33] [-] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[16:07:33] [r8] [CMD] heard="open chrome" commands=['open chrome'] (150ms)
+[16:07:33] [-] [STATE] WAITING_FOR_FOLLOW_UP -> EXECUTING | execute_commands
+[16:07:33] [-] [FAST] Opened Chrome.
+[16:07:33] [-] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[16:07:33] [r9] [CMD] heard="close tab" commands=['close tab'] (150ms)
+[16:07:33] [-] [STATE] WAITING_FOR_FOLLOW_UP -> EXECUTING | execute_commands
+[16:07:33] [-] [FAST] Closed current tab.
+[16:07:33] [-] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[16:07:33] [r10] [CMD] heard="thank you" commands=[] (150ms)
+[16:09:20] [d1] [HEARD_IGNORED] "random chatter" (no wake word) (100ms)
+[16:09:20] [-] [STATE] IDLE -> WAKE_WORD_DETECTED | wake_only
+[16:09:20] [d2] [WAKE] "Ares" -> awaiting command (100ms)
+[16:09:20] [d3] [CMD] heard="thank you" commands=[] (100ms)
+[16:09:20] [d4] [CMD] heard="open chrome" commands=['open chrome'] (100ms)
+[16:09:20] [-] [VOICE_ERR] simulated error
+[16:09:20] [-] [STATE] WAKE_WORD_DETECTED -> IDLE | stop_all
+[16:22:50] [r1] [HEARD_IGNORED] "hello random talk" (no wake word) (50ms)
+[16:22:50] [-] [STATE] IDLE -> WAKE_WORD_DETECTED | wake_only
+[16:22:50] [r2] [WAKE] "Hey Nova" -> awaiting command (50ms)
+[16:22:50] [r3] [CMD] heard="thank you" commands=[] (50ms)
+[16:22:51] [-] [QUEUE_ERR] kind=log_ev err=not enough values to unpack (expected 2, got 1)
+[16:22:51] [r4] [CMD] heard="open calculator" commands=['open calculator'] (50ms)
+[16:22:51] [-] [QUEUE_ERR] kind=voice_ok err=invalid command name ".!frame.!frame3.!frame3.!frame.!frame.!frame.!canvas.!frame.!frame.!animatednovalogo"
+[16:22:51] [-] [STATE] WAKE_WORD_DETECTED -> RECOVERING | reset_voice_engine
+[16:22:52] [-] [RECOVERY] Voice engine reset (#1), mic=[0] Microphone Array (Intel® Smart
+[16:22:52] [-] [STATE] RECOVERING -> IDLE | reset_complete
+[16:25:53] [r1] [HEARD_IGNORED] "hello random talk" (no wake word) (50ms)
+[16:25:53] [-] [STATE] IDLE -> WAKE_WORD_DETECTED | wake_only
+[16:25:53] [r2] [WAKE] "Hey Nova" -> awaiting command (50ms)
+[16:25:53] [r3] [CMD] heard="thank you" commands=[] (50ms)
+[16:25:53] [-] [QUEUE_ERR] kind=log_ev err=not enough values to unpack (expected 2, got 1)
+[16:25:54] [r4] [CMD] heard="open calculator" commands=['open calculator'] (50ms)
+[16:25:54] [-] [QUEUE_ERR] kind=voice_ok err=invalid command name ".!frame.!frame3.!frame3.!frame.!frame.!frame.!canvas.!frame.!frame.!animatednovalogo"
+[16:25:54] [-] [STATE] WAKE_WORD_DETECTED -> RECOVERING | reset_voice_engine
+[16:25:55] [-] [RECOVERY] Voice engine reset (#1), mic=[0] Microphone Array (Intel® Smart
+[16:25:55] [-] [STATE] RECOVERING -> IDLE | reset_complete
+[16:29:59] [r1] [HEARD_IGNORED] "hello random talk" (no wake word) (50ms)
+[16:29:59] [-] [STATE] IDLE -> WAKE_WORD_DETECTED | wake_only
+[16:29:59] [r2] [WAKE] "Hey Nova" -> awaiting command (50ms)
+[16:29:59] [r3] [CMD] heard="thank you" commands=[] (50ms)
+[16:30:00] [-] [QUEUE_ERR] kind=log_ev err=not enough values to unpack (expected 2, got 1)
+[16:30:00] [r4] [CMD] heard="open calculator" commands=['open calculator'] (50ms)
+[16:30:00] [-] [QUEUE_ERR] kind=voice_ok err=invalid command name ".!frame.!frame3.!frame3.!frame.!frame.!frame.!canvas.!frame.!frame.!animatednovalogo"
+[16:30:00] [-] [STATE] WAKE_WORD_DETECTED -> RECOVERING | reset_voice_engine
+[16:30:01] [-] [RECOVERY] Voice engine reset (#1), mic=[0] Microphone Array (Intel® Smart
+[16:30:01] [-] [STATE] RECOVERING -> IDLE | reset_complete
+[16:30:49] [-] [STATE] IDLE -> RECOVERING | reset_voice_engine
+[16:30:50] [-] [RECOVERY] Voice engine reset (#1), mic=[0] Microphone Array (Intel® Smart
+[16:30:50] [-] [STATE] RECOVERING -> IDLE | reset_complete
+[16:31:12] [-] [QUEUE_ERR] kind=mic_test_done err=invalid command name ".!frame.!frame3.!frame3.!frame.!frame.!frame.!canvas.!frame.!frame.!animatednovalogo"
+[16:31:48] [-] [QUEUE_ERR] kind=mic_test_done err=invalid command name ".!frame.!frame3.!frame3.!frame.!frame.!frame.!canvas.!frame.!frame.!animatednovalogo"
+[16:31:58] [-] [STATE] IDLE -> LISTENING | mic_started
+[16:32:04] [205fe66b] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[16:32:08] [205fe66b] [CMD] heard="open YouTube" commands=['open youtube'] (3699ms)
+[16:32:08] [205fe66b] [STATE] TRANSCRIBING -> LISTENING | mic_started
+[16:32:20] [7cd74f61] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[16:32:35] [7cd74f61] [VOICE_ERR] The read operation timed out
+[16:32:35] [7cd74f61] [QUEUE_ERR] kind=voice_err err=invalid command name ".!frame.!frame3.!frame3.!frame.!frame.!frame.!canvas.!frame.!frame6.!animatednovalogo"
+[16:32:35] [7cd74f61] [STATE] TRANSCRIBING -> LISTENING | mic_started
+[16:32:35] [7cd74f61] [STATE] LISTENING -> ERROR | invalid command name ".!frame.!frame3.!frame3.!frame.!frame.!frame.!canvas.!frame.!frame6.!animatednovalogo"
+[16:32:35] [7cd74f61] [MIC_ERROR] invalid command name ".!frame.!frame3.!frame3.!frame.!frame.!frame.!canvas.!frame.!frame6.!animatednovalogo"
+[16:32:36] [7cd74f61] [STATE] ERROR -> LISTENING | mic_started
+[16:32:47] [-] [STATE] IDLE -> LISTENING | mic_started
+[16:32:51] [494db9ed] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[16:32:53] [494db9ed] [CMD] heard="open Chrome" commands=['open Chrome'] (2082ms)
+[16:32:54] [494db9ed] [STATE] TRANSCRIBING -> LISTENING | mic_started
+[16:33:02] [494db9ed] [INPUT] "open youtube"
+[16:33:02] [494db9ed] [FAST] Opened Youtube.
+[16:33:02] [494db9ed] [STATE] LISTENING -> WAITING_FOR_FOLLOW_UP | followup_open
+[16:33:02] [6bc6cb12] [STATE] WAITING_FOR_FOLLOW_UP -> TRANSCRIBING | speech_ended
+[16:33:02] [6bc6cb12] [VAD_ERROR] invalid command name ".!frame.!frame3.!frame3.!frame.!frame.!frame.!canvas.!frame.!frame.!animatednovalogo"
+[16:33:03] [6bc6cb12] [STATE] TRANSCRIBING -> LISTENING | mic_started
+[16:33:03] [6bc6cb12] [STATE] LISTENING -> ERROR | invalid command name ".!frame.!frame3.!frame3.!frame.!frame.!frame.!canvas.!frame.!frame.!animatednovalogo"
+[16:33:03] [6bc6cb12] [MIC_ERROR] invalid command name ".!frame.!frame3.!frame3.!frame.!frame.!frame.!canvas.!frame.!frame.!animatednovalogo"
+[16:33:03] [6bc6cb12] [STATE] ERROR -> LISTENING | mic_started
+[16:35:00] [r1] [HEARD_IGNORED] "hello random talk" (no wake word) (50ms)
+[16:35:00] [-] [STATE] IDLE -> WAKE_WORD_DETECTED | wake_only
+[16:35:00] [r2] [WAKE] "Hey Nova" -> awaiting command (50ms)
+[16:35:00] [r3] [CMD] heard="thank you" commands=[] (50ms)
+[16:35:00] [-] [QUEUE_ERR] kind=log_ev err=not enough values to unpack (expected 2, got 1)
+[16:35:01] [r4] [CMD] heard="open calculator" commands=['open calculator'] (50ms)
+[16:35:01] [-] [STATE] WAKE_WORD_DETECTED -> RECOVERING | reset_voice_engine
+[16:35:01] [-] [RECOVERY] Voice engine reset (#1), mic=[0] Microphone Array (Intel® Smart
+[16:35:01] [-] [STATE] RECOVERING -> IDLE | reset_complete
+[16:35:06] [c0] [CMD] heard="open notepad 0" commands=[] (25ms)
+[16:35:06] [c1] [CMD] heard="open notepad 1" commands=[] (25ms)
+[16:35:06] [c2] [CMD] heard="open notepad 2" commands=[] (25ms)
+[16:35:06] [c3] [CMD] heard="open notepad 3" commands=[] (25ms)
+[16:35:06] [c4] [CMD] heard="open notepad 4" commands=[] (25ms)
+[16:35:06] [c5] [CMD] heard="open notepad 5" commands=[] (25ms)
+[16:35:06] [c6] [CMD] heard="open notepad 6" commands=[] (25ms)
+[16:35:06] [c7] [CMD] heard="open notepad 7" commands=[] (25ms)
+[16:35:06] [c8] [CMD] heard="open notepad 8" commands=[] (25ms)
+[16:35:06] [c9] [CMD] heard="open notepad 9" commands=[] (25ms)
+[16:35:06] [c10] [CMD] heard="open notepad 10" commands=[] (25ms)
+[16:35:06] [c11] [CMD] heard="open notepad 11" commands=[] (25ms)
+[16:35:06] [c12] [CMD] heard="open notepad 12" commands=[] (25ms)
+[16:35:06] [c13] [CMD] heard="open notepad 13" commands=[] (25ms)
+[16:35:06] [c14] [CMD] heard="open notepad 14" commands=[] (25ms)
+[16:35:06] [c15] [CMD] heard="open notepad 15" commands=[] (25ms)
+[16:35:06] [c16] [CMD] heard="open notepad 16" commands=[] (25ms)
+[16:35:06] [c17] [CMD] heard="open notepad 17" commands=[] (25ms)
+[16:35:06] [c18] [CMD] heard="open notepad 18" commands=[] (25ms)
+[16:35:06] [c19] [CMD] heard="open notepad 19" commands=[] (25ms)
+[16:35:06] [-] [STATE] IDLE -> LISTENING | mic_started
+[16:35:45] [-] [STATE] IDLE -> LISTENING | mic_started
+[16:35:50] [76ec538e] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[16:35:52] [76ec538e] [HEARD_IGNORED] "Open YouTube" (no wake word) (2087ms)
+[16:35:52] [76ec538e] [STATE] TRANSCRIBING -> LISTENING | mic_started
+[16:35:55] [60aa5ba4] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[16:35:58] [60aa5ba4] [STATE] TRANSCRIBING -> WAKE_WORD_DETECTED | wake_only
+[16:35:58] [60aa5ba4] [WAKE] "Hey Nova" -> awaiting command (2369ms)
+[16:35:58] [60aa5ba4] [STATE] WAKE_WORD_DETECTED -> LISTENING | mic_started
+[16:36:03] [43fa9cf9] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[16:36:04] [43fa9cf9] [CMD] heard="Open YouTube" commands=['open youtube'] (1501ms)
+[16:36:04] [43fa9cf9] [STATE] TRANSCRIBING -> LISTENING | mic_started
+[16:36:26] [38db178a] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[16:36:28] [38db178a] [CMD] heard="open Chrome" commands=['open chrome'] (1959ms)
+[16:36:28] [38db178a] [STATE] TRANSCRIBING -> LISTENING | mic_started
+[16:36:34] [f4459074] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[16:36:38] [f4459074] [CMD] heard="open Chrome" commands=['open chrome'] (3208ms)
+[16:36:38] [f4459074] [STATE] TRANSCRIBING -> LISTENING | mic_started
+[16:36:44] [3f690e6f] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[16:36:45] [3f690e6f] [CMD] heard="open YouTube" commands=['open youtube'] (1543ms)
+[16:36:45] [3f690e6f] [STATE] TRANSCRIBING -> LISTENING | mic_started
+[16:36:57] [0c2eab14] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[16:37:00] [0c2eab14] [CMD] heard="open YouTube" commands=['open youtube'] (2093ms)
+[16:37:00] [0c2eab14] [STATE] TRANSCRIBING -> LISTENING | mic_started
+[16:37:10] [0c2eab14] [INPUT] "open YouTube"
+[16:37:10] [0c2eab14] [FAST] Opened Youtube.
+[16:37:10] [0c2eab14] [STATE] LISTENING -> WAITING_FOR_FOLLOW_UP | followup_open
+[16:37:10] [0c2eab14] [STATE] WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started
+[16:40:32] [r1] [HEARD_IGNORED] "hello random talk" (no wake word) (50ms)
+[16:40:32] [-] [STATE] IDLE -> WAKE_WORD_DETECTED | wake_only
+[16:40:32] [r2] [WAKE] "Hey Nova" -> awaiting command (50ms)
+[16:40:32] [r3] [CMD] heard="thank you" commands=[] (50ms)
+[16:40:32] [-] [QUEUE_ERR] kind=log_ev err=not enough values to unpack (expected 2, got 1)
+[16:40:32] [r4] [CMD] heard="open calculator" commands=['open calculator'] (50ms)
+[16:40:33] [-] [STATE] WAKE_WORD_DETECTED -> RECOVERING | reset_voice_engine
+[16:40:33] [-] [RECOVERY] Voice engine reset (#1), mic=[0] Microphone Array (Intel® Smart
+[16:40:33] [-] [STATE] RECOVERING -> IDLE | reset_complete
+[16:43:20] [-] [STATE] IDLE -> LISTENING | mic_started
+[16:43:23] [95aa100a] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[16:43:24] [95aa100a] [STATE] TRANSCRIBING -> WAKE_WORD_DETECTED | wake_only
+[16:43:24] [95aa100a] [WAKE] "Hey Nova" -> awaiting command (1802ms)
+[16:43:25] [95aa100a] [STATE] WAKE_WORD_DETECTED -> LISTENING | mic_started
+[16:43:29] [536590ab] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[16:43:32] [536590ab] [CMD] heard="Open YouTube" commands=['open youtube'] (2316ms)
+[16:43:32] [536590ab] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[16:43:32] [536590ab] [FAST] Opened Youtube.
+[16:43:32] [536590ab] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[16:43:32] [536590ab] [STATE] WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started
+[16:43:39] [d85e39a7] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[16:43:42] [d85e39a7] [CMD] heard="arch" commands=[] (2103ms)
+[16:43:42] [d85e39a7] [STATE] TRANSCRIBING -> LISTENING | mic_started
+[16:43:49] [6e7da9bc] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[16:43:51] [6e7da9bc] [CMD] heard="search Hitesh on YouTube" commands=['search youtube for Hitesh'] (1693ms)
+[16:43:51] [6e7da9bc] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[16:43:51] [6e7da9bc] [FAST] Searched YouTube for "Hitesh".
+[16:43:51] [6e7da9bc] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[16:43:51] [6e7da9bc] [STATE] WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started
+[16:43:58] [4392150d] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[16:43:59] [4392150d] [CMD] heard="Nova search" commands=[] (1746ms)
+[16:44:00] [4392150d] [STATE] TRANSCRIBING -> LISTENING | mic_started
+[16:44:05] [3484594b] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[16:44:08] [3484594b] [CMD] heard="Google" commands=['search google for Google'] (3084ms)
+[16:44:08] [3484594b] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[16:44:08] [3484594b] [FAST] Searched Google for "Google".
+[16:44:08] [3484594b] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[16:44:08] [3484594b] [STATE] WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started
+[16:44:20] [eed82fee] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[16:44:22] [eed82fee] [CMD] heard="close four for stab of you you" commands=[] (2009ms)
+[16:44:22] [eed82fee] [STATE] TRANSCRIBING -> LISTENING | mic_started
+[16:44:30] [05a8eba0] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[16:44:32] [05a8eba0] [HEARD_IGNORED] "close four tabs newly opened" (no wake word) (1839ms)
+[16:44:33] [05a8eba0] [STATE] TRANSCRIBING -> LISTENING | mic_started
+[16:44:45] [38490ccc] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[16:44:47] [38490ccc] [CMD] heard="open first for newly opened tab" commands=['go to tab 1'] (2072ms)
+[16:44:47] [38490ccc] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[16:44:47] [38490ccc] [FAST] Switched to tab 1.
+[16:44:47] [38490ccc] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[16:44:47] [38490ccc] [STATE] WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started
+[16:44:54] [65cfc189] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[16:44:57] [65cfc189] [CMD] heard="I mean close the tab" commands=['close tab'] (3377ms)
+[16:44:57] [65cfc189] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[16:44:57] [65cfc189] [FAST] Closed current tab.
+[16:44:57] [65cfc189] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[16:44:58] [65cfc189] [STATE] WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started
+[16:45:00] [da0850dc] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[16:45:02] [da0850dc] [CMD] heard="Note that one" commands=[] (1500ms)
+[16:45:02] [da0850dc] [STATE] TRANSCRIBING -> LISTENING | mic_started
+[16:45:13] [836635c9] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[16:45:15] [836635c9] [CMD] heard="Hey Nova, open that tab again which you closed" commands=['reopen tab'] (2035ms)
+[16:45:15] [836635c9] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[16:45:15] [836635c9] [FAST] Reopened last closed tab.
+[16:45:15] [836635c9] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[16:45:16] [836635c9] [STATE] WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started
+[16:45:22] [0fc4033a] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[16:45:24] [0fc4033a] [CMD] heard="go to the YouTube tab" commands=['switch tab'] (1958ms)
+[16:45:24] [0fc4033a] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[16:45:24] [0fc4033a] [FAST] Switched to next tab.
+[16:45:24] [0fc4033a] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[16:45:24] [0fc4033a] [STATE] WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started
+[16:45:28] [b92957ad] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[16:45:30] [b92957ad] [CMD] heard="Next tab" commands=['switch tab'] (2012ms)
+[16:45:30] [b92957ad] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[16:45:30] [b92957ad] [FAST] Switched to next tab.
+[16:45:30] [b92957ad] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[16:45:30] [b92957ad] [STATE] WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started
+[16:45:35] [9cd6f227] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[16:45:37] [9cd6f227] [CMD] heard="Next tab" commands=['switch tab'] (2072ms)
+[16:45:37] [9cd6f227] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[16:45:37] [9cd6f227] [FAST] Switched to next tab.
+[16:45:37] [9cd6f227] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[16:45:37] [9cd6f227] [STATE] WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started
+[16:45:39] [b24d616b] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[16:45:44] [b24d616b] [CMD] heard="close it" commands=['close window'] (4503ms)
+[16:45:44] [b24d616b] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[16:45:44] [b24d616b] [STATE] EXECUTING -> WAITING_FOR_APPROVAL | approval_required
+[16:45:44] [b24d616b] [APPROVAL_WAIT] ['close window']
+[16:45:44] [b24d616b] [STATE] WAITING_FOR_APPROVAL -> LISTENING | mic_started
+[16:45:50] [f681cafb] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[16:45:52] [f681cafb] [CMD] heard="I mean close the tab" commands=['close tab'] (2088ms)
+[16:45:52] [f681cafb] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[16:45:52] [f681cafb] [FAST] Closed current tab.
+[16:45:52] [f681cafb] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[16:45:52] [f681cafb] [STATE] WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started
+[16:46:01] [ebafafb5] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[16:46:03] [ebafafb5] [CMD] heard="and minimize the Nova" commands=['minimize window'] (2080ms)
+[16:46:03] [ebafafb5] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[16:46:03] [ebafafb5] [FAST] Minimized active window.
+[16:46:03] [ebafafb5] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[16:46:04] [ebafafb5] [STATE] WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started
+[16:46:13] [d9d555e5] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[16:46:15] [d9d555e5] [CMD] heard="close the YouTube tab" commands=['close tab'] (2047ms)
+[16:46:15] [d9d555e5] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[16:46:15] [d9d555e5] [FAST] Closed current tab.
+[16:46:15] [d9d555e5] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[16:46:15] [d9d555e5] [STATE] WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started
+[16:46:19] [37cec978] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[16:46:21] [37cec978] [CMD] heard="Also close this one" commands=['close tab'] (1740ms)
+[16:46:21] [37cec978] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[16:46:21] [37cec978] [FAST] Closed current tab.
+[16:46:21] [37cec978] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[16:46:22] [37cec978] [STATE] WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started
+[16:46:24] [32737436] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[16:46:39] [32737436] [VOICE_ERR] The read operation timed out
+[16:46:40] [32737436] [STATE] TRANSCRIBING -> LISTENING | mic_started
+[16:46:43] [768bc3f7] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[16:46:45] [768bc3f7] [CMD] heard="close this tab" commands=['close tab'] (1695ms)
+[16:46:45] [768bc3f7] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[16:46:45] [768bc3f7] [FAST] Closed current tab.
+[16:46:45] [768bc3f7] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[16:46:45] [768bc3f7] [STATE] WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started
+[16:46:51] [8318d258] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[16:46:53] [8318d258] [CMD] heard="also this tab" commands=['close tab'] (2019ms)
+[16:46:53] [8318d258] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[16:46:53] [8318d258] [FAST] Closed current tab.
+[16:46:53] [8318d258] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[16:46:54] [8318d258] [STATE] WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started
+[16:46:58] [3f069977] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[16:47:00] [3f069977] [CMD] heard="Go to the first tab" commands=['go to tab 1'] (1887ms)
+[16:47:00] [3f069977] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[16:47:00] [3f069977] [FAST] Switched to tab 1.
+[16:47:00] [3f069977] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[16:47:00] [3f069977] [STATE] WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started
+[16:47:03] [7ed1bc2a] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[16:47:08] [7ed1bc2a] [VOICE_EMPTY] No speech (5021ms, speech=0.06s)
+[16:47:08] [7ed1bc2a] [STATE] TRANSCRIBING -> LISTENING | mic_started
+[16:47:10] [f2add7a0] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[16:47:12] [f2add7a0] [VOICE_EMPTY] No speech (2032ms, speech=0.43s)
+[16:47:13] [f2add7a0] [STATE] TRANSCRIBING -> LISTENING | mic_started
+[16:47:15] [ddc203e7] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[16:47:17] [ddc203e7] [CMD] heard="scroll up" commands=['scroll up'] (2003ms)
+[16:47:17] [ddc203e7] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[16:47:17] [ddc203e7] [FAST] Scrolled up.
+[16:47:17] [ddc203e7] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[16:47:18] [ddc203e7] [STATE] WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started
+[16:47:30] [69cde662] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[16:47:32] [69cde662] [CMD] heard="scroll the sidebar of" commands=[] (2217ms)
+[16:47:32] [69cde662] [STATE] TRANSCRIBING -> LISTENING | mic_started
+[16:47:44] [f749a00c] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[16:47:46] [f749a00c] [CMD] heard="scroll the left side" commands=['scroll the left side'] (1936ms)
+[16:47:46] [f749a00c] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[16:47:51] [f749a00c] [STATE] EXECUTING -> LISTENING | mic_started
+[16:47:56] [111d1bd5] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[16:47:58] [111d1bd5] [HEARD_IGNORED] "Ya good click on the math syllabus plan" (no wake word) (1631ms)
+[16:47:58] [111d1bd5] [STATE] TRANSCRIBING -> LISTENING | mic_started
+[16:48:14] [9b5d8305] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[16:48:17] [9b5d8305] [CMD] heard="click on maths syllabus plan" commands=['open maths syllabus plan'] (2536ms)
+[16:48:17] [9b5d8305] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[16:48:21] [9b5d8305] [STATE] EXECUTING -> LISTENING | mic_started
+[16:48:30] [c14bc5b5] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[16:48:33] [c14bc5b5] [HEARD_IGNORED] "Yeah now scroll this opened" (no wake word) (2400ms)
+[16:48:33] [c14bc5b5] [STATE] TRANSCRIBING -> LISTENING | mic_started
+[16:48:40] [cfc19d8a] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[16:48:42] [cfc19d8a] [CMD] heard="open this upward" commands=['scroll up'] (2215ms)
+[16:48:42] [cfc19d8a] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[16:48:43] [cfc19d8a] [FAST] Scrolled up.
+[16:48:43] [cfc19d8a] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[16:48:43] [cfc19d8a] [STATE] WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started
+[16:48:47] [e7774ad3] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[16:48:48] [e7774ad3] [CMD] heard="Ya scroll more" commands=['scroll down'] (1581ms)
+[16:48:48] [e7774ad3] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[16:48:48] [e7774ad3] [FAST] Scrolled down.
+[16:48:48] [e7774ad3] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[16:48:49] [e7774ad3] [STATE] WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started
+[16:48:52] [c1d02aa1] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[16:48:53] [c1d02aa1] [CMD] heard="Nova scroll up" commands=['scroll up'] (1777ms)
+[16:48:53] [c1d02aa1] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[16:48:54] [c1d02aa1] [FAST] Scrolled up.
+[16:48:54] [c1d02aa1] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[16:48:54] [c1d02aa1] [STATE] WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started
+[16:48:56] [6e0de19c] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[16:48:59] [6e0de19c] [CMD] heard="more" commands=['scroll down'] (3459ms)
+[16:49:00] [6e0de19c] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[16:49:00] [6e0de19c] [FAST] Scrolled down.
+[16:49:00] [6e0de19c] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[16:49:00] [6e0de19c] [STATE] WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started
+[16:49:05] [a08d28cf] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[16:49:07] [a08d28cf] [CMD] heard="what the fuck are you doing scroll up" commands=['scroll up'] (1544ms)
+[16:49:07] [a08d28cf] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[16:49:07] [a08d28cf] [FAST] Scrolled up.
+[16:49:07] [a08d28cf] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[16:49:07] [a08d28cf] [STATE] WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started
+[16:49:10] [9998fe8a] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[16:49:13] [9998fe8a] [CMD] heard="Nova" commands=[] (2760ms)
+[16:49:13] [9998fe8a] [STATE] TRANSCRIBING -> LISTENING | mic_started
+[16:49:15] [8549a951] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[16:49:18] [8549a951] [CMD] heard="scroll up" commands=['scroll up'] (2570ms)
+[16:49:18] [8549a951] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[16:49:18] [8549a951] [FAST] Scrolled up.
+[16:49:18] [8549a951] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[16:49:19] [8549a951] [STATE] WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started
+[16:49:22] [bd532621] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[16:49:37] [bd532621] [VOICE_ERR] The read operation timed out
+[16:49:38] [bd532621] [STATE] TRANSCRIBING -> LISTENING | mic_started
+[16:49:45] [db46b531] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[16:49:47] [db46b531] [CMD] heard="search Instagram on Windows search" commands=['search google for Instagram'] (1976ms)
+[16:49:47] [db46b531] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[16:49:47] [db46b531] [FAST] Searched Google for "Instagram".
+[16:49:47] [db46b531] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[16:49:47] [db46b531] [STATE] WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started
+[16:49:51] [543f7841] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[16:49:53] [543f7841] [CMD] heard="Not there" commands=[] (1960ms)
+[16:49:53] [543f7841] [STATE] TRANSCRIBING -> LISTENING | mic_started
+[16:49:56] [be49d06c] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[16:49:58] [be49d06c] [VOICE_EMPTY] No speech (1427ms, speech=1.41s)
+[16:49:58] [be49d06c] [STATE] TRANSCRIBING -> LISTENING | mic_started
+[16:50:03] [38d9aaf8] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[16:50:05] [38d9aaf8] [CMD] heard="Hello Nova, click Windows key" commands=['enter'] (2252ms)
+[16:50:05] [38d9aaf8] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[16:50:05] [38d9aaf8] [FAST] Pressed Enter.
+[16:50:05] [38d9aaf8] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[16:50:06] [38d9aaf8] [STATE] WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started
+[16:50:11] [32a91d92] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[16:50:12] [32a91d92] [CMD] heard="Nova enter" commands=['enter'] (1588ms)
+[16:50:12] [32a91d92] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[16:50:12] [32a91d92] [FAST] Pressed Enter.
+[16:50:12] [32a91d92] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[16:50:13] [32a91d92] [STATE] WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started
+[16:50:14] [d675a5b6] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[16:50:16] [d675a5b6] [VOICE_EMPTY] No speech (1715ms, speech=0.06s)
+[16:50:16] [d675a5b6] [STATE] TRANSCRIBING -> LISTENING | mic_started
+[16:50:19] [168e7846] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[16:50:22] [168e7846] [CMD] heard="click window key" commands=['enter'] (2752ms)
+[16:50:22] [168e7846] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[16:50:22] [168e7846] [FAST] Pressed Enter.
+[16:50:22] [168e7846] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[16:50:22] [168e7846] [STATE] WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started
+[16:50:34] [c84d94f1] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[16:50:38] [c84d94f1] [CMD] heard="Nova click window key" commands=['enter'] (3760ms)
+[16:50:38] [c84d94f1] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[16:50:38] [c84d94f1] [FAST] Pressed Enter.
+[16:50:38] [c84d94f1] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[16:50:38] [c84d94f1] [STATE] WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started
+[16:50:40] [dde3aeab] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[16:50:42] [dde3aeab] [CMD] heard="close this tab" commands=['close tab'] (1890ms)
+[16:50:42] [dde3aeab] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[16:50:42] [dde3aeab] [FAST] Closed current tab.
+[16:50:42] [dde3aeab] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[16:50:43] [dde3aeab] [STATE] WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started
+[16:50:49] [7d039d7e] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[16:50:51] [7d039d7e] [CMD] heard="minimize the window" commands=['minimize window'] (1944ms)
+[16:50:51] [7d039d7e] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[16:50:51] [7d039d7e] [FAST] Minimized active window.
+[16:50:51] [7d039d7e] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[16:50:51] [7d039d7e] [STATE] WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started
+[16:50:56] [cafcec74] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[16:50:58] [cafcec74] [CMD] heard="Open YouTube" commands=['open youtube'] (2558ms)
+[16:50:58] [cafcec74] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[16:50:58] [cafcec74] [FAST] Opened Youtube.
+[16:50:58] [cafcec74] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[16:50:59] [cafcec74] [STATE] WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started
+[16:51:03] [37d24cd1] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[16:51:06] [37d24cd1] [CMD] heard="Maximize the tab" commands=['maximize window'] (3541ms)
+[16:51:06] [37d24cd1] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[16:51:07] [37d24cd1] [FAST] Maximized active window.
+[16:51:07] [37d24cd1] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[16:51:07] [37d24cd1] [STATE] WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started
+[16:51:10] [f00ebaec] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[16:51:15] [f00ebaec] [VOICE_EMPTY] No speech (4870ms, speech=1.31s)
+[16:51:15] [f00ebaec] [STATE] TRANSCRIBING -> LISTENING | mic_started
+[16:51:20] [d5837635] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[16:51:23] [d5837635] [VOICE_EMPTY] No speech (2384ms, speech=0.31s)
+[16:51:23] [d5837635] [STATE] TRANSCRIBING -> LISTENING | mic_started
+[16:51:28] [3c18689a] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[16:51:30] [3c18689a] [HEARD_IGNORED] "play first video on screen and search prize my wife" (no wake word) (1873ms)
+[16:51:31] [3c18689a] [STATE] TRANSCRIBING -> LISTENING | mic_started
+[16:51:47] [585c66fe] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[16:51:50] [585c66fe] [STATE] TRANSCRIBING -> WAKE_WORD_DETECTED | wake_only
+[16:51:50] [585c66fe] [WAKE] "Hey Nova" -> awaiting command (2345ms)
+[16:51:50] [585c66fe] [STATE] WAKE_WORD_DETECTED -> LISTENING | mic_started
+[16:52:02] [313fa4f1] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[16:52:04] [313fa4f1] [CMD] heard="Hey Nova, scroll down" commands=['scroll down'] (1869ms)
+[16:52:04] [313fa4f1] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[16:52:04] [313fa4f1] [FAST] Scrolled down.
+[16:52:04] [313fa4f1] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[16:52:05] [313fa4f1] [STATE] WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started
+[16:52:08] [72934fa0] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[16:52:10] [72934fa0] [CMD] heard="scroll up" commands=['scroll up'] (1978ms)
+[16:52:10] [72934fa0] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[16:52:10] [72934fa0] [FAST] Scrolled up.
+[16:52:10] [72934fa0] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[16:52:10] [72934fa0] [STATE] WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started
+[16:52:22] [9ee88f86] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[16:52:29] [9ee88f86] [CMD] heard="Hey Nova, click on the video right left side. I surprise my wife with an expensive" commands=[] (6605ms)
+[16:52:29] [9ee88f86] [STATE] TRANSCRIBING -> LISTENING | mic_started
+[16:52:38] [531005eb] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[16:52:41] [531005eb] [STATE] TRANSCRIBING -> WAKE_WORD_DETECTED | wake_only
+[16:52:41] [531005eb] [WAKE] "Nova" -> awaiting command (2188ms)
+[16:52:41] [531005eb] [STATE] WAKE_WORD_DETECTED -> LISTENING | mic_started
+[16:52:42] [40a9add4] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[16:52:44] [40a9add4] [VOICE_EMPTY] No speech (1961ms, speech=0.19s)
+[16:52:45] [40a9add4] [STATE] TRANSCRIBING -> LISTENING | mic_started
+[16:52:57] [77c34e2b] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[16:52:59] [77c34e2b] [CMD] heard="Nova, move mouse toward left side" commands=[] (2289ms)
+[16:52:59] [77c34e2b] [STATE] TRANSCRIBING -> LISTENING | mic_started
+[16:53:11] [7bfb95f0] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[16:53:13] [7bfb95f0] [STATE] TRANSCRIBING -> WAKE_WORD_DETECTED | wake_only
+[16:53:13] [7bfb95f0] [WAKE] "Nova" -> awaiting command (2238ms)
+[16:53:13] [7bfb95f0] [STATE] WAKE_WORD_DETECTED -> LISTENING | mic_started
+[16:53:20] [3df367d0] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[16:53:22] [3df367d0] [CMD] heard="Nova, move mouse toward left side" commands=[] (2366ms)
+[16:53:23] [3df367d0] [STATE] TRANSCRIBING -> LISTENING | mic_started
+[16:53:35] [73ba0116] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[16:53:36] [73ba0116] [CMD] heard="click on the" commands=['click on the'] (1740ms)
+[16:53:36] [73ba0116] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[16:53:40] [73ba0116] [STATE] EXECUTING -> LISTENING | mic_started
+[16:53:44] [2f775c95] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[16:53:47] [2f775c95] [CMD] heard="click on the" commands=['click'] (3224ms)
+[16:53:47] [2f775c95] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[16:53:56] [2f775c95] [STATE] EXECUTING -> LISTENING | mic_started
+[16:54:03] [373e5218] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[16:54:09] [373e5218] [HEARD_IGNORED] "move up" (no wake word) (5701ms)
+[16:54:09] [373e5218] [STATE] TRANSCRIBING -> LISTENING | mic_started
+[16:54:16] [aa872104] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[16:54:18] [aa872104] [HEARD_IGNORED] "play this anime video you are seeing on the screen" (no wake word) (1818ms)
+[16:54:18] [aa872104] [STATE] TRANSCRIBING -> LISTENING | mic_started
+[16:54:25] [7838608e] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[16:54:27] [7838608e] [STATE] TRANSCRIBING -> WAKE_WORD_DETECTED | wake_only
+[16:54:27] [7838608e] [WAKE] "Nova" -> awaiting command (2092ms)
+[16:54:27] [7838608e] [STATE] WAKE_WORD_DETECTED -> LISTENING | mic_started
+[16:54:30] [031732ad] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[16:54:32] [031732ad] [CMD] heard="window" commands=['open window'] (1995ms)
+[16:54:32] [031732ad] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[16:54:32] [031732ad] [FAST] Opened Windows Powershell.
+[16:54:32] [031732ad] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[16:54:32] [031732ad] [STATE] WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started
+[16:54:37] [b5f1a0e4] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[16:54:40] [b5f1a0e4] [CMD] heard="Hey Nova" commands=[] (2962ms)
+[16:54:40] [b5f1a0e4] [STATE] TRANSCRIBING -> LISTENING | mic_started
+[16:54:47] [00b3b706] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[16:54:49] [00b3b706] [CMD] heard="Nova, power shell ko band kar do" commands=['close PowerShell'] (2049ms)
+[16:54:49] [00b3b706] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[16:54:49] [00b3b706] [STATE] EXECUTING -> WAITING_FOR_APPROVAL | approval_required
+[16:54:49] [00b3b706] [APPROVAL_WAIT] ['close PowerShell']
+[16:54:50] [00b3b706] [STATE] WAITING_FOR_APPROVAL -> LISTENING | mic_started
+[16:55:01] [00b3b706] [FAST] Closed Powershell.
+[16:55:01] [00b3b706] [STATE] LISTENING -> WAITING_FOR_FOLLOW_UP | followup_open
+[16:55:05] [27459c69] [STATE] WAITING_FOR_FOLLOW_UP -> TRANSCRIBING | speech_ended
+[16:55:09] [27459c69] [CMD] heard="Nova" commands=[] (3393ms)
+[16:55:09] [27459c69] [STATE] TRANSCRIBING -> LISTENING | mic_started
+[16:55:19] [722c1d04] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[16:55:28] [722c1d04] [CMD] heard="Hey Nova minimize the current window" commands=['minimize window'] (8855ms)
+[16:55:28] [722c1d04] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[16:55:28] [722c1d04] [FAST] Minimized active window.
+[16:55:28] [722c1d04] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[16:55:29] [722c1d04] [STATE] WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started
+[16:55:31] [18822b89] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[16:55:33] [18822b89] [CMD] heard="Nova" commands=[] (1587ms)
+[16:55:33] [18822b89] [STATE] TRANSCRIBING -> LISTENING | mic_started
+[16:55:35] [e924b1a9] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[16:55:41] [e924b1a9] [CMD] heard="Nova" commands=[] (5396ms)
+[16:55:41] [e924b1a9] [STATE] TRANSCRIBING -> LISTENING | mic_started
+[16:55:44] [16569460] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[16:55:52] [16569460] [CMD] heard="Nova" commands=[] (7380ms)
+[16:55:52] [16569460] [STATE] TRANSCRIBING -> LISTENING | mic_started
+[16:55:55] [7fcfa9a6] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[16:55:56] [7fcfa9a6] [STATE] TRANSCRIBING -> WAKE_WORD_DETECTED | wake_only
+[16:55:56] [7fcfa9a6] [WAKE] "Nova" -> awaiting command (1708ms)
+[16:55:56] [7fcfa9a6] [STATE] WAKE_WORD_DETECTED -> LISTENING | mic_started
+[16:56:12] [-] [STATE] IDLE -> LISTENING | mic_started
+[16:56:17] [720d8711] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[16:56:18] [720d8711] [CMD] heard="open YouTube" commands=['open youtube'] (1832ms)
+[16:56:18] [720d8711] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[16:56:18] [720d8711] [FAST] Opened Youtube.
+[16:56:18] [720d8711] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[16:56:19] [720d8711] [STATE] WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started
+[16:56:20] [a1c8457a] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[16:56:35] [a1c8457a] [VOICE_ERR] The read operation timed out
+[16:56:36] [a1c8457a] [STATE] TRANSCRIBING -> LISTENING | mic_started
+[16:56:43] [addd8945] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[16:56:44] [addd8945] [CMD] heard="minimize this window" commands=['minimize window'] (1881ms)
+[16:56:44] [addd8945] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[16:56:45] [addd8945] [FAST] Minimized active window.
+[16:56:45] [addd8945] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[16:56:45] [addd8945] [STATE] WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started
+[16:56:51] [edf4b046] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[16:56:53] [edf4b046] [CMD] heard="Hey Nova open Instagram" commands=['open instagram'] (2327ms)
+[16:56:53] [edf4b046] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[16:56:53] [edf4b046] [FAST] Opened Instagram.
+[16:56:53] [edf4b046] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[16:56:54] [edf4b046] [STATE] WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started
+[16:57:03] [89fe6979] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[16:57:16] [89fe6979] [CMD] heard="Hey Nova close this tab" commands=['close tab'] (12915ms)
+[16:57:16] [89fe6979] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[16:57:16] [89fe6979] [FAST] Closed current tab.
+[16:57:16] [89fe6979] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[16:57:17] [89fe6979] [STATE] WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started
+[16:57:18] [875d310b] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[16:57:20] [875d310b] [VOICE_EMPTY] No speech (1505ms, speech=0.44s)
+[16:57:20] [875d310b] [STATE] TRANSCRIBING -> LISTENING | mic_started
+[16:57:22] [f660768b] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[16:57:23] [f660768b] [CMD] heard="Hey Nova, scroll down" commands=['scroll down'] (1523ms)
+[16:57:23] [f660768b] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[16:57:24] [f660768b] [FAST] Scrolled down.
+[16:57:24] [f660768b] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[16:57:24] [f660768b] [STATE] WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started
+[16:57:29] [9d73dc73] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[16:57:31] [9d73dc73] [VOICE_EMPTY] No speech (2039ms, speech=0.50s)
+[16:57:32] [9d73dc73] [STATE] TRANSCRIBING -> LISTENING | mic_started
+[16:57:35] [b74c85ed] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[16:57:37] [b74c85ed] [VOICE_EMPTY] No speech (2053ms, speech=0.81s)
+[16:57:37] [b74c85ed] [STATE] TRANSCRIBING -> LISTENING | mic_started
+[16:57:50] [5d16d595] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[16:57:53] [5d16d595] [HEARD_IGNORED] "maximize window" (no wake word) (3181ms)
+[16:57:54] [5d16d595] [STATE] TRANSCRIBING -> LISTENING | mic_started
+[16:58:07] [c4f19337] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[16:58:09] [c4f19337] [VOICE_EMPTY] No speech (1872ms, speech=0.18s)
+[16:58:09] [c4f19337] [STATE] TRANSCRIBING -> LISTENING | mic_started
+[16:58:23] [029a86a3] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[16:58:25] [029a86a3] [VOICE_EMPTY] No speech (1987ms, speech=0.56s)
+[16:58:25] [029a86a3] [STATE] TRANSCRIBING -> LISTENING | mic_started
+[16:58:41] [ee4dc216] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[16:58:43] [ee4dc216] [VOICE_EMPTY] No speech (2152ms, speech=0.26s)
+[16:58:43] [ee4dc216] [STATE] TRANSCRIBING -> LISTENING | mic_started
+[16:58:45] [bef5fda8] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[16:58:47] [bef5fda8] [HEARD_IGNORED] "open YouTube" (no wake word) (2103ms)
+[16:58:47] [bef5fda8] [STATE] TRANSCRIBING -> LISTENING | mic_started
+[16:58:49] [8065afaf] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[16:58:50] [8065afaf] [VOICE_EMPTY] No speech (1710ms, speech=0.00s)
+[16:58:51] [8065afaf] [STATE] TRANSCRIBING -> LISTENING | mic_started
+[16:58:54] [91c2ec7c] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[16:58:56] [91c2ec7c] [HEARD_IGNORED] "minimize the window" (no wake word) (1928ms)
+[16:58:57] [91c2ec7c] [STATE] TRANSCRIBING -> LISTENING | mic_started
+[16:59:09] [4276e5ff] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[16:59:12] [4276e5ff] [HEARD_IGNORED] "maximize window" (no wake word) (2690ms)
+[16:59:12] [4276e5ff] [STATE] TRANSCRIBING -> LISTENING | mic_started
+[17:00:38] [-] [STATE] IDLE -> LISTENING | mic_started
+[17:00:39] [e1ce8212] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[17:00:41] [e1ce8212] [VOICE_EMPTY] No speech (1717ms, speech=0.37s)
+[17:00:41] [e1ce8212] [STATE] TRANSCRIBING -> LISTENING | mic_started
+[17:00:44] [b73e7759] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[17:00:45] [b73e7759] [VOICE_EMPTY] No speech (1773ms, speech=0.31s)
+[17:00:46] [b73e7759] [STATE] TRANSCRIBING -> LISTENING | mic_started
+[17:00:53] [9a4d0657] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[17:00:56] [9a4d0657] [CMD] heard="open YouTube" commands=['open youtube'] (2624ms)
+[17:00:56] [9a4d0657] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[17:00:56] [9a4d0657] [FAST] Opened Youtube.
+[17:00:56] [9a4d0657] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[17:00:57] [9a4d0657] [STATE] WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started
+[17:01:01] [d98aaca4] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[17:01:03] [d98aaca4] [CMD] heard="Open this tab" commands=['new tab'] (1613ms)
+[17:01:03] [d98aaca4] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[17:01:03] [d98aaca4] [FAST] Opened a new tab.
+[17:01:03] [d98aaca4] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[17:01:03] [d98aaca4] [STATE] WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started
+[17:01:09] [2eca691b] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[17:01:12] [2eca691b] [CMD] heard="Nova, close this tab" commands=['close tab'] (2483ms)
+[17:01:12] [2eca691b] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[17:01:12] [2eca691b] [FAST] Closed current tab.
+[17:01:12] [2eca691b] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[17:01:12] [2eca691b] [STATE] WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started
+[17:01:16] [b4cb78c2] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[17:01:18] [b4cb78c2] [CMD] heard="Minimize this window" commands=['minimize window'] (2008ms)
+[17:01:18] [b4cb78c2] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[17:01:19] [b4cb78c2] [FAST] Minimized active window.
+[17:01:19] [b4cb78c2] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[17:01:19] [b4cb78c2] [STATE] WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started
+[17:01:26] [5a2778f4] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[17:01:28] [5a2778f4] [CMD] heard="Yeah, as you are seeing, this is working on its own. I made this app using" commands=[] (2096ms)
+[17:01:28] [5a2778f4] [STATE] TRANSCRIBING -> LISTENING | mic_started
+[17:01:34] [6a5ff410] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[17:01:49] [6a5ff410] [VOICE_ERR] The read operation timed out
+[17:01:50] [6a5ff410] [STATE] TRANSCRIBING -> LISTENING | mic_started
+[17:01:53] [ffc7ecde] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[17:01:56] [ffc7ecde] [VOICE_EMPTY] No speech (3118ms, speech=0.00s)
+[17:01:57] [ffc7ecde] [STATE] TRANSCRIBING -> LISTENING | mic_started
+[17:02:05] [1f93bd72] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[17:02:07] [1f93bd72] [CMD] heard="open Chrome" commands=['open Chrome'] (2087ms)
+[17:02:07] [1f93bd72] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[17:02:07] [1f93bd72] [FAST] Opened Chrome.
+[17:02:07] [1f93bd72] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[17:02:07] [1f93bd72] [STATE] WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started
+[17:02:09] [5a78c448] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[17:02:11] [5a78c448] [CMD] heard="Nova" commands=[] (2007ms)
+[17:02:12] [5a78c448] [STATE] TRANSCRIBING -> LISTENING | mic_started
+[17:02:19] [19e135a7] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[17:02:22] [19e135a7] [CMD] heard="34" commands=[] (2249ms)
+[17:02:22] [19e135a7] [STATE] TRANSCRIBING -> LISTENING | mic_started
+[17:02:25] [3ad43a2c] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[17:02:27] [3ad43a2c] [CMD] heard="Hey Nova, search" commands=[] (1617ms)
+[17:02:27] [3ad43a2c] [STATE] TRANSCRIBING -> LISTENING | mic_started
+[17:02:31] [ef867f7a] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[17:02:33] [ef867f7a] [HEARD_IGNORED] "34" (no wake word) (1870ms)
+[17:02:34] [ef867f7a] [STATE] TRANSCRIBING -> LISTENING | mic_started
+[17:02:38] [046bb1c1] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[17:02:43] [046bb1c1] [CMD] heard="search free fire" commands=['search google for free fire'] (5159ms)
+[17:02:43] [046bb1c1] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[17:02:43] [046bb1c1] [FAST] Searched Google for "free fire".
+[17:02:43] [046bb1c1] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[17:02:43] [046bb1c1] [STATE] WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started
+[17:02:49] [b6b67297] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[17:02:51] [b6b67297] [VOICE_EMPTY] No speech (2065ms, speech=1.06s)
+[17:02:51] [b6b67297] [STATE] TRANSCRIBING -> LISTENING | mic_started
+[17:03:02] [d52fd392] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[17:03:05] [d52fd392] [CMD] heard="" commands=[] (2283ms)
+[17:03:05] [d52fd392] [STATE] TRANSCRIBING -> LISTENING | mic_started
+[17:03:09] [54facc50] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[17:03:11] [54facc50] [VOICE_EMPTY] No speech (2325ms, speech=2.53s)
+[17:03:12] [54facc50] [STATE] TRANSCRIBING -> LISTENING | mic_started
+[17:03:13] [16ab954f] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[17:03:27] [16ab954f] [VOICE_ERR] The read operation timed out
+[17:03:28] [16ab954f] [STATE] TRANSCRIBING -> LISTENING | mic_started
+[17:03:31] [7363aab1] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[17:03:45] [7363aab1] [VOICE_ERR] The read operation timed out
+[17:03:46] [7363aab1] [STATE] TRANSCRIBING -> LISTENING | mic_started
+[17:04:05] [60ac33c4] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[17:04:07] [60ac33c4] [STATE] TRANSCRIBING -> WAKE_WORD_DETECTED | wake_only
+[17:04:07] [60ac33c4] [WAKE] "Hey Nova" -> awaiting command (1971ms)
+[17:04:07] [60ac33c4] [STATE] WAKE_WORD_DETECTED -> LISTENING | mic_started
+[17:04:16] [509f9972] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[17:04:18] [509f9972] [CMD] heard="Hey Nova, please some new music on YouTube" commands=['play'] (2155ms)
+[17:04:18] [509f9972] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[17:04:18] [509f9972] [FAST] Toggled play/pause.
+[17:04:18] [509f9972] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[17:04:19] [509f9972] [STATE] WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started
+[17:04:23] [45a9da2f] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[17:04:26] [45a9da2f] [CMD] heard="Hey Nova, please some new music on YouTube" commands=['search youtube for new music', 'play'] (2677ms)
+[17:04:26] [45a9da2f] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[17:04:26] [45a9da2f] [FAST] Searched YouTube for "new music". → Toggled play/pause.
+[17:04:26] [45a9da2f] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[17:04:26] [45a9da2f] [STATE] WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started
+[17:04:29] [df8d004a] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[17:04:31] [df8d004a] [VOICE_EMPTY] No speech (2091ms, speech=1.06s)
+[17:04:31] [df8d004a] [STATE] TRANSCRIBING -> LISTENING | mic_started
+[17:04:33] [007af1f2] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[17:04:35] [007af1f2] [CMD] heard="Hey Nova, please some new music on YouTube" commands=['search youtube for new music', 'play'] (2046ms)
+[17:04:35] [007af1f2] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[17:04:35] [007af1f2] [FAST] Searched YouTube for "new music". → Toggled play/pause.
+[17:04:35] [007af1f2] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[17:04:35] [007af1f2] [STATE] WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started
+[17:04:47] [2c459684] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[17:04:49] [2c459684] [VOICE_EMPTY] No speech (1669ms, speech=0.00s)
+[17:04:49] [2c459684] [STATE] TRANSCRIBING -> LISTENING | mic_started
+[17:04:55] [2a515ec9] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[17:04:57] [2a515ec9] [VOICE_EMPTY] No speech (1965ms, speech=1.32s)
+[17:04:57] [2a515ec9] [STATE] TRANSCRIBING -> LISTENING | mic_started
+[17:05:08] [4f29ff89] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[17:05:10] [4f29ff89] [VOICE_EMPTY] No speech (2449ms, speech=7.36s)
+[17:05:11] [4f29ff89] [STATE] TRANSCRIBING -> LISTENING | mic_started
+[17:05:16] [f57b5190] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[17:05:18] [f57b5190] [VOICE_EMPTY] No speech (1593ms, speech=0.64s)
+[17:05:18] [f57b5190] [STATE] TRANSCRIBING -> LISTENING | mic_started
+[17:05:29] [0719dc7f] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[17:05:31] [0719dc7f] [CMD] heard="open YouTube and play any music" commands=['open youtube', 'play'] (1921ms)
+[17:05:31] [0719dc7f] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[17:05:31] [0719dc7f] [FAST] Opened Youtube. → Toggled play/pause.
+[17:05:31] [0719dc7f] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[17:05:32] [0719dc7f] [STATE] WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started
+[17:05:42] [3d4b6884] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[17:05:45] [3d4b6884] [CMD] heard="search music on YouTube" commands=['search youtube for music'] (2363ms)
+[17:05:45] [3d4b6884] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[17:05:45] [3d4b6884] [FAST] Searched YouTube for "music".
+[17:05:45] [3d4b6884] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[17:05:45] [3d4b6884] [STATE] WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started
+[17:05:51] [b8e89292] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[17:05:55] [b8e89292] [CMD] heard="Ya scroll up" commands=['scroll up'] (3768ms)
+[17:05:55] [b8e89292] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[17:05:55] [b8e89292] [FAST] Scrolled up.
+[17:05:55] [b8e89292] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[17:05:56] [b8e89292] [STATE] WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started
+[17:06:02] [30134f63] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[17:06:07] [30134f63] [CMD] heard="scroll up" commands=['scroll up'] (4420ms)
+[17:06:07] [30134f63] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[17:06:07] [30134f63] [FAST] Scrolled up.
+[17:06:07] [30134f63] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[17:06:07] [30134f63] [STATE] WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started
+[17:06:17] [10806422] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[17:06:19] [10806422] [CMD] heard="Hey Nova scroll upward" commands=['scroll up'] (1845ms)
+[17:06:19] [10806422] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[17:06:19] [10806422] [FAST] Scrolled up.
+[17:06:19] [10806422] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[17:06:19] [10806422] [STATE] WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started
+[17:06:27] [f20f6c91] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[17:06:29] [f20f6c91] [CMD] heard="Yaar, scroll up and scroll down" commands=['scroll up', 'scroll down'] (2101ms)
+[17:06:29] [f20f6c91] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[17:06:29] [f20f6c91] [FAST] Scrolled up. → Scrolled down.
+[17:06:29] [f20f6c91] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[17:06:30] [f20f6c91] [STATE] WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started
+[17:06:35] [f2ab8664] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[17:06:39] [f2ab8664] [CMD] heard="Hey Nova, open YouTube and play any music" commands=['open youtube', 'play'] (3428ms)
+[17:06:39] [f2ab8664] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[17:06:39] [f2ab8664] [FAST] Opened Youtube. → Toggled play/pause.
+[17:06:39] [f2ab8664] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[17:06:39] [f2ab8664] [STATE] WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started
+[17:06:53] [8ec94c4d] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[17:07:00] [8ec94c4d] [VOICE_EMPTY] No speech (7187ms, speech=0.25s)
+[17:07:00] [8ec94c4d] [STATE] TRANSCRIBING -> LISTENING | mic_started
+[17:07:23] [aabb3233] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[17:07:26] [aabb3233] [CMD] heard="search GTA 6 video on YouTube" commands=['search youtube for GTA 6 video'] (2745ms)
+[17:07:26] [aabb3233] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[17:07:26] [aabb3233] [FAST] Searched YouTube for "GTA 6 video".
+[17:07:26] [aabb3233] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[17:07:26] [aabb3233] [STATE] WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started
+[17:07:33] [feef1eb4] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[17:07:36] [feef1eb4] [CMD] heard="scroll the screen upward" commands=['scroll up'] (2368ms)
+[17:07:36] [feef1eb4] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[17:07:36] [feef1eb4] [FAST] Scrolled up.
+[17:07:36] [feef1eb4] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[17:07:37] [feef1eb4] [STATE] WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started
+[17:07:54] [6530ae16] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[17:07:58] [6530ae16] [CMD] heard="Hey Nova, scroll screen upward" commands=['scroll up'] (3660ms)
+[17:07:58] [6530ae16] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[17:07:58] [6530ae16] [FAST] Scrolled up.
+[17:07:58] [6530ae16] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[17:07:58] [6530ae16] [STATE] WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started
+[17:08:07] [f5a9c414] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[17:08:16] [f5a9c414] [VOICE_EMPTY] No speech (8855ms, speech=1.88s)
+[17:08:16] [f5a9c414] [STATE] TRANSCRIBING -> LISTENING | mic_started
+[17:12:29] [-] [STATE] IDLE -> LISTENING | mic_started
+[17:12:33] [0cdd551c] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[17:12:35] [0cdd551c] [CMD] heard="scroll the screen upward" commands=['scroll up'] (1573ms)
+[17:12:35] [0cdd551c] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[17:12:36] [0cdd551c] [FAST] Scrolled up.
+[17:12:36] [0cdd551c] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[17:12:36] [0cdd551c] [STATE] WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started
+[17:12:39] [2e962f36] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[17:12:41] [2e962f36] [CMD] heard="scroll screen down" commands=['scroll down'] (2146ms)
+[17:12:41] [2e962f36] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[17:12:42] [2e962f36] [FAST] Scrolled down.
+[17:12:42] [2e962f36] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[17:12:42] [2e962f36] [STATE] WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started
+[17:13:21] [-] [STATE] IDLE -> LISTENING | mic_started
+[17:13:25] [16dd6c24] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[17:13:27] [16dd6c24] [CMD] heard="open YouTube" commands=['open youtube'] (1908ms)
+[17:13:27] [16dd6c24] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[17:13:27] [16dd6c24] [FAST] Opened Youtube.
+[17:13:27] [16dd6c24] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[17:13:28] [16dd6c24] [STATE] WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started
+[17:13:31] [r1] [HEARD_IGNORED] "hello random talk" (no wake word) (50ms)
+[17:13:31] [-] [STATE] IDLE -> WAKE_WORD_DETECTED | wake_only
+[17:13:31] [r2] [WAKE] "Hey Nova" -> awaiting command (50ms)
+[17:13:31] [r3] [CMD] heard="thank you" commands=[] (50ms)
+[17:13:31] [-] [QUEUE_ERR] kind=log_ev err=not enough values to unpack (expected 2, got 1)
+[17:13:31] [r4] [CMD] heard="open calculator" commands=['open calculator'] (50ms)
+[17:13:32] [-] [STATE] WAKE_WORD_DETECTED -> RECOVERING | reset_voice_engine
+[17:13:32] [-] [RECOVERY] Voice engine reset (#1), mic=[0] Microphone Array (Intel® Smart
+[17:13:32] [-] [STATE] RECOVERING -> IDLE | reset_complete
+[17:13:48] [-] [STATE] IDLE -> LISTENING | mic_started
+[17:13:50] [bea7e6b6] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[17:13:52] [bea7e6b6] [HEARD_IGNORED] "" (no wake word) (2583ms)
+[17:13:53] [bea7e6b6] [STATE] TRANSCRIBING -> LISTENING | mic_started
+[17:14:03] [42224e73] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[17:14:05] [42224e73] [CMD] heard="search Hitesh on YouTube" commands=['search youtube for Hitesh'] (2418ms)
+[17:14:05] [42224e73] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[17:14:06] [42224e73] [FAST] Searched YouTube (same tab) for "Hitesh".
+[17:14:06] [42224e73] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[17:14:06] [42224e73] [STATE] WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started
+[17:14:09] [37b298cc] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[17:14:11] [37b298cc] [CMD] heard="search Hitesh on YouTube" commands=['search youtube for Hitesh'] (1845ms)
+[17:14:11] [37b298cc] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[17:14:11] [37b298cc] [FAST] Searched YouTube (same tab) for "youtube for Hitesh".
+[17:14:11] [37b298cc] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[17:14:11] [37b298cc] [STATE] WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started
+[17:14:13] [c487a893] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[17:14:17] [c487a893] [VOICE_EMPTY] No speech (4091ms, speech=0.06s)
+[17:14:17] [c487a893] [STATE] TRANSCRIBING -> LISTENING | mic_started
+[17:14:37] [-] [STATE] IDLE -> LISTENING | mic_started
+[17:14:42] [888e6082] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[17:14:44] [888e6082] [CMD] heard="play some music on YouTube" commands=['play youtube for music'] (1721ms)
+[17:14:44] [888e6082] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[17:14:46] [888e6082] [FAST] Opened YouTube & playing "music".
+[17:14:46] [888e6082] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[17:14:46] [888e6082] [WATCHDOG] Queue consumer heartbeat stalled — restarting _drain_queue
+[17:14:47] [888e6082] [STATE] WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started
+[17:14:55] [8d36fbef] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[17:14:57] [8d36fbef] [CMD] heard="Hey Nova play any music you want" commands=['play youtube for music'] (2013ms)
+[17:14:57] [8d36fbef] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[17:14:59] [8d36fbef] [FAST] Reused YouTube tab & playing "music".
+[17:14:59] [8d36fbef] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[17:14:59] [8d36fbef] [STATE] WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started
+[17:15:03] [d0c8d6a4] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[17:15:05] [d0c8d6a4] [CMD] heard="scroll downward" commands=['scroll down'] (2132ms)
+[17:15:05] [d0c8d6a4] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[17:15:06] [d0c8d6a4] [FAST] Scrolled down.
+[17:15:06] [d0c8d6a4] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[17:15:06] [d0c8d6a4] [STATE] WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started
+[17:15:12] [66174751] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[17:15:15] [66174751] [CMD] heard="play this song on the sub ring kya baat hai" commands=['play youtube for Kya Baat Hai'] (2612ms)
+[17:15:15] [66174751] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[17:15:17] [66174751] [FAST] Reused YouTube tab & playing "Kya Baat Hai".
+[17:15:17] [66174751] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[17:15:17] [66174751] [STATE] WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started
+[17:15:19] [f0ed9f8a] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[17:15:21] [f0ed9f8a] [CMD] heard="play this song on the sub ring kya baat hai" commands=['play youtube for Kya Baat Hai'] (2321ms)
+[17:15:21] [f0ed9f8a] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[17:15:23] [f0ed9f8a] [FAST] Reused YouTube tab & playing "Kya Baat Hai".
+[17:15:23] [f0ed9f8a] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[17:15:23] [f0ed9f8a] [STATE] WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started
+[17:15:29] [fe8e2792] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[17:15:31] [fe8e2792] [CMD] heard="I think you need to play the song" commands=[] (1978ms)
+[17:15:31] [fe8e2792] [STATE] TRANSCRIBING -> LISTENING | mic_started
+[17:15:34] [9ebf616b] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[17:15:36] [9ebf616b] [CMD] heard="" commands=[] (2338ms)
+[17:15:36] [9ebf616b] [STATE] TRANSCRIBING -> LISTENING | mic_started
+[17:15:39] [3dd84c28] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[17:15:41] [3dd84c28] [CMD] heard="love story" commands=['play youtube for love story'] (2249ms)
+[17:15:41] [3dd84c28] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[17:15:43] [3dd84c28] [FAST] Reused YouTube tab & playing "love story".
+[17:15:43] [3dd84c28] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[17:15:43] [3dd84c28] [STATE] WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started
+[17:15:51] [2394fdbb] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[17:15:52] [2394fdbb] [CMD] heard="first video" commands=['play youtube for first video'] (1634ms)
+[17:15:52] [2394fdbb] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[17:15:54] [2394fdbb] [FAST] Reused YouTube tab & playing "first video".
+[17:15:54] [2394fdbb] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[17:15:55] [2394fdbb] [STATE] WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started
+[17:15:58] [a73027f9] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[17:16:01] [a73027f9] [CMD] heard="Why are you searching" commands=[] (2780ms)
+[17:16:01] [a73027f9] [STATE] TRANSCRIBING -> LISTENING | mic_started
+[17:16:03] [f9ffb33b] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[17:16:05] [f9ffb33b] [CMD] heard="Why are you searching" commands=[] (1764ms)
+[17:16:05] [f9ffb33b] [STATE] TRANSCRIBING -> LISTENING | mic_started
+[17:16:15] [61491333] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[17:16:19] [61491333] [HEARD_IGNORED] "Close this window" (no wake word) (3465ms)
+[17:16:19] [61491333] [STATE] TRANSCRIBING -> LISTENING | mic_started
+[17:16:29] [b27fa363] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[17:16:31] [b27fa363] [CMD] heard="YouTube ke tab ko band kar do" commands=['close tab'] (2446ms)
+[17:16:31] [b27fa363] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[17:16:31] [b27fa363] [FAST] Closed current tab.
+[17:16:32] [b27fa363] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[17:16:32] [b27fa363] [STATE] WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started
+[17:16:37] [578e909b] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[17:16:40] [578e909b] [CMD] heard="Nova YouTube par search karo love story song" commands=['search youtube for love story song'] (2383ms)
+[17:16:40] [578e909b] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[17:16:40] [578e909b] [FAST] Searched YouTube for "youtube for love story song".
+[17:16:40] [578e909b] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[17:16:40] [578e909b] [STATE] WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started
+[17:16:43] [7ecd4fe1] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[17:16:45] [7ecd4fe1] [CMD] heard="Nova YouTube par search karo love story song" commands=['search youtube for love story song'] (1779ms)
+[17:16:45] [7ecd4fe1] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[17:16:45] [7ecd4fe1] [FAST] Searched YouTube (same tab) for "youtube for love story song".
+[17:16:45] [7ecd4fe1] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[17:16:46] [7ecd4fe1] [STATE] WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started
+[17:16:55] [af71e482] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[17:16:57] [af71e482] [CMD] heard="Hey Nova, scroll down" commands=['scroll down'] (2310ms)
+[17:16:57] [af71e482] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[17:16:57] [af71e482] [FAST] Scrolled down.
+[17:16:57] [af71e482] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[17:16:57] [af71e482] [STATE] WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started
+[17:17:00] [0aa14835] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[17:17:02] [0aa14835] [CMD] heard="play first video" commands=['play youtube for first video'] (1618ms)
+[17:17:02] [0aa14835] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[17:17:03] [0aa14835] [FAST] Reused YouTube tab & playing "first video".
+[17:17:03] [0aa14835] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[17:17:04] [0aa14835] [STATE] WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started
+[17:20:21] [r1] [HEARD_IGNORED] "hello random talk" (no wake word) (50ms)
+[17:20:21] [-] [STATE] IDLE -> WAKE_WORD_DETECTED | wake_only
+[17:20:21] [r2] [WAKE] "Hey Nova" -> awaiting command (50ms)
+[17:20:22] [r3] [CMD] heard="thank you" commands=[] (50ms)
+[17:20:22] [-] [QUEUE_ERR] kind=log_ev err=not enough values to unpack (expected 2, got 1)
+[17:20:22] [r4] [CMD] heard="open calculator" commands=['open calculator'] (50ms)
+[17:20:22] [-] [STATE] WAKE_WORD_DETECTED -> RECOVERING | reset_voice_engine
+[17:20:23] [-] [RECOVERY] Voice engine reset (#1), mic=[0] Microphone Array (Intel® Smart
+[17:20:23] [-] [STATE] RECOVERING -> IDLE | reset_complete
+[17:21:04] [-] [STATE] IDLE -> LISTENING | mic_started
+[17:21:12] [d134dfc3] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[17:21:15] [d134dfc3] [CMD] heard="open YouTube and search love story music" commands=['search youtube for love story music'] (2713ms)
+[17:21:15] [d134dfc3] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[17:21:15] [d134dfc3] [FAST] Searched YouTube for "love story music".
+[17:21:15] [d134dfc3] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[17:21:15] [d134dfc3] [STATE] WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started
+[17:21:20] [807603e2] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[17:21:22] [807603e2] [CMD] heard="open YouTube and search love story music" commands=['search youtube for love story music'] (1799ms)
+[17:21:22] [807603e2] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[17:21:22] [807603e2] [FAST] Searched YouTube (same tab) for "youtube for love story music".
+[17:21:22] [807603e2] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[17:21:23] [807603e2] [STATE] WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started
+[17:21:30] [7b7afbff] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[17:21:32] [7b7afbff] [CMD] heard="scroll downward" commands=['scroll down'] (2129ms)
+[17:21:32] [7b7afbff] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[17:21:32] [7b7afbff] [FAST] Scrolled down.
+[17:21:32] [7b7afbff] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[17:21:33] [7b7afbff] [STATE] WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started
+[17:21:38] [2d143fc8] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[17:21:41] [2d143fc8] [CMD] heard="play this second song" commands=['play youtube for second song'] (2535ms)
+[17:21:41] [2d143fc8] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[17:21:43] [2d143fc8] [FAST] Reused YouTube tab & playing "second song".
+[17:21:43] [2d143fc8] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[17:21:43] [2d143fc8] [STATE] WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started
+[17:21:49] [02cb13d5] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[17:21:51] [02cb13d5] [CMD] heard="scroll downward" commands=['scroll down'] (2026ms)
+[17:21:51] [02cb13d5] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[17:21:51] [02cb13d5] [FAST] Scrolled down.
+[17:21:51] [02cb13d5] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[17:21:52] [02cb13d5] [STATE] WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started
+[17:22:01] [9bea6334] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[17:22:03] [9bea6334] [CMD] heard="Nova" commands=[] (1854ms)
+[17:22:03] [9bea6334] [STATE] TRANSCRIBING -> LISTENING | mic_started
+[17:22:05] [dfc18ea3] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[17:22:07] [dfc18ea3] [CMD] heard="Nova" commands=[] (1558ms)
+[17:22:07] [dfc18ea3] [STATE] TRANSCRIBING -> LISTENING | mic_started
+[17:22:17] [018b7a5c] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[17:22:19] [018b7a5c] [CMD] heard="click on the first video" commands=['click first video'] (2520ms)
+[17:22:19] [018b7a5c] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[17:22:20] [018b7a5c] [STATE] EXECUTING -> LISTENING | mic_started
+[17:22:30] [641e98ad] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[17:22:33] [641e98ad] [HEARD_IGNORED] "click on the first video" (no wake word) (2279ms)
+[17:22:33] [641e98ad] [STATE] TRANSCRIBING -> LISTENING | mic_started
+[17:22:37] [470697ff] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[17:22:38] [470697ff] [CMD] heard="please YouTube" commands=['open youtube'] (1596ms)
+[17:22:38] [470697ff] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[17:22:38] [470697ff] [FAST] Opened Youtube.
+[17:22:38] [470697ff] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[17:22:39] [470697ff] [STATE] WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started
+[17:22:44] [feb3aee8] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[17:22:46] [feb3aee8] [CMD] heard="Nova" commands=[] (2079ms)
+[17:22:46] [feb3aee8] [STATE] TRANSCRIBING -> LISTENING | mic_started
+[17:22:51] [e2b5373c] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[17:22:52] [e2b5373c] [CMD] heard="Hey Nova, close the tab" commands=['close tab'] (1546ms)
+[17:22:52] [e2b5373c] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[17:22:52] [e2b5373c] [FAST] Closed current tab.
+[17:22:52] [e2b5373c] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[17:22:53] [e2b5373c] [STATE] WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started
+[17:22:59] [20c9d269] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[17:23:01] [20c9d269] [CMD] heard="Nova" commands=[] (2170ms)
+[17:23:01] [20c9d269] [STATE] TRANSCRIBING -> LISTENING | mic_started
+[17:23:10] [47f3a16e] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[17:23:12] [47f3a16e] [CMD] heard="Nova" commands=[] (1948ms)
+[17:23:12] [47f3a16e] [STATE] TRANSCRIBING -> LISTENING | mic_started
+[17:23:14] [2375609e] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[17:23:16] [2375609e] [STATE] TRANSCRIBING -> WAKE_WORD_DETECTED | wake_only
+[17:23:16] [2375609e] [WAKE] "Nova" -> awaiting command (1869ms)
+[17:23:16] [2375609e] [STATE] WAKE_WORD_DETECTED -> LISTENING | mic_started
+[17:29:32] [r1] [HEARD_IGNORED] "hello random talk" (no wake word) (50ms)
+[17:29:32] [-] [STATE] IDLE -> WAKE_WORD_DETECTED | wake_only
+[17:29:32] [r2] [WAKE] "Hey Nova" -> awaiting command (50ms)
+[17:29:32] [r3] [CMD] heard="thank you" commands=[] (50ms)
+[17:29:32] [-] [QUEUE_ERR] kind=log_ev err=not enough values to unpack (expected 2, got 1)
+[17:29:32] [r4] [CMD] heard="open calculator" commands=['open calculator'] (50ms)
+[17:29:33] [-] [STATE] WAKE_WORD_DETECTED -> RECOVERING | reset_voice_engine
+[17:29:33] [-] [RECOVERY] Voice engine reset (#1), mic=[0] Microphone Array (Intel® Smart
+[17:29:33] [-] [STATE] RECOVERING -> IDLE | reset_complete
+[17:30:31] [-] [STATE] IDLE -> LISTENING | mic_started
+[17:30:36] [065c1806] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[17:30:38] [065c1806] [CMD] heard="YouTube ko open karo" commands=['open youtube'] (1817ms)
+[17:30:38] [065c1806] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[17:30:38] [065c1806] [FAST] Opened Youtube.
+[17:30:38] [065c1806] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[17:30:38] [065c1806] [STATE] WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started
+[17:30:47] [91956299] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[17:30:49] [91956299] [CMD] heard="YouTube ke tab mein search karo music love story" commands=['search youtube for music love story'] (2067ms)
+[17:30:49] [91956299] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[17:30:49] [91956299] [FAST] Searched YouTube (same tab) for "youtube for music love story".
+[17:30:49] [91956299] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[17:30:50] [91956299] [STATE] WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started
+[17:30:58] [533c49b6] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[17:31:00] [533c49b6] [CMD] heard="scroll down the page" commands=['scroll down'] (2379ms)
+[17:31:00] [533c49b6] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[17:31:01] [533c49b6] [FAST] Scrolled down.
+[17:31:01] [533c49b6] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[17:31:01] [533c49b6] [STATE] WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started
+[17:31:05] [36a9aed7] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[17:31:07] [36a9aed7] [CMD] heard="play first video" commands=['play youtube for first video'] (1875ms)
+[17:31:07] [36a9aed7] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[17:31:09] [36a9aed7] [FAST] Reused YouTube tab & playing "first video".
+[17:31:09] [36a9aed7] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[17:31:09] [36a9aed7] [WATCHDOG] Queue consumer heartbeat stalled — restarting _drain_queue
+[17:31:10] [36a9aed7] [STATE] WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started
+[17:31:13] [47332216] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[17:31:15] [47332216] [CMD] heard="undo this" commands=['undo'] (2003ms)
+[17:31:15] [47332216] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[17:31:15] [47332216] [FAST] Undid last action.
+[17:31:15] [47332216] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[17:31:15] [47332216] [STATE] WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started
+[17:31:25] [c9f32087] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[17:31:27] [c9f32087] [CMD] heard="Nova, undo last action you did" commands=['undo'] (2072ms)
+[17:31:27] [c9f32087] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[17:31:27] [c9f32087] [FAST] Undid last action.
+[17:31:27] [c9f32087] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[17:31:28] [c9f32087] [STATE] WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started
+[17:31:36] [5cbe7dae] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[17:31:38] [5cbe7dae] [CMD] heard="Nova, undo last action you did" commands=['undo'] (1827ms)
+[17:31:38] [5cbe7dae] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[17:31:38] [5cbe7dae] [FAST] Undid last action.
+[17:31:38] [5cbe7dae] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[17:31:38] [5cbe7dae] [STATE] WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started
+[17:31:46] [d4513471] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[17:31:47] [d4513471] [CMD] heard="Nova, click on the first video" commands=['click first video'] (1786ms)
+[17:31:48] [d4513471] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[17:31:48] [d4513471] [STATE] EXECUTING -> LISTENING | mic_started
+[17:32:04] [0bb6f5d3] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[17:32:06] [0bb6f5d3] [CMD] heard="decrease the sound" commands=['volume down'] (2297ms)
+[17:32:07] [0bb6f5d3] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[17:32:07] [0bb6f5d3] [FAST] Turned volume down.
+[17:32:07] [0bb6f5d3] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[17:32:07] [0bb6f5d3] [STATE] WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started
+[17:32:18] [8553d866] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[17:32:19] [8553d866] [CMD] heard="turn sound to 20%" commands=['volume down'] (1802ms)
+[17:32:19] [8553d866] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[17:32:19] [8553d866] [FAST] Turned volume down.
+[17:32:19] [8553d866] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[17:32:20] [8553d866] [STATE] WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started
+[17:32:26] [1f263b5d] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[17:32:29] [1f263b5d] [CMD] heard="Nova, turn sound to 20%" commands=['volume down'] (2134ms)
+[17:32:29] [1f263b5d] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[17:32:29] [1f263b5d] [FAST] Turned volume down.
+[17:32:29] [1f263b5d] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[17:32:29] [1f263b5d] [STATE] WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started
+[17:32:33] [bd165828] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[17:32:35] [bd165828] [CMD] heard="more" commands=['volume up'] (2307ms)
+[17:32:35] [bd165828] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[17:32:35] [bd165828] [FAST] Turned volume up.
+[17:32:35] [bd165828] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[17:32:36] [bd165828] [STATE] WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started
+[17:32:42] [8852a009] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[17:32:50] [8852a009] [CMD] heard="mute" commands=['mute'] (7919ms)
+[17:32:50] [8852a009] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[17:32:50] [8852a009] [FAST] Toggled mute.
+[17:32:50] [8852a009] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[17:32:50] [8852a009] [STATE] WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started
+[17:32:55] [12414a99] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[17:32:56] [12414a99] [CMD] heard="Nova, un-mute" commands=['resume'] (1646ms)
+[17:32:56] [12414a99] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[17:32:56] [12414a99] [FAST] Toggled play/pause.
+[17:32:56] [12414a99] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[17:32:57] [12414a99] [STATE] WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started
+[17:33:01] [f6c64769] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[17:33:04] [f6c64769] [CMD] heard="Nova play" commands=['play youtube for music'] (2041ms)
+[17:33:04] [f6c64769] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[17:33:06] [f6c64769] [FAST] Reused YouTube tab & playing "music".
+[17:33:06] [f6c64769] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[17:33:06] [f6c64769] [WATCHDOG] Queue consumer heartbeat stalled — restarting _drain_queue
+[17:33:06] [f6c64769] [STATE] WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started
+[17:33:26] [5c93f17c] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[17:33:28] [5c93f17c] [CMD] heard="decrease the sound 20%" commands=['volume down'] (1913ms)
+[17:33:28] [5c93f17c] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[17:33:29] [5c93f17c] [FAST] Turned volume down.
+[17:33:29] [5c93f17c] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[17:33:29] [5c93f17c] [STATE] WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started
+[17:33:34] [edb23480] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[17:33:35] [edb23480] [CMD] heard="Nova un-mute" commands=['mute'] (1789ms)
+[17:33:35] [edb23480] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[17:33:36] [edb23480] [FAST] Toggled mute.
+[17:33:36] [edb23480] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[17:33:36] [edb23480] [STATE] WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started
+[17:33:45] [b898cf7e] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[17:33:47] [b898cf7e] [CMD] heard="Nova" commands=[] (2293ms)
+[17:33:48] [b898cf7e] [STATE] TRANSCRIBING -> LISTENING | mic_started
+[17:33:58] [c7d129e8] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[17:34:02] [c7d129e8] [STATE] TRANSCRIBING -> WAKE_WORD_DETECTED | wake_only
+[17:34:02] [c7d129e8] [WAKE] "Nova" -> awaiting command (4412ms)
+[17:34:02] [c7d129e8] [STATE] WAKE_WORD_DETECTED -> LISTENING | mic_started
+[17:34:14] [3e89c7ee] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[17:34:16] [3e89c7ee] [CMD] heard="Nova, open a new window" commands=['new tab'] (2231ms)
+[17:34:16] [3e89c7ee] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[17:34:16] [3e89c7ee] [FAST] Opened a new tab.
+[17:34:16] [3e89c7ee] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[17:34:17] [3e89c7ee] [STATE] WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started
+[17:34:21] [f6f265a5] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[17:34:24] [f6f265a5] [CMD] heard="Nova minimize this window" commands=['minimize window'] (2432ms)
+[17:34:24] [f6f265a5] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[17:34:24] [f6f265a5] [FAST] Minimized active window.
+[17:34:24] [f6f265a5] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[17:34:25] [f6f265a5] [STATE] WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started
+[17:34:31] [1e8c74c2] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[17:34:33] [1e8c74c2] [CMD] heard="Yeah, also minimize this front view of my window." commands=['minimize window'] (1705ms)
+[17:34:33] [1e8c74c2] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[17:34:33] [1e8c74c2] [FAST] Minimized active window.
+[17:34:33] [1e8c74c2] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[17:34:34] [1e8c74c2] [STATE] WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started
+[17:34:39] [7e4c92e7] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[17:34:43] [7e4c92e7] [CMD] heard="Now click the Windows key" commands=['enter'] (3332ms)
+[17:34:43] [7e4c92e7] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[17:34:43] [7e4c92e7] [FAST] Pressed Enter.
+[17:34:43] [7e4c92e7] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[17:34:43] [7e4c92e7] [STATE] WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started
+[17:34:55] [7de31cda] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[17:34:58] [7de31cda] [CMD] heard="Notepad" commands=['open notepad'] (2685ms)
+[17:34:58] [7de31cda] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[17:34:58] [7de31cda] [FAST] Opened Notepad.
+[17:34:58] [7de31cda] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[17:34:59] [7de31cda] [STATE] WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started
+[17:35:04] [dd60988d] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[17:35:06] [dd60988d] [CMD] heard="Click OK" commands=['enter'] (2105ms)
+[17:35:06] [dd60988d] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[17:35:06] [dd60988d] [FAST] Pressed Enter.
+[17:35:06] [dd60988d] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[17:35:06] [dd60988d] [STATE] WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started
+[17:35:11] [38b0ebbb] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[17:35:13] [38b0ebbb] [CMD] heard="maximize the window" commands=['maximize window'] (1843ms)
+[17:35:13] [38b0ebbb] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[17:35:14] [38b0ebbb] [FAST] Maximized active window.
+[17:35:14] [38b0ebbb] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[17:35:14] [38b0ebbb] [STATE] WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started
+[17:35:21] [4959c34a] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[17:35:23] [4959c34a] [CMD] heard="close the tab" commands=['close tab'] (1698ms)
+[17:35:23] [4959c34a] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[17:35:23] [4959c34a] [FAST] Closed current tab.
+[17:35:23] [4959c34a] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[17:35:23] [4959c34a] [STATE] WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started
+[17:35:29] [1dd67c32] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[17:35:31] [1dd67c32] [CMD] heard="AMD" commands=[] (2334ms)
+[17:35:31] [1dd67c32] [STATE] TRANSCRIBING -> LISTENING | mic_started
+[17:35:39] [1d685c9e] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[17:35:41] [1d685c9e] [CMD] heard="AMD" commands=['search google for AMD'] (2144ms)
+[17:35:41] [1d685c9e] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[17:35:41] [1d685c9e] [FAST] Searched Google for "AMD".
+[17:35:41] [1d685c9e] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[17:35:42] [1d685c9e] [STATE] WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started
+[17:35:48] [0bb45e8e] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[17:35:50] [0bb45e8e] [CMD] heard="Hey Nova" commands=[] (1524ms)
+[17:35:50] [0bb45e8e] [STATE] TRANSCRIBING -> LISTENING | mic_started
+[17:35:57] [3bbff278] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[17:35:59] [3bbff278] [CMD] heard="Hey Nova minimize the chrome" commands=['minimize window'] (1629ms)
+[17:35:59] [3bbff278] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[17:35:59] [3bbff278] [FAST] Minimized active window.
+[17:35:59] [3bbff278] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[17:35:59] [3bbff278] [STATE] WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started
+[17:36:05] [95f3841f] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[17:36:07] [95f3841f] [CMD] heard="Hey Nova, click on save" commands=['save'] (1964ms)
+[17:36:08] [95f3841f] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[17:36:08] [95f3841f] [FAST] Saved.
+[17:36:08] [95f3841f] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[17:36:08] [95f3841f] [STATE] WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started
+[17:36:19] [d42b09b1] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[17:36:22] [d42b09b1] [CMD] heard="Open Chrome again" commands=['open chrome'] (2399ms)
+[17:36:22] [d42b09b1] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[17:36:22] [d42b09b1] [FAST] Opened Chrome.
+[17:36:22] [d42b09b1] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[17:36:22] [d42b09b1] [STATE] WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started
+[17:36:26] [4c01dbd1] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[17:36:28] [4c01dbd1] [CMD] heard="close distance" commands=[] (1675ms)
+[17:36:28] [4c01dbd1] [STATE] TRANSCRIBING -> LISTENING | mic_started
+[17:36:34] [06d98c95] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[17:36:37] [06d98c95] [CMD] heard="close this window" commands=['close window'] (2260ms)
+[17:36:37] [06d98c95] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[17:36:37] [06d98c95] [STATE] EXECUTING -> WAITING_FOR_APPROVAL | approval_required
+[17:36:37] [06d98c95] [APPROVAL_WAIT] ['close window']
+[17:36:37] [06d98c95] [STATE] WAITING_FOR_APPROVAL -> LISTENING | mic_started
+[17:36:41] [06d98c95] [FAST] Kept Nova running (use X or tray Exit to quit).
+[17:36:41] [06d98c95] [STATE] LISTENING -> WAITING_FOR_FOLLOW_UP | followup_open
+[17:36:47] [06d98c95] [STATE] WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started
+[17:37:08] [498bd80c] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[17:37:11] [498bd80c] [CMD] heard="pause song that is playing on YouTube" commands=['pause'] (2731ms)
+[17:37:11] [498bd80c] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[17:37:11] [498bd80c] [FAST] Toggled play/pause.
+[17:37:11] [498bd80c] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[17:37:11] [498bd80c] [STATE] WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started
+[17:37:19] [87488da0] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[17:37:21] [87488da0] [CMD] heard="OK Nova, play Arijit Singh songs" commands=['play youtube for Arijit Singh songs'] (2140ms)
+[17:37:21] [87488da0] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[17:37:23] [87488da0] [FAST] Reused YouTube tab & playing "Arijit Singh songs".
+[17:37:23] [87488da0] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[17:37:23] [87488da0] [WATCHDOG] Queue consumer heartbeat stalled — restarting _drain_queue
+[17:37:24] [87488da0] [STATE] WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started
+[17:37:26] [0f633ea3] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[17:37:28] [0f633ea3] [CMD] heard="OK Nova, play Arijit Singh songs" commands=['play youtube for Arijit Singh songs'] (1943ms)
+[17:37:28] [0f633ea3] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[17:37:33] [0f633ea3] [FAST] Reused YouTube tab & playing "Arijit Singh songs".
+[17:37:33] [0f633ea3] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[17:37:33] [0f633ea3] [WATCHDOG] Queue consumer heartbeat stalled — restarting _drain_queue
+[17:37:33] [0f633ea3] [STATE] WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started
+[17:37:35] [73183a65] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[17:37:37] [73183a65] [CMD] heard="OK Nova, play Arijit Singh songs" commands=['play youtube for Arijit Singh songs'] (2025ms)
+[17:37:37] [73183a65] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[17:37:39] [73183a65] [FAST] Reused YouTube tab & playing "Arijit Singh songs".
+[17:37:39] [73183a65] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[17:37:39] [73183a65] [WATCHDOG] Queue consumer heartbeat stalled — restarting _drain_queue
+[17:37:39] [73183a65] [STATE] WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started
+[17:37:41] [dd175fbf] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[17:37:43] [dd175fbf] [CMD] heard="OK Nova, play Arijit Singh songs" commands=['play youtube for Arijit Singh songs'] (1466ms)
+[17:37:43] [dd175fbf] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[17:37:45] [dd175fbf] [FAST] Reused YouTube tab & playing "Arijit Singh songs".
+[17:37:45] [dd175fbf] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[17:37:45] [dd175fbf] [WATCHDOG] Queue consumer heartbeat stalled — restarting _drain_queue
+[17:37:45] [dd175fbf] [STATE] WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started
+[17:37:47] [8291a732] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[17:37:48] [8291a732] [CMD] heard="OK Nova, play Arijit Singh songs" commands=['play youtube for Arijit Singh songs'] (1436ms)
+[17:37:48] [8291a732] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[17:37:54] [8291a732] [FAST] Reused YouTube tab & playing "Arijit Singh songs".
+[17:37:54] [8291a732] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[17:37:54] [8291a732] [WATCHDOG] Queue consumer heartbeat stalled — restarting _drain_queue
+[17:37:54] [8291a732] [STATE] WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started
+[17:38:04] [9e903147] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[17:38:06] [9e903147] [CMD] heard="OK Nova, play Arijit Singh songs" commands=['play youtube for Arijit Singh songs'] (2189ms)
+[17:38:06] [9e903147] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[17:38:08] [9e903147] [FAST] Reused YouTube tab & playing "Arijit Singh songs".
+[17:38:08] [9e903147] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[17:38:08] [9e903147] [WATCHDOG] Queue consumer heartbeat stalled — restarting _drain_queue
+[17:38:09] [9e903147] [STATE] WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started
+[17:38:12] [34441ee1] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[17:38:14] [34441ee1] [CMD] heard="OK Nova, play Arijit Singh songs" commands=['play youtube for Arijit Singh songs'] (2059ms)
+[17:38:14] [34441ee1] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[17:38:16] [34441ee1] [FAST] Reused YouTube tab & playing "Arijit Singh songs".
+[17:38:16] [34441ee1] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[17:38:16] [34441ee1] [WATCHDOG] Queue consumer heartbeat stalled — restarting _drain_queue
+[17:38:17] [34441ee1] [STATE] WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started
+[17:38:18] [41705e39] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[17:38:20] [41705e39] [CMD] heard="OK Nova, play Arijit Singh songs" commands=['play youtube for Arijit Singh songs'] (1907ms)
+[17:38:20] [41705e39] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[17:38:22] [41705e39] [FAST] Reused YouTube tab & playing "Arijit Singh songs".
+[17:38:22] [41705e39] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[17:38:22] [41705e39] [STATE] WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started
+[17:38:26] [eee24e1f] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[17:38:28] [eee24e1f] [CMD] heard="OK Nova, play Arijit Singh songs" commands=['play youtube for Arijit Singh songs'] (2081ms)
+[17:38:28] [eee24e1f] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[17:38:30] [eee24e1f] [FAST] Reused YouTube tab & playing "Arijit Singh songs".
+[17:38:30] [eee24e1f] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[17:38:30] [eee24e1f] [STATE] WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started
+[17:38:33] [897d2cd2] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[17:38:36] [897d2cd2] [CMD] heard="OK Nova, play Arijit Singh songs" commands=['play youtube for Arijit Singh songs'] (2604ms)
+[17:38:36] [897d2cd2] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[17:38:37] [897d2cd2] [FAST] Reused YouTube tab & playing "Arijit Singh songs".
+[17:38:37] [897d2cd2] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[17:38:38] [897d2cd2] [STATE] WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started
+[17:38:40] [a3383f3e] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[17:38:42] [a3383f3e] [CMD] heard="OK Nova, play Arijit Singh songs" commands=['play youtube for Arijit Singh songs'] (1795ms)
+[17:38:42] [a3383f3e] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[17:38:44] [a3383f3e] [FAST] Reused YouTube tab & playing "Arijit Singh songs".
+[17:38:44] [a3383f3e] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[17:38:44] [a3383f3e] [STATE] WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started
+[17:38:48] [cd12f58b] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[17:38:50] [cd12f58b] [CMD] heard="Stop stop stop stop" commands=['pause'] (1700ms)
+[17:38:50] [cd12f58b] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[17:38:50] [cd12f58b] [FAST] Toggled play/pause.
+[17:38:50] [cd12f58b] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[17:38:50] [cd12f58b] [STATE] WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started
+[17:39:04] [2bb50201] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[17:39:06] [2bb50201] [VOICE_EMPTY] No speech (2320ms, speech=0.52s)
+[17:39:07] [2bb50201] [STATE] TRANSCRIBING -> LISTENING | mic_started
+[17:39:09] [66b8dacb] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[17:39:11] [66b8dacb] [CMD] heard="OK Nova, play Arijit Singh songs" commands=['play youtube for Arijit Singh songs'] (1842ms)
+[17:39:11] [66b8dacb] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[17:39:13] [66b8dacb] [FAST] Reused YouTube tab & playing "Arijit Singh songs".
+[17:39:13] [66b8dacb] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[17:39:13] [66b8dacb] [WATCHDOG] Queue consumer heartbeat stalled — restarting _drain_queue
+[17:39:14] [66b8dacb] [STATE] WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started
+[17:39:32] [552fd718] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[17:39:34] [552fd718] [CMD] heard="OK Nova, play Arijit Singh songs" commands=['play youtube for Arijit Singh songs'] (2254ms)
+[17:39:34] [552fd718] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[17:39:36] [552fd718] [FAST] Opened YouTube & playing "Arijit Singh songs".
+[17:39:36] [552fd718] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[17:39:36] [552fd718] [WATCHDOG] Queue consumer heartbeat stalled — restarting _drain_queue
+[17:39:37] [552fd718] [STATE] WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started
+[17:39:38] [ada85a3e] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[17:39:40] [ada85a3e] [CMD] heard="OK Nova, play Arijit Singh songs" commands=['play youtube for Arijit Singh songs'] (1687ms)
+[17:39:40] [ada85a3e] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[17:39:42] [ada85a3e] [FAST] Reused YouTube tab & playing "Arijit Singh songs".
+[17:39:42] [ada85a3e] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[17:39:42] [ada85a3e] [STATE] WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started
+[17:39:44] [01f1ca9c] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[17:39:45] [01f1ca9c] [CMD] heard="OK Nova, play Arijit Singh songs" commands=['play youtube for Arijit Singh songs'] (1724ms)
+[17:39:45] [01f1ca9c] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[17:39:47] [01f1ca9c] [FAST] Reused YouTube tab & playing "Arijit Singh songs".
+[17:39:47] [01f1ca9c] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[17:39:48] [01f1ca9c] [STATE] WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started
+[17:39:58] [a3e8a22e] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[17:40:00] [a3e8a22e] [CMD] heard="OK Nova, play Arijit Singh songs" commands=['play youtube for Arijit Singh songs'] (1887ms)
+[17:40:00] [a3e8a22e] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[17:40:02] [a3e8a22e] [FAST] Reused YouTube tab & playing "Arijit Singh songs".
+[17:40:02] [a3e8a22e] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[17:40:02] [a3e8a22e] [WATCHDOG] Queue consumer heartbeat stalled — restarting _drain_queue
+[17:40:02] [a3e8a22e] [STATE] WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started
+[17:40:14] [85faae72] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[17:40:17] [85faae72] [CMD] heard="OK Nova, play Arijit Singh songs" commands=['play youtube for Arijit Singh songs'] (2324ms)
+[17:40:17] [85faae72] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[17:40:19] [85faae72] [FAST] Reused YouTube tab & playing "Arijit Singh songs".
+[17:40:19] [85faae72] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[17:40:19] [85faae72] [STATE] WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started
+[17:40:31] [ab631c35] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[17:40:33] [ab631c35] [VOICE_EMPTY] No speech (1924ms, speech=11.23s)
+[17:40:33] [ab631c35] [STATE] TRANSCRIBING -> LISTENING | mic_started
+[17:40:46] [80647222] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[17:40:48] [80647222] [HEARD_IGNORED] "open Chrome" (no wake word) (1662ms)
+[17:40:48] [80647222] [STATE] TRANSCRIBING -> LISTENING | mic_started
+[17:41:00] [c4de09da] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[17:41:06] [c4de09da] [HEARD_IGNORED] "YouTube band karo" (no wake word) (6004ms)
+[17:41:06] [c4de09da] [STATE] TRANSCRIBING -> LISTENING | mic_started
+[17:41:08] [59ba94fa] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[17:41:10] [59ba94fa] [CMD] heard="play Arijit Singh songs" commands=['play youtube for Arijit Singh songs'] (1738ms)
+[17:41:10] [59ba94fa] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[17:41:12] [59ba94fa] [FAST] Opened YouTube & playing "Arijit Singh songs".
+[17:41:12] [59ba94fa] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[17:41:12] [59ba94fa] [WATCHDOG] Queue consumer heartbeat stalled — restarting _drain_queue
+[17:41:12] [59ba94fa] [STATE] WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started
+[17:41:23] [54ecbfa9] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[17:43:11] [-] [STATE] IDLE -> LISTENING | mic_started
+[17:43:15] [febc9ead] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[17:43:16] [febc9ead] [STATE] TRANSCRIBING -> WAKE_WORD_DETECTED | wake_only
+[17:43:16] [febc9ead] [WAKE] "Hey Nova" -> awaiting command (1568ms)
+[17:43:16] [febc9ead] [STATE] WAKE_WORD_DETECTED -> SPEAKING | tts_start
+[17:43:19] [febc9ead] [STATE] SPEAKING -> WAITING_FOR_FOLLOW_UP | tts_done_followup
+[17:43:19] [febc9ead] [STATE] WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started
+[17:43:23] [d734f218] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[17:43:25] [d734f218] [CMD] heard="Open YouTube" commands=['open youtube'] (1896ms)
+[17:43:25] [d734f218] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[17:43:25] [d734f218] [FAST] Opened Youtube.
+[17:43:26] [d734f218] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[17:43:26] [d734f218] [STATE] WAITING_FOR_FOLLOW_UP -> SPEAKING | tts_start
+[17:43:28] [d734f218] [STATE] SPEAKING -> WAITING_FOR_FOLLOW_UP | tts_done_followup
+[17:43:29] [d734f218] [STATE] WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started
+[17:43:30] [2408d1ef] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[17:43:32] [2408d1ef] [CMD] heard="Open YouTube" commands=['open youtube'] (1427ms)
+[17:43:32] [2408d1ef] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[17:43:32] [2408d1ef] [FAST] Opened Youtube.
+[17:43:32] [2408d1ef] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[17:43:32] [2408d1ef] [STATE] WAITING_FOR_FOLLOW_UP -> SPEAKING | tts_start
+[17:43:34] [2408d1ef] [STATE] SPEAKING -> WAITING_FOR_FOLLOW_UP | tts_done_followup
+[17:43:35] [2408d1ef] [STATE] WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started
+[17:43:42] [50fc60c9] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[17:43:49] [50fc60c9] [CMD] heard="Close this YouTube tab" commands=['close tab'] (7195ms)
+[17:43:49] [50fc60c9] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[17:43:49] [50fc60c9] [FAST] Closed current tab.
+[17:43:49] [50fc60c9] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[17:43:49] [50fc60c9] [STATE] WAITING_FOR_FOLLOW_UP -> SPEAKING | tts_start
+[17:43:51] [50fc60c9] [STATE] SPEAKING -> WAITING_FOR_FOLLOW_UP | tts_done_followup
+[17:43:52] [50fc60c9] [STATE] WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started
+[17:44:04] [98b84e4f] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[17:44:06] [98b84e4f] [CMD] heard="Close again current tab" commands=['close tab'] (2577ms)
+[17:44:06] [98b84e4f] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[17:44:06] [98b84e4f] [FAST] Closed current tab.
+[17:44:06] [98b84e4f] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[17:44:06] [98b84e4f] [STATE] WAITING_FOR_FOLLOW_UP -> SPEAKING | tts_start
+[17:44:09] [98b84e4f] [STATE] SPEAKING -> WAITING_FOR_FOLLOW_UP | tts_done_followup
+[17:44:10] [98b84e4f] [STATE] WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started
+[17:44:13] [4dec4024] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[17:44:15] [4dec4024] [CMD] heard="YouTube tab" commands=['open youtube'] (2228ms)
+[17:44:15] [4dec4024] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[17:44:15] [4dec4024] [FAST] Opened Youtube.
+[17:44:15] [4dec4024] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[17:44:15] [4dec4024] [STATE] WAITING_FOR_FOLLOW_UP -> SPEAKING | tts_start
+[17:44:18] [4dec4024] [STATE] SPEAKING -> WAITING_FOR_FOLLOW_UP | tts_done_followup
+[17:44:18] [4dec4024] [STATE] WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started
+[17:44:26] [e52d8d95] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[17:44:28] [e52d8d95] [CMD] heard="open YouTube, go to the opened YouTube tab" commands=['open youtube'] (2083ms)
+[17:44:28] [e52d8d95] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[17:44:28] [e52d8d95] [FAST] Opened Youtube.
+[17:44:28] [e52d8d95] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[17:44:28] [e52d8d95] [STATE] WAITING_FOR_FOLLOW_UP -> SPEAKING | tts_start
+[17:44:30] [e52d8d95] [STATE] SPEAKING -> WAITING_FOR_FOLLOW_UP | tts_done_followup
+[17:44:31] [e52d8d95] [STATE] WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started
+[17:44:37] [b95e2a37] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[17:46:15] [r1] [HEARD_IGNORED] "hello random talk" (no wake word) (50ms)
+[17:46:15] [-] [STATE] IDLE -> WAKE_WORD_DETECTED | wake_only
+[17:46:15] [r2] [WAKE] "Hey Nova" -> awaiting command (50ms)
+[17:46:15] [r3] [CMD] heard="thank you" commands=[] (50ms)
+[17:46:15] [-] [QUEUE_ERR] kind=log_ev err=not enough values to unpack (expected 2, got 1)
+[17:46:15] [r4] [CMD] heard="open calculator" commands=['open calculator'] (50ms)
+[17:46:16] [-] [STATE] WAKE_WORD_DETECTED -> RECOVERING | reset_voice_engine
+[17:46:16] [-] [RECOVERY] Voice engine reset (#1), mic=[0] Microphone Array (Intel® Smart
+[17:46:16] [-] [STATE] RECOVERING -> IDLE | reset_complete
+[17:48:09] [r1] [HEARD_IGNORED] "hello random talk" (no wake word) (50ms)
+[17:48:09] [-] [STATE] IDLE -> WAKE_WORD_DETECTED | wake_only
+[17:48:09] [r2] [WAKE] "Hey Nova" -> awaiting command (50ms)
+[17:48:09] [r3] [CMD] heard="thank you" commands=[] (50ms)
+[17:48:09] [-] [QUEUE_ERR] kind=log_ev err=not enough values to unpack (expected 2, got 1)
+[17:48:09] [r4] [CMD] heard="open calculator" commands=['open calculator'] (50ms)
+[17:48:10] [-] [STATE] WAKE_WORD_DETECTED -> RECOVERING | reset_voice_engine
+[17:48:10] [-] [RECOVERY] Voice engine reset (#1), mic=[0] Microphone Array (Intel® Smart
+[17:48:10] [-] [STATE] RECOVERING -> IDLE | reset_complete
+[17:50:19] [r1] [HEARD_IGNORED] "hello random talk" (no wake word) (50ms)
+[17:50:19] [-] [STATE] IDLE -> WAKE_WORD_DETECTED | wake_only
+[17:50:19] [r2] [WAKE] "Hey Nova" -> awaiting command (50ms)
+[17:50:20] [r3] [CMD] heard="thank you" commands=[] (50ms)
+[17:50:20] [-] [QUEUE_ERR] kind=log_ev err=not enough values to unpack (expected 2, got 1)
+[17:50:20] [r4] [CMD] heard="open calculator" commands=['open calculator'] (50ms)
+[17:50:20] [-] [STATE] WAKE_WORD_DETECTED -> RECOVERING | reset_voice_engine
+[17:50:21] [-] [RECOVERY] Voice engine reset (#1), mic=[0] Microphone Array (Intel® Smart
+[17:50:21] [-] [STATE] RECOVERING -> IDLE | reset_complete
+[17:50:55] [-] [STATE] IDLE -> LISTENING | mic_started
+[17:51:01] [722a9656] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[17:51:03] [722a9656] [CMD] heard="open the YouTube and search love story song" commands=['play youtube for love story song'] (2525ms)
+[17:51:04] [722a9656] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[17:51:06] [722a9656] [FAST] Opened YouTube & playing "love story song".
+[17:51:06] [722a9656] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[17:51:06] [722a9656] [WATCHDOG] Queue consumer heartbeat stalled — restarting _drain_queue
+[17:51:06] [722a9656] [STATE] WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started
+[17:51:09] [ecb0c420] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[17:51:12] [ecb0c420] [CMD] heard="Yo" commands=[] (3193ms)
+[17:51:13] [ecb0c420] [STATE] TRANSCRIBING -> LISTENING | mic_started
+[17:51:15] [5b206f2f] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[17:51:21] [5b206f2f] [CMD] heard="Yo" commands=[] (6087ms)
+[17:51:22] [5b206f2f] [STATE] TRANSCRIBING -> LISTENING | mic_started
+[17:51:29] [29965a33] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[17:51:32] [29965a33] [STATE] TRANSCRIBING -> WAKE_WORD_DETECTED | wake_only
+[17:51:32] [29965a33] [WAKE] "Hey Nova" -> awaiting command (2268ms)
+[17:51:32] [29965a33] [STATE] WAKE_WORD_DETECTED -> LISTENING | mic_started
+[17:51:34] [ee18f764] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[17:51:36] [ee18f764] [CMD] heard="video" commands=[] (2040ms)
+[17:51:36] [ee18f764] [STATE] TRANSCRIBING -> LISTENING | mic_started
+[17:51:42] [996be904] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[17:51:44] [996be904] [HEARD_IGNORED] "Click on the first video" (no wake word) (2125ms)
+[17:51:44] [996be904] [STATE] TRANSCRIBING -> LISTENING | mic_started
+[17:51:46] [447fe4f6] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[17:51:48] [447fe4f6] [HEARD_IGNORED] "video" (no wake word) (1690ms)
+[17:51:48] [447fe4f6] [STATE] TRANSCRIBING -> LISTENING | mic_started
+[17:51:50] [198da4d4] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[17:51:52] [198da4d4] [HEARD_IGNORED] "video" (no wake word) (2074ms)
+[17:51:52] [198da4d4] [STATE] TRANSCRIBING -> LISTENING | mic_started
+[17:52:02] [7fbfba6f] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[17:52:04] [7fbfba6f] [STATE] TRANSCRIBING -> WAKE_WORD_DETECTED | wake_only
+[17:52:04] [7fbfba6f] [WAKE] "Hey Nova" -> awaiting command (1813ms)
+[17:52:04] [7fbfba6f] [STATE] WAKE_WORD_DETECTED -> LISTENING | mic_started
+[17:52:11] [3af945f4] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[17:52:13] [3af945f4] [CMD] heard="video" commands=[] (2524ms)
+[17:52:13] [3af945f4] [STATE] TRANSCRIBING -> LISTENING | mic_started
+[17:52:19] [0ed8ab5e] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[17:52:22] [0ed8ab5e] [HEARD_IGNORED] "video" (no wake word) (2304ms)
+[17:52:22] [0ed8ab5e] [STATE] TRANSCRIBING -> LISTENING | mic_started
+[17:52:24] [3509ffc8] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[17:52:27] [3509ffc8] [HEARD_IGNORED] "video" (no wake word) (2152ms)
+[17:52:27] [3509ffc8] [STATE] TRANSCRIBING -> LISTENING | mic_started
+[17:52:34] [9fc13831] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[17:52:36] [9fc13831] [CMD] heard="search YouTube" commands=['search youtube for'] (2182ms)
+[17:52:36] [9fc13831] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[17:52:36] [9fc13831] [FAST] Searched YouTube for "youtube for".
+[17:52:36] [9fc13831] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[17:52:37] [9fc13831] [STATE] WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started
+[17:52:43] [ede876a1] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[17:52:45] [ede876a1] [CMD] heard="Hey Nova, close this tab." commands=['close tab'] (2221ms)
+[17:52:45] [ede876a1] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[17:52:45] [ede876a1] [FAST] Closed current tab.
+[17:52:45] [ede876a1] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[17:52:46] [ede876a1] [STATE] WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started
+[17:52:58] [432c2b7a] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[17:53:00] [432c2b7a] [CMD] heard="Hey Nova, minimize the window" commands=['minimize window'] (1963ms)
+[17:53:00] [432c2b7a] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[17:53:00] [432c2b7a] [FAST] Minimized active window.
+[17:53:00] [432c2b7a] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[17:53:00] [432c2b7a] [STATE] WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started
+[17:53:03] [049fb253] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[17:53:05] [049fb253] [VOICE_EMPTY] No speech (1608ms, speech=1.20s)
+[17:53:05] [049fb253] [STATE] TRANSCRIBING -> LISTENING | mic_started
+[17:53:08] [0f62e801] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[17:53:10] [0f62e801] [VOICE_EMPTY] No speech (2115ms, speech=1.90s)
+[17:53:11] [0f62e801] [STATE] TRANSCRIBING -> LISTENING | mic_started
+[17:53:16] [9e77d382] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[17:53:18] [9e77d382] [CMD] heard="Nova open Instagram" commands=['open Instagram'] (2122ms)
+[17:53:18] [9e77d382] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[17:53:18] [9e77d382] [FAST] Opened Instagram.
+[17:53:18] [9e77d382] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[17:53:18] [9e77d382] [STATE] WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started
+[17:53:25] [bc82d7e1] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[17:53:27] [bc82d7e1] [CMD] heard="click on not now" commands=['click not now'] (2233ms)
+[17:53:27] [bc82d7e1] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[17:53:28] [bc82d7e1] [STATE] EXECUTING -> LISTENING | mic_started
+[17:53:38] [5cc86ca1] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[17:53:41] [5cc86ca1] [CMD] heard="open Instagram" commands=['focus tab Instagram'] (2283ms)
+[17:53:41] [5cc86ca1] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[17:53:41] [5cc86ca1] [FAST] Switched to existing window: (3) Instagram - Google Chrome.
+[17:53:41] [5cc86ca1] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[17:53:41] [5cc86ca1] [STATE] WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started
+[17:53:48] [688205dd] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[17:53:51] [688205dd] [CMD] heard="Nova open Instagram" commands=['focus tab Instagram'] (2681ms)
+[17:53:51] [688205dd] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[17:53:51] [688205dd] [FAST] Switched to existing window: (3) Instagram - Google Chrome.
+[17:53:51] [688205dd] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[17:53:51] [688205dd] [STATE] WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started
+[17:54:01] [177fb504] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[17:54:04] [177fb504] [CMD] heard="Nova click on not now" commands=['click not now'] (3795ms)
+[17:54:04] [177fb504] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[17:54:05] [177fb504] [STATE] EXECUTING -> LISTENING | mic_started
+[17:54:08] [c5ef3307] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[17:54:11] [c5ef3307] [CMD] heard="Nova click on not now" commands=['click not now'] (2051ms)
+[17:54:11] [c5ef3307] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[17:54:11] [c5ef3307] [STATE] EXECUTING -> LISTENING | mic_started
+[17:54:13] [b5e5edc3] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[17:54:15] [b5e5edc3] [CMD] heard="click on not now" commands=['click not now'] (2080ms)
+[17:54:15] [b5e5edc3] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[17:54:16] [b5e5edc3] [STATE] EXECUTING -> LISTENING | mic_started
+[17:54:23] [72686459] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[17:54:25] [72686459] [CMD] heard="click on not now" commands=['click not now'] (2614ms)
+[17:54:25] [72686459] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[17:54:28] [72686459] [STATE] EXECUTING -> LISTENING | mic_started
+[18:01:54] [-] [STATE] IDLE -> LISTENING | mic_started
+[18:01:59] [2beb39b9] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[18:02:02] [2beb39b9] [CMD] heard="file explorer" commands=['open File Explorer'] (2900ms)
+[18:02:02] [2beb39b9] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[18:02:02] [2beb39b9] [FAST] Opened File Explorer.
+[18:02:02] [2beb39b9] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[18:02:02] [2beb39b9] [STATE] WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started
+[18:02:07] [9c1b0dc7] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[18:02:09] [9c1b0dc7] [CMD] heard="Click on downloads" commands=['open downloads'] (1907ms)
+[18:02:09] [9c1b0dc7] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[18:02:09] [9c1b0dc7] [STATE] EXECUTING -> LISTENING | mic_started
+[18:02:21] [160d27ff] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[18:02:23] [160d27ff] [CMD] heard="Click on downloads" commands=['open downloads'] (1990ms)
+[18:02:23] [160d27ff] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[18:02:24] [160d27ff] [STATE] EXECUTING -> LISTENING | mic_started
+[18:02:33] [67b8ae80] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[18:02:35] [67b8ae80] [HEARD_IGNORED] "Click on downloads" (no wake word) (1903ms)
+[18:02:35] [67b8ae80] [STATE] TRANSCRIBING -> LISTENING | mic_started
+[18:02:42] [1d478059] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[18:02:44] [1d478059] [HEARD_IGNORED] "Double click on downloads" (no wake word) (2567ms)
+[18:02:45] [1d478059] [STATE] TRANSCRIBING -> LISTENING | mic_started
+[18:02:52] [b449a0a4] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[18:02:55] [b449a0a4] [HEARD_IGNORED] "Click on downloads" (no wake word) (2399ms)
+[18:02:55] [b449a0a4] [STATE] TRANSCRIBING -> LISTENING | mic_started
+[18:03:03] [aad672a3] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[18:03:04] [aad672a3] [CMD] heard="double click on downloads" commands=['focus tab Downloads'] (1714ms)
+[18:03:04] [aad672a3] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[18:03:05] [aad672a3] [FAST] No open tab or window matching 'downloads' was found (did not open a new one).
+[18:03:05] [aad672a3] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[18:03:05] [aad672a3] [STATE] WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started
+[18:03:17] [c0a90a8b] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[18:03:20] [c0a90a8b] [CMD] heard="Hey Nova, what's on my screen?" commands=[] (2718ms)
+[18:03:20] [c0a90a8b] [STATE] TRANSCRIBING -> LISTENING | mic_started
+[18:03:26] [262f20ed] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[18:03:28] [262f20ed] [HEARD_IGNORED] "Now go to the downloads" (no wake word) (2778ms)
+[18:03:29] [262f20ed] [STATE] TRANSCRIBING -> LISTENING | mic_started
+[18:03:36] [d66de21b] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[18:03:38] [d66de21b] [CMD] heard="what's on my screen" commands=["what's on my screen"] (2274ms)
+[18:03:38] [d66de21b] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[18:03:38] [d66de21b] [STATE] EXECUTING -> LISTENING | mic_started
+[18:03:41] [0e6a582d] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[18:03:43] [0e6a582d] [HEARD_IGNORED] "what's on my screen" (no wake word) (2077ms)
+[18:03:50] [0e6a582d] [STATE] TRANSCRIBING -> LISTENING | mic_started
+[18:03:54] [c7a4a59a] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[18:03:57] [c7a4a59a] [HEARD_IGNORED] "what's on my screen" (no wake word) (2262ms)
+[18:03:57] [c7a4a59a] [STATE] TRANSCRIBING -> LISTENING | mic_started
+[18:04:05] [7a119ea0] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[18:04:07] [7a119ea0] [CMD] heard="open download folder in File Explorer" commands=['focus tab Downloads'] (2202ms)
+[18:04:07] [7a119ea0] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[18:04:08] [7a119ea0] [FAST] No open tab or window matching 'downloads' was found (did not open a new one).
+[18:04:08] [7a119ea0] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[18:04:08] [7a119ea0] [STATE] WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started
+[18:04:16] [c48e98c4] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[18:04:19] [c48e98c4] [CMD] heard="Hey Nova open Downloads folder on File Explorer" commands=['focus tab Downloads'] (2755ms)
+[18:04:19] [c48e98c4] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[18:04:19] [c48e98c4] [FAST] No open tab or window matching 'downloads' was found (did not open a new one).
+[18:04:19] [c48e98c4] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[18:04:19] [c48e98c4] [STATE] WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started
+[18:04:24] [b3532028] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[18:04:26] [b3532028] [VOICE_EMPTY] No speech (2248ms, speech=3.39s)
+[18:04:27] [b3532028] [STATE] TRANSCRIBING -> LISTENING | mic_started
+[18:04:34] [f80ce38e] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[18:04:36] [f80ce38e] [CMD] heard="I am saying open download folder in File Explorer" commands=['open Downloads'] (1974ms)
+[18:04:36] [f80ce38e] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[18:04:36] [f80ce38e] [STATE] EXECUTING -> LISTENING | mic_started
+[18:04:37] [f80ce38e] [PLAN_INVALID] Tool 'open_app' requires a non-empty 'target' argument.
+[18:04:48] [80fe79ed] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[18:04:51] [80fe79ed] [HEARD_IGNORED] "I am saying open download folder in File Explorer" (no wake word) (2573ms)
+[18:04:51] [80fe79ed] [STATE] TRANSCRIBING -> LISTENING | mic_started
+[19:05:11] [-] [STATE] IDLE -> LISTENING | mic_started
+[19:05:16] [87ac007b] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[19:05:19] [87ac007b] [CMD] heard="open Zomato on Chrome" commands=['open Zomato'] (2690ms)
+[19:05:19] [87ac007b] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[19:05:20] [87ac007b] [STATE] EXECUTING -> LISTENING | mic_started
+[19:05:20] [87ac007b] [PLAN_INVALID] Tool 'open_url' requires a non-empty 'target' argument.
+[19:05:26] [9d476e6f] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[19:05:28] [9d476e6f] [HEARD_IGNORED] "open Zomato on Chrome" (no wake word) (1934ms)
+[19:05:28] [9d476e6f] [STATE] TRANSCRIBING -> LISTENING | mic_started
+[19:05:30] [f8ac4c37] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[19:05:32] [f8ac4c37] [HEARD_IGNORED] "open Zomato on Chrome" (no wake word) (2062ms)
+[19:05:32] [f8ac4c37] [STATE] TRANSCRIBING -> LISTENING | mic_started
+[19:05:43] [8151ffda] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[19:05:45] [8151ffda] [CMD] heard="open Chrome" commands=['open Chrome'] (2275ms)
+[19:05:45] [8151ffda] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[19:05:45] [8151ffda] [FAST] Opened Chrome.
+[19:05:45] [8151ffda] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[19:05:46] [8151ffda] [STATE] WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started
+[19:05:50] [fb9428a4] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[19:05:53] [fb9428a4] [CMD] heard="Vinod lay" commands=[] (2161ms)
+[19:05:53] [fb9428a4] [STATE] TRANSCRIBING -> LISTENING | mic_started
+[19:05:58] [4ea699f4] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[19:06:00] [4ea699f4] [CMD] heard="Hey Nova, open YouTube" commands=['open youtube'] (2182ms)
+[19:06:00] [4ea699f4] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[19:06:00] [4ea699f4] [FAST] Opened Youtube.
+[19:06:00] [4ea699f4] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[19:06:00] [4ea699f4] [STATE] WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started
+[19:06:10] [197e5f9d] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[19:06:12] [197e5f9d] [CMD] heard="Alexa wala tha woh kya? Haan Alexa, Alexa toh woh hai aur Alexa ki yogi." commands=[] (2020ms)
+[19:06:12] [197e5f9d] [STATE] TRANSCRIBING -> LISTENING | mic_started
+[19:06:16] [6737ce4d] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[19:06:23] [6737ce4d] [CMD] heard="ni keh rahe hum kuch mangwa rahe khane vaste" commands=[] (7723ms)
+[19:06:24] [6737ce4d] [STATE] TRANSCRIBING -> LISTENING | mic_started
+[19:06:27] [43030995] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[19:06:30] [43030995] [HEARD_IGNORED] "soch rahe hain 21 30 soch rahe hain" (no wake word) (2347ms)
+[19:06:30] [43030995] [STATE] TRANSCRIBING -> LISTENING | mic_started
+[19:06:34] [0645a0f0] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[19:06:35] [0645a0f0] [HEARD_IGNORED] "Ranno ko bolo nahi khana" (no wake word) (1506ms)
+[19:06:35] [0645a0f0] [STATE] TRANSCRIBING -> LISTENING | mic_started
+[19:06:37] [1d56292b] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[19:06:39] [1d56292b] [VOICE_EMPTY] No speech (2071ms, speech=0.00s)
+[19:06:39] [1d56292b] [STATE] TRANSCRIBING -> LISTENING | mic_started
+[19:06:41] [4df6f1ff] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[19:06:43] [4df6f1ff] [HEARD_IGNORED] "ni keh rahe hum kuch mangwa rahe khane vaste" (no wake word) (2323ms)
+[19:06:43] [4df6f1ff] [STATE] TRANSCRIBING -> LISTENING | mic_started
+[19:06:48] [52c1c61c] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[19:06:50] [52c1c61c] [HEARD_IGNORED] "kya ho raha hai" (no wake word) (2236ms)
+[19:06:50] [52c1c61c] [STATE] TRANSCRIBING -> LISTENING | mic_started
+[19:07:00] [7e80b310] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[19:07:03] [7e80b310] [HEARD_IGNORED] "ye ye tichini hai na gravy wali badhiya hai haan tari wali bhi badhiya hai gravy ya tari same ho" (no wake word) (2796ms)
+[19:07:04] [7e80b310] [STATE] TRANSCRIBING -> LISTENING | mic_started
+[19:07:08] [94d5fc30] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[19:07:12] [94d5fc30] [HEARD_IGNORED] "ni keh rahe hum kuch mangwa rahe khane vaste" (no wake word) (3590ms)
+[19:07:12] [94d5fc30] [STATE] TRANSCRIBING -> LISTENING | mic_started
+[19:07:16] [2531ae18] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[19:07:19] [2531ae18] [HEARD_IGNORED] "aur coat utar ke rakh do thanda hai" (no wake word) (2184ms)
+[19:07:19] [2531ae18] [STATE] TRANSCRIBING -> LISTENING | mic_started
+[19:07:24] [2f70f9ff] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[19:07:26] [2f70f9ff] [HEARD_IGNORED] "kar lo" (no wake word) (2310ms)
+[19:07:26] [2f70f9ff] [STATE] TRANSCRIBING -> LISTENING | mic_started
+[19:07:30] [50e6af23] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[19:07:32] [50e6af23] [HEARD_IGNORED] "ni keh rahe hum kuch mangwa rahe khane vaste" (no wake word) (2204ms)
+[19:07:33] [50e6af23] [STATE] TRANSCRIBING -> LISTENING | mic_started
+[19:07:38] [d47e5408] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[19:07:40] [d47e5408] [VOICE_EMPTY] No speech (2659ms, speech=3.24s)
+[19:07:41] [d47e5408] [STATE] TRANSCRIBING -> LISTENING | mic_started
+[19:07:42] [16d48326] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[19:07:45] [16d48326] [VOICE_EMPTY] No speech (2424ms, speech=0.06s)
+[19:07:45] [16d48326] [STATE] TRANSCRIBING -> LISTENING | mic_started
+[19:07:51] [89eea108] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[19:07:53] [89eea108] [HEARD_IGNORED] "Hello" (no wake word) (1842ms)
+[19:07:53] [89eea108] [STATE] TRANSCRIBING -> LISTENING | mic_started
+[19:07:55] [b3a6d68d] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[19:07:57] [b3a6d68d] [HEARD_IGNORED] "ni keh rahe hum kuch mangwa rahe khane vaste" (no wake word) (2267ms)
+[19:07:58] [b3a6d68d] [STATE] TRANSCRIBING -> LISTENING | mic_started

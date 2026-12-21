@@ -1,0 +1,109 @@
+# NOVA — Intelligence in motion.
+
+**Version:** `2.1.0` (`APP_VERSION = "2.0.0"` constant in `app/nova_engine.py`)  
+**Platform:** Windows 11 (64-bit) · Python `3.14.6` (zero extra pip runtime dependencies)
+
+NOVA is a lightweight, native Windows AI desktop assistant inspired by OpenAI Skydive. It combines hands-free English/Hindi/Hinglish voice control, visual mouse automation, live desktop observation, structured task memory, native WinRT media control, and on-demand Freefall screen vision.
+
+---
+
+## 1. Implemented vs Partial Features
+
+**Implemented & Working:**
+- Single-timer, exception-isolated Tkinter event queue (`_drain_queue` + `_process_single_event` + watchdog heartbeat)
+- Dual interaction modes (top-bar switch): **Subtitle Mode** (default) and **Voice Agent Mode** (TTS + echo guard + auto follow-up)
+- Direct WinMM PCM16 microphone recording (`WaveInRecorder`) with 64-bit `ctypes` prototypes, GC pinning, full return-code checks, and automatic muted-mic skipping
+- Adaptive speech endpointing (`0.8 s` base silence, `+0.25 s` for longer sentences `>= 2.2 s`, `20 s` follow-up window, `10 s` initial timeout)
+- Cloud STT & intent reasoning via Gemini `gemini-3.1-flash-lite` REST API (`x-goog-api-key` header) with live desktop observation (`obs_summary`) and Hinglish/Hindi/English auto-detection
+- Distinct native Windows **WinRT GSMTC** media controls (`pause`, `resume`, `stop`, `next`, `previous`, `status`) — idempotent, never toggles blindly
+- Browser tab reuse (`Ctrl+L` in existing matching window) & distinct `focus_tab` / `activate_window` tools (never spawns duplicate tabs)
+- Multi-step YouTube search-and-play (`open_youtube_and_play`) & `collapse_youtube_play_commands()`
+- Visual automation modes (`visual`, `fast`, `smart`), configurable cursor speed (`fast=0.16s`, `normal=0.26s`, `slow=0.40s`), click-through blue target rings (`ScreenOverlay`), and white/black outlined subtitles
+- Universal `DesktopObserver` (`observe_desktop_state`, `find_window_by_reference`), ordinal/spatial references, repeat intent (`"do the same thing again"` / `"wahi kaam dobara kar do"`), and dynamic `plan_with_gemini()`
+- 30-min structured `TaskContext` persisted in local SQLite (`runs/nova_memory.sqlite`)
+- `ExecutionLoopGuard` (4 s rapid-duplicate blocker + 2-retry no-progress cap)
+- 236+ installed Windows app index (Start Menu `.lnk` + Store/UWP via `Get-StartApps`), native Win32 system info (battery, RAM, local IP), and env-var-safe PowerShell app closer/TTS
+- Global hotkey (`Ctrl + Shift + Space`), compact draggable `FloatingAssistant` (`420×96`), Diagnostics view, `runs/startup.log`, `runs/crash.log` (`faulthandler`), and Windows fatal error dialog
+
+**Partially Implemented / Planned:**
+- Wake-word detection is **cloud-backed opt-in** (not offline local wake-word)
+- Deep OS UI Automation tree (`IUIAutomation`) for reading internal form field values is not installed
+- Background tab switching inside the *same* Chrome window (when hidden behind another tab title) uses visual fallback / `Ctrl+Tab`
+- Native Windows system tray icon and single-instance mutex are not yet built
+- Standalone `.exe` / Windows installer packaging is not yet built
+
+---
+
+## 2. Architecture & Pipeline
+
+```text
+Voice (WinMM PCM16, Intel Array)
+  → Adaptive VAD (_poll_vad: 0.8s short / 1.05s long)
+  → Gemini REST STT + Intent (x-goog-api-key, live obs_summary + TaskContext)
+  → queue.Queue (self.log_queue)
+  → Single-timer _drain_queue() (70ms, try/finally, batch cap=25)
+  → Action semantics guard + collapse_youtube_play_commands + resolve_contextual_command
+  → ExecutionLoopGuard (dedupe 4s, max_no_progress=2)
+  → classify_command_to_tool() + validate_tool_call() (blocks shell_command)
+  → Fast Win32 / WinRT GSMTC / focus_tab / Visual cursor OR plan_with_gemini() OR Freefall CLI
+  → Verification + SQLiteMemoryStore + ScreenOverlay + optional WindowsTTS (0.95s echo guard)
+  → Follow-up listening (20s window) / Wake standby
+```
+
+---
+
+## 3. Project Structure & Key Files
+
+| Path | Lines | Purpose & Key Symbols | Dependencies |
+|---|---:|---|---|
+| `app/nova_app.py` | 2,372 | Main UI, `NovaApp`, `FloatingAssistant`, `ScreenOverlay`, `AudioWaveform`, `_drain_queue`, `_execute_commands`, `_run_freefall_cli`, `main` | `tkinter`, `ctypes`, `faulthandler`, `nova_*` |
+| `app/nova_backend.py` | 1,786 | `WaveInRecorder`, `observe_desktop_state`, `focus_existing_tab_or_window`, `control_windows_media` (WinRT GSMTC), `try_fast_local_command`, `open_youtube_and_play`, `plan_with_gemini`, `transcribe_wav_with_gemini`, `load_prefs`/`save_prefs` | stdlib, `winmm.dll`, `user32.dll`, PowerShell |
+| `app/nova_engine.py` | 808 | Identity constants, wake-word matcher (`extract_after_wake_word`), 15-state `VoiceStateMachine`, `StructuredLogger`, `SQLiteMemoryStore`, `ConversationMemory`, `WindowsTTS`, `TOOL_REGISTRY`, `validate_tool_call`, `validate_action_consistency`, `ExecutionLoopGuard` | stdlib (`sqlite3`, `subprocess`, `threading`) |
+| `app/nova_icons.py` | 295 | Color palette tokens, Win11 DWM styling, Lucide vector icons, CPU-optimized `AnimatedNovaLogo`, `IconButton` | `tkinter`, `dwmapi` |
+| `app/nova_prefs.json` | — | Persisted user settings (never stores API keys) | JSON |
+| `logo/` | — | `nova.ico`, `nova_logo.svg`, `nova_logo_{16,32,48,64,128,256}.png` | Assets |
+| `tests/test_nova_regressions.py` | — | Real Tkinter `root.after()` + `mainloop()` regression suite (43+ assertions) | `tkinter`, `nova_*` |
+| `runs/` | — | `startup.log`, `crash.log`, `diagnostics.jsonl`, `voice_activity.log`, `nova_memory.sqlite`, Freefall session JSONLs | Runtime generated |
+
+---
+
+## 4. External Repositories & Integrations
+
+| Repository | Status | License / Cost | Purpose & Location |
+|---|---|---|---|
+| **Freefall v0.3.0** (`https://github.com/walidboulanouar/freefall`) | **Installed** (`C:\Program Files\Freefall\`) | Open source | On-demand visual screen-use agent invoked via subprocess (`_run_freefall_cli`) |
+| **Google Gemini REST API** (`gemini-3.1-flash-lite`) | **Active** (stdlib `urllib`) | Free tier eligible | Multimodal STT, Hinglish understanding, dynamic planning (`nova_backend.py`) |
+| **Windows WinRT GSMTC** (built into Windows 11) | **Active** (PowerShell) | OS built-in | Distinct idempotent `pause`/`resume`/`stop`/`next`/`previous` media sessions |
+| `googleapis/python-genai` | Evaluated (not installed) | Apache-2.0 | Covered cleanly by stdlib REST with zero deps |
+| `pipecat-ai/pipecat`, `livekit/agents` | Evaluated (deferred) | BSD-2 / Apache-2.0 | Heavy WebRTC stacks; target Python 3.11–3.12 & streaming billing |
+| `SYSTRAN/faster-whisper` | Evaluated (deferred) | MIT | `CTranslate2` lacks stable Python 3.14 Windows wheels |
+| `mem0ai/mem0`, `pydantic/pydantic-ai` | Evaluated (deferred) | Apache-2.0 / MIT | Heavy deps; replaced by stdlib `sqlite3` & direct schema validation |
+| `microsoft/UFO`, `microsoft/OmniParser`, `simular-ai/Agent-S` | Evaluated (deferred) | MIT / Apache-2.0 | Heavy PyTorch/vision/multi-agent stacks; overlap existing Freefall CLI |
+| `ABUCKY0/py-now-playing`, `pywinrt/pywinrt` | Evaluated (deferred) | MIT | Replaced by built-in Windows 11 WinRT GSMTC via PowerShell |
+
+---
+
+## 5. Installation, Configuration & Launch
+
+**Prerequisites:**
+- Windows 11 + Python `3.14.x` at `C:\Python314\pythonw.exe`
+- Windows User environment variable: `GEMINI_API_KEY` (never committed or saved in project files)
+- Optional: Freefall v0.3.0 installed at `C:\Program Files\Freefall\`
+
+**Launch:**
+- Double-click **Nova** on Desktop (`C:\Users\HP\OneDrive\Desktop\Nova.lnk`, quoted args `"d:\ai projects\sky dive\app\nova_app.py"`)
+- Or terminal:
+  ```powershell
+  C:\Python314\pythonw.exe "d:\ai projects\sky dive\app\nova_app.py"
+  ```
+
+**Run Regression Tests:**
+```powershell
+C:\Python314\python.exe "d:\ai projects\sky dive\tests\test_nova_regressions.py"
+```
+
+**Troubleshooting:**
+- Silent startup issue? Check `runs\startup.log` (fatal errors also pop a Windows dialog).
+- Native crash? Check `runs\crash.log` (`faulthandler` dump) and Windows Event Viewer (Application Error).
+- Voice stalled? Click **Diagnostics → Reset Voice Engine**.
+- For bugs, architecture rules, and development history, see [AGENTS.md](AGENTS.md), [MEMORY.md](MEMORY.md), and [BUGS.md](BUGS.md).

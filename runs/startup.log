@@ -1,0 +1,203 @@
+[2026-12-20 16:30:02] [BOOT] version=2.0.0 python=3.14.6 entry=D:\ai projects\sky dive\app\nova_app.py cwd=d:\ai projects\sky dive
+[2026-12-20 16:30:02] [TK_INIT] Tk root created
+[2026-12-20 16:30:02] [APP_INIT] NovaApp ready drain_job=True
+[2026-12-20 16:30:02] [MAINLOOP_START] Entering root.mainloop()
+[2026-12-20 16:30:38] [BOOT] version=2.0.0 python=3.14.6 entry=D:\ai projects\sky dive\app\nova_app.py cwd=d:\ai projects\sky dive
+[2026-12-20 16:30:38] [TK_INIT] Tk root created
+[2026-12-20 16:30:39] [APP_INIT] NovaApp ready drain_job=True
+[2026-12-20 16:30:39] [MAINLOOP_START] Entering root.mainloop()
+[2026-12-20 16:31:33] [TK_CALLBACK_ERR] Traceback (most recent call last):
+  File "C:\Python314\Lib\tkinter\__init__.py", line 2093, in __call__
+    return self.func(*args)
+           ~~~~~~~~~^^^^^^^
+  File "d:\ai projects\sky dive\app\nova_app.py", line 1450, in test_mic
+    self._set_status("listening", "Mic test — speak for 2 seconds…")
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "d:\ai projects\sky dive\app\nova_app.py", line 703, in _set_status
+    self.hero_logo.set_state(state)
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^
+  File "D:\ai projects\sky dive\app\nova_icons.py", line 171, in set_state
+    self._draw_static()
+    ~~~~~~~~~~~~~~~~~^^
+  File "D:\ai projects\sky dive\app\nova_icons.py", line 196, in _draw_static
+    self.delete("all")
+    ~~~~~~~~~~~^^^^^^^
+  File "C:\Python314\Lib\tkinter\__init__.py", line 3054, in delete
+    self.tk.call((self._w, 'delete') + args)
+    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_tkinter.TclError: invalid command name ".!frame.!frame3.!frame3.!frame.!frame.!frame.!canvas.!frame.!frame.!animatednovalogo"
+
+[2026-12-20 16:31:48] [TK_CALLBACK_ERR] Traceback (most recent call last):
+  File "C:\Python314\Lib\tkinter\__init__.py", line 2093, in __call__
+    return self.func(*args)
+           ~~~~~~~~~^^^^^^^
+  File "d:\ai projects\sky dive\app\nova_app.py", line 1450, in test_mic
+    self._set_status("listening", "Mic test — speak for 2 seconds…")
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "d:\ai projects\sky dive\app\nova_app.py", line 703, in _set_status
+    self.hero_logo.set_state(state)
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^
+  File "D:\ai projects\sky dive\app\nova_icons.py", line 171, in set_state
+    self._draw_static()
+    ~~~~~~~~~~~~~~~~~^^
+  File "D:\ai projects\sky dive\app\nova_icons.py", line 196, in _draw_static
+    self.delete("all")
+    ~~~~~~~~~~~^^^^^^^
+  File "C:\Python314\Lib\tkinter\__init__.py", line 3054, in delete
+    self.tk.call((self._w, 'delete') + args)
+    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_tkinter.TclError: invalid command name ".!frame.!frame3.!frame3.!frame.!frame.!frame.!canvas.!frame.!frame.!animatednovalogo"
+
+[2026-12-20 16:32:43] [BOOT] version=2.0.0 python=3.14.6 entry=D:\ai projects\sky dive\app\nova_app.py cwd=d:\ai projects\sky dive
+[2026-12-20 16:32:43] [TK_INIT] Tk root created
+[2026-12-20 16:32:44] [APP_INIT] NovaApp ready drain_job=True
+[2026-12-20 16:32:44] [MAINLOOP_START] Entering root.mainloop()
+[2026-12-20 16:33:02] [TK_CALLBACK_ERR] Traceback (most recent call last):
+  File "C:\Python314\Lib\tkinter\__init__.py", line 2093, in __call__
+    return self.func(*args)
+           ~~~~~~~~~^^^^^^^
+  File "d:\ai projects\sky dive\app\nova_app.py", line 942, in <lambda>
+    command=lambda c=cmd: self.submit_command_text(c),
+                          ~~~~~~~~~~~~~~~~~~~~~~~~^^^
+  File "d:\ai projects\sky dive\app\nova_app.py", line 1241, in submit_command_text
+    self._execute_commands([task], provider)
+    ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^
+  File "d:\ai projects\sky dive\app\nova_app.py", line 1286, in _execute_commands
+    self._set_status("ready", f"{joined} · Waiting for follow-up")
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "d:\ai projects\sky dive\app\nova_app.py", line 703, in _set_status
+    self.hero_logo.set_state(state)
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^
+  File "D:\ai projects\sky dive\app\nova_icons.py", line 171, in set_state
+    self._draw_static()
+    ~~~~~~~~~~~~~~~~~^^
+  File "D:\ai projects\sky dive\app\nova_icons.py", line 196, in _draw_static
+    self.delete("all")
+    ~~~~~~~~~~~^^^^^^^
+  File "C:\Python314\Lib\tkinter\__init__.py", line 3054, in delete
+    self.tk.call((self._w, 'delete') + args)
+    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_tkinter.TclError: invalid command name ".!frame.!frame3.!frame3.!frame.!frame.!frame.!canvas.!frame.!frame.!animatednovalogo"
+
+[2026-12-20 16:35:09] [BOOT] version=2.0.0 python=3.14.6 entry=D:\ai projects\sky dive\app\nova_app.py cwd=d:\ai projects\sky dive
+[2026-12-20 16:35:09] [TK_INIT] Tk root created
+[2026-12-20 16:35:10] [APP_INIT] NovaApp ready drain_job=True
+[2026-12-20 16:35:10] [MAINLOOP_START] Entering root.mainloop()
+[2026-12-20 16:35:42] [BOOT] version=2.0.0 python=3.14.6 entry=D:\ai projects\sky dive\app\nova_app.py cwd=d:\ai projects\sky dive
+[2026-12-20 16:35:42] [TK_INIT] Tk root created
+[2026-12-20 16:35:43] [APP_INIT] NovaApp ready drain_job=True
+[2026-12-20 16:35:43] [MAINLOOP_START] Entering root.mainloop()
+[2026-12-20 16:37:07] [TK_CALLBACK_ERR] Traceback (most recent call last):
+  File "C:\Python314\Lib\tkinter\__init__.py", line 2093, in __call__
+    return self.func(*args)
+           ~~~~~~~~~^^^^^^^
+  File "D:\ai projects\sky dive\app\nova_icons.py", line 270, in <lambda>
+    self.bind("<Button-1>", lambda _e: self.command())
+                                       ~~~~~~~~~~~~^^
+  File "d:\ai projects\sky dive\app\nova_app.py", line 841, in _toggle_sidebar
+    self._refresh_apps_count()
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "d:\ai projects\sky dive\app\nova_app.py", line 1152, in _refresh_apps_count
+    self.sidebar_apps_lbl.configure(text=f"Apps indexed: {count}")
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Python314\Lib\tkinter\__init__.py", line 1842, in configure
+    return self._configure('configure', cnf, kw)
+           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Python314\Lib\tkinter\__init__.py", line 1826, in _configure
+    self.tk.call(_flatten((self._w, cmd)) + self._options(cnf))
+    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_tkinter.TclError: invalid command name ".!frame.!frame.!frame6.!label"
+
+[2026-12-20 16:38:36] [EXIT] Clean exit from mainloop
+[2026-12-20 16:40:35] [BOOT] version=2.0.0 python=3.14.6 entry=D:\ai projects\sky dive\app\nova_app.py cwd=d:\ai projects\sky dive
+[2026-12-20 16:40:35] [TK_INIT] Tk root created
+[2026-12-20 16:40:36] [APP_INIT] NovaApp ready drain_job=True
+[2026-12-20 16:40:36] [MAINLOOP_START] Entering root.mainloop()
+[2026-12-20 16:43:17] [BOOT] version=2.0.0 python=3.14.6 entry=D:\ai projects\sky dive\app\nova_app.py cwd=d:\ai projects\sky dive
+[2026-12-20 16:43:17] [TK_INIT] Tk root created
+[2026-12-20 16:43:17] [APP_INIT] NovaApp ready drain_job=True
+[2026-12-20 16:43:17] [MAINLOOP_START] Entering root.mainloop()
+[2026-12-20 16:56:00] [EXIT] Clean exit from mainloop
+[2026-12-20 16:56:06] [BOOT] version=2.0.0 python=3.14.6 entry=D:\ai projects\sky dive\app\nova_app.py cwd=d:\ai projects\sky dive
+[2026-12-20 16:56:07] [TK_INIT] Tk root created
+[2026-12-20 16:56:07] [APP_INIT] NovaApp ready drain_job=True
+[2026-12-20 16:56:07] [MAINLOOP_START] Entering root.mainloop()
+[2026-12-20 16:59:58] [EXIT] Clean exit from mainloop
+[2026-12-20 17:00:32] [BOOT] version=2.0.0 python=3.14.6 entry=D:\ai projects\sky dive\app\nova_app.py cwd=d:\ai projects\sky dive
+[2026-12-20 17:00:32] [TK_INIT] Tk root created
+[2026-12-20 17:00:32] [APP_INIT] NovaApp ready drain_job=True
+[2026-12-20 17:00:32] [MAINLOOP_START] Entering root.mainloop()
+[2026-12-20 17:08:29] [EXIT] Clean exit from mainloop
+[2026-12-20 17:12:16] [BOOT] version=2.0.0 python=3.14.6 entry=D:\ai projects\sky dive\app\nova_app.py cwd=d:\ai projects\sky dive
+[2026-12-20 17:12:16] [TK_INIT] Tk root created
+[2026-12-20 17:12:17] [APP_INIT] NovaApp ready drain_job=True
+[2026-12-20 17:12:17] [MAINLOOP_START] Entering root.mainloop()
+[2026-12-20 17:12:57] [EXIT] Clean exit from mainloop
+[2026-12-20 17:13:17] [BOOT] version=2.0.0 python=3.14.6 entry=D:\ai projects\sky dive\app\nova_app.py cwd=d:\ai projects\sky dive
+[2026-12-20 17:13:17] [TK_INIT] Tk root created
+[2026-12-20 17:13:18] [APP_INIT] NovaApp ready drain_job=True
+[2026-12-20 17:13:18] [MAINLOOP_START] Entering root.mainloop()
+[2026-12-20 17:13:34] [BOOT] version=2.0.0 python=3.14.6 entry=D:\ai projects\sky dive\app\nova_app.py cwd=d:\ai projects\sky dive
+[2026-12-20 17:13:34] [TK_INIT] Tk root created
+[2026-12-20 17:13:35] [APP_INIT] NovaApp ready drain_job=True
+[2026-12-20 17:13:35] [MAINLOOP_START] Entering root.mainloop()
+[2026-12-20 17:13:46] [BOOT] version=2.0.0 python=3.14.6 entry=D:\ai projects\sky dive\app\nova_app.py cwd=d:\ai projects\sky dive
+[2026-12-20 17:13:46] [TK_INIT] Tk root created
+[2026-12-20 17:13:47] [APP_INIT] NovaApp ready drain_job=True
+[2026-12-20 17:13:47] [MAINLOOP_START] Entering root.mainloop()
+[2026-12-20 17:14:19] [EXIT] Clean exit from mainloop
+[2026-12-20 17:14:35] [BOOT] version=2.0.0 python=3.14.6 entry=D:\ai projects\sky dive\app\nova_app.py cwd=d:\ai projects\sky dive
+[2026-12-20 17:14:35] [TK_INIT] Tk root created
+[2026-12-20 17:14:35] [APP_INIT] NovaApp ready drain_job=True
+[2026-12-20 17:14:35] [MAINLOOP_START] Entering root.mainloop()
+[2026-12-20 17:17:15] [EXIT] Clean exit from mainloop
+[2026-12-20 17:20:27] [BOOT] version=2.0.0 python=3.14.6 entry=D:\ai projects\sky dive\app\nova_app.py cwd=d:\ai projects\sky dive
+[2026-12-20 17:20:27] [TK_INIT] Tk root created
+[2026-12-20 17:20:28] [APP_INIT] NovaApp ready drain_job=True
+[2026-12-20 17:20:28] [MAINLOOP_START] Entering root.mainloop()
+[2026-12-20 17:21:00] [BOOT] version=2.0.0 python=3.14.6 entry=D:\ai projects\sky dive\app\nova_app.py cwd=d:\ai projects\sky dive
+[2026-12-20 17:21:01] [TK_INIT] Tk root created
+[2026-12-20 17:21:01] [APP_INIT] NovaApp ready drain_job=True
+[2026-12-20 17:21:01] [MAINLOOP_START] Entering root.mainloop()
+[2026-12-20 17:23:30] [EXIT] Clean exit from mainloop
+[2026-12-20 17:29:57] [BOOT] version=2.0.0 python=3.14.6 entry=D:\ai projects\sky dive\app\nova_app.py cwd=d:\ai projects\sky dive
+[2026-12-20 17:29:57] [TK_INIT] Tk root created
+[2026-12-20 17:29:58] [APP_INIT] NovaApp ready drain_job=True
+[2026-12-20 17:29:58] [MAINLOOP_START] Entering root.mainloop()
+[2026-12-20 17:30:26] [BOOT] version=2.0.0 python=3.14.6 entry=D:\ai projects\sky dive\app\nova_app.py cwd=d:\ai projects\sky dive
+[2026-12-20 17:30:26] [TK_INIT] Tk root created
+[2026-12-20 17:30:26] [APP_INIT] NovaApp ready drain_job=True
+[2026-12-20 17:30:26] [MAINLOOP_START] Entering root.mainloop()
+[2026-12-20 17:41:35] [EXIT] Clean exit from mainloop
+[2026-12-20 17:42:58] [BOOT] version=2.0.0 python=3.14.6 entry=D:\ai projects\sky dive\app\nova_app.py cwd=d:\ai projects\sky dive
+[2026-12-20 17:42:58] [TK_INIT] Tk root created
+[2026-12-20 17:42:58] [APP_INIT] NovaApp ready drain_job=True
+[2026-12-20 17:42:58] [MAINLOOP_START] Entering root.mainloop()
+[2026-12-20 17:44:43] [EXIT] Clean exit from mainloop
+[2026-12-20 17:46:21] [BOOT] version=2.0.0 python=3.14.6 entry=D:\ai projects\sky dive\app\nova_app.py cwd=d:\ai projects\sky dive
+[2026-12-20 17:46:21] [TK_INIT] Tk root created
+[2026-12-20 17:46:22] [APP_INIT] NovaApp ready drain_job=True
+[2026-12-20 17:46:22] [MAINLOOP_START] Entering root.mainloop()
+[2026-12-20 17:48:15] [BOOT] version=2.0.0 python=3.14.6 entry=D:\ai projects\sky dive\app\nova_app.py cwd=d:\ai projects\sky dive
+[2026-12-20 17:48:15] [TK_INIT] Tk root created
+[2026-12-20 17:48:16] [APP_INIT] NovaApp ready drain_job=True
+[2026-12-20 17:48:16] [MAINLOOP_START] Entering root.mainloop()
+[2026-12-20 17:50:22] [BOOT] version=2.0.0 python=3.14.6 entry=D:\ai projects\sky dive\app\nova_app.py cwd=d:\ai projects\sky dive
+[2026-12-20 17:50:22] [TK_INIT] Tk root created
+[2026-12-20 17:50:23] [APP_INIT] NovaApp ready drain_job=True
+[2026-12-20 17:50:23] [MAINLOOP_START] Entering root.mainloop()
+[2026-12-20 17:50:49] [BOOT] version=2.0.0 python=3.14.6 entry=D:\ai projects\sky dive\app\nova_app.py cwd=d:\ai projects\sky dive
+[2026-12-20 17:50:49] [TK_INIT] Tk root created
+[2026-12-20 17:50:49] [APP_INIT] NovaApp ready drain_job=True
+[2026-12-20 17:50:49] [MAINLOOP_START] Entering root.mainloop()
+[2026-12-20 17:54:39] [EXIT] Clean exit from mainloop
+[2026-12-20 18:01:46] [BOOT] version=2.0.0 python=3.14.6 entry=D:\ai projects\sky dive\app\nova_app.py cwd=d:\ai projects\sky dive
+[2026-12-20 18:01:46] [TK_INIT] Tk root created
+[2026-12-20 18:01:47] [APP_INIT] NovaApp ready drain_job=True
+[2026-12-20 18:01:47] [MAINLOOP_START] Entering root.mainloop()
+[2026-12-20 18:05:24] [EXIT] Clean exit from mainloop
+[2026-12-20 19:03:48] [BOOT] version=2.0.0 python=3.14.6 entry=D:\ai projects\sky dive\app\nova_app.py cwd=d:\ai projects\sky dive
+[2026-12-20 19:03:48] [TK_INIT] Tk root created
+[2026-12-20 19:03:49] [APP_INIT] NovaApp ready drain_job=True
+[2026-12-20 19:03:49] [MAINLOOP_START] Entering root.mainloop()
+[2026-12-20 20:11:02] [EXIT] Clean exit from mainloop

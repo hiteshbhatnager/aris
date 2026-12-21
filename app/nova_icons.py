@@ -1,4 +1,8 @@
-"""Alice UI Components & Lucide-style vector icon primitives."""
+"""NOVA UI Components, Design Tokens & Geometric 'N' + Four-Point Star Logo.
+
+Performance: Static rendering at idle (0 timers burning CPU during standby!).
+Animations run ONLY during active states (listening, thinking, executing, transcribing).
+"""
 
 from __future__ import annotations
 
@@ -7,14 +11,15 @@ import math
 import os
 import tkinter as tk
 
-# Official Alice Color Palette
-BG_MAIN = "#080B11"       # Midnight Black
-BG_SECONDARY = "#101620"  # Deep Slate
-BG_CARD = "#141C29"       # Deep Navy
-BG_HOVER = "#1B2638"
-PRIMARY_BLUE = "#3B82F6"  # Electric Blue
-ACCENT_BLUE = "#60A5FA"   # Ice Blue
-TEXT_PRIMARY = "#F1F5F9"  # Soft White
+# Official NOVA Design System Palette
+BG_MAIN = "#080B11"        # Midnight Black
+BG_SECONDARY = "#101620"   # Secondary background
+BG_CARD = "#141C29"        # Surface
+BG_ELEVATED = "#1A2433"    # Elevated surface
+BG_HOVER = "#1E2B3E"
+PRIMARY_BLUE = "#3B82F6"   # Primary accent
+ACCENT_BLUE = "#60A5FA"    # Secondary accent (Ice Blue)
+TEXT_PRIMARY = "#F1F5F9"
 TEXT_MUTED = "#94A3B8"
 BORDER = "#243041"
 SUCCESS = "#22C55E"
@@ -77,7 +82,6 @@ def draw_lucide_icon(
     size: float = 16,
     tags: str = "",
 ) -> None:
-    """Crisp Lucide-style stroke icons rendered natively on a Tkinter Canvas."""
     s = size / 2.0
     lw = 1.7
     if name == "home":
@@ -93,9 +97,13 @@ def draw_lucide_icon(
         canvas.create_oval(cx - s * 0.36, cy - s * 0.36, cx + s * 0.36, cy + s * 0.36, outline=color, width=lw, tags=tags)
         for k in range(6):
             ang = k * math.pi / 3.0
-            x1, y1 = cx + math.cos(ang) * s * 0.52, cy + math.sin(ang) * s * 0.52
-            x2, y2 = cx + math.cos(ang) * s * 0.88, cy + math.sin(ang) * s * 0.88
-            canvas.create_line(x1, y1, x2, y2, fill=color, width=lw + 0.3, capstyle=tk.ROUND, tags=tags)
+            canvas.create_line(
+                cx + math.cos(ang) * s * 0.52, cy + math.sin(ang) * s * 0.52,
+                cx + math.cos(ang) * s * 0.88, cy + math.sin(ang) * s * 0.88,
+                fill=color, width=lw + 0.3, capstyle=tk.ROUND, tags=tags,
+            )
+    elif name == "activity":
+        canvas.create_line(cx - s * 0.9, cy, cx - s * 0.45, cy, cx - s * 0.18, cy - s * 0.7, cx + s * 0.18, cy + s * 0.7, cx + s * 0.45, cy, cx + s * 0.9, cy, fill=color, width=lw, capstyle=tk.ROUND, joinstyle=tk.ROUND, tags=tags)
     elif name == "mic":
         canvas.create_oval(cx - s * 0.34, cy - s * 0.88, cx + s * 0.34, cy - s * 0.12, fill=color, outline="", tags=tags)
         canvas.create_rectangle(cx - s * 0.34, cy - s * 0.5, cx + s * 0.34, cy + s * 0.15, fill=color, outline="", tags=tags)
@@ -122,90 +130,116 @@ def draw_lucide_icon(
     elif name == "sidebar":
         canvas.create_rectangle(cx - s * 0.82, cy - s * 0.68, cx + s * 0.82, cy + s * 0.68, outline=color, width=lw, tags=tags)
         canvas.create_line(cx - s * 0.26, cy - s * 0.68, cx - s * 0.26, cy + s * 0.68, fill=color, width=lw, tags=tags)
-    elif name == "eye":
-        canvas.create_arc(cx - s * 0.9, cy - s * 0.55, cx + s * 0.9, cy + s * 0.9, start=20, extent=140, style=tk.ARC, outline=color, width=lw, tags=tags)
-        canvas.create_arc(cx - s * 0.9, cy - s * 0.9, cx + s * 0.9, cy + s * 0.55, start=200, extent=140, style=tk.ARC, outline=color, width=lw, tags=tags)
-        canvas.create_oval(cx - s * 0.24, cy - s * 0.24, cx + s * 0.24, cy + s * 0.24, fill=color, outline="", tags=tags)
     elif name == "shield":
         pts = [cx, cy - s * 0.88, cx + s * 0.72, cy - s * 0.52, cx + s * 0.62, cy + s * 0.28, cx, cy + s * 0.88, cx - s * 0.62, cy + s * 0.28, cx - s * 0.72, cy - s * 0.52]
         canvas.create_polygon(pts, outline=color, fill="", width=lw, joinstyle=tk.ROUND, tags=tags)
 
 
-class AnimatedAliceLogo(tk.Canvas):
-    """Original stylized 'A' with curved orbital crossbar — subtle breathing animation."""
+class AnimatedNovaLogo(tk.Canvas):
+    """Geometric letter 'N' + subtle four-point star/nova motif.
+
+    CPU-optimized: ZERO timer callbacks while idle/ready/standby/offline!
+    """
+
+    _ACTIVE_STATES = {"listening", "thinking", "transcribing", "executing"}
 
     def __init__(self, master: tk.Misc, size: int = 52, bg: str = BG_MAIN, **kw) -> None:
         super().__init__(master, width=size, height=size, bg=bg, highlightthickness=0, bd=0, **kw)
         self.size = size
         self._phase = 0.0
-        self._state = "idle"  # idle | listening | thinking | executing | approval | offline
-        self._draw()
-        self._animate()
+        self._state = "idle"
+        self._anim_job: str | None = None
+        self._star_id: int | None = None
+        self._draw_static()
+        self.bind("<Destroy>", self._on_destroy)
+
+    def _on_destroy(self, _e=None) -> None:
+        self._stop_timer()
+
+    def _stop_timer(self) -> None:
+        if self._anim_job is not None:
+            try:
+                self.after_cancel(self._anim_job)
+            except Exception:
+                pass
+            self._anim_job = None
 
     def set_state(self, state: str) -> None:
-        self._state = state
-
-    def _animate(self) -> None:
         if not self.winfo_exists():
+            self._stop_timer()
             return
-        speed = {"idle": 0.06, "listening": 0.22, "thinking": 0.28, "executing": 0.24, "approval": 0.14, "offline": 0.02}.get(self._state, 0.06)
-        self._phase += speed
-        self._draw()
-        self.after(55, self._animate)
+        if state == self._state:
+            return
+        self._state = state
+        try:
+            self._draw_static()
+            if state in self._ACTIVE_STATES and self.winfo_viewable():
+                if self._anim_job is None:
+                    self._anim_job = self.after(120, self._tick)
+            else:
+                self._stop_timer()
+        except tk.TclError:
+            self._stop_timer()
 
-    def _draw(self) -> None:
+    def _tick(self) -> None:
+        self._anim_job = None
+        if not self.winfo_exists() or self._state not in self._ACTIVE_STATES:
+            return
+        self._phase += 0.28
+        if self._star_id is not None and self.winfo_viewable():
+            sz = self.size
+            pulse = 1.0 + 0.16 * math.sin(self._phase)
+            sx = sz * 0.77
+            sy = sz * 0.23
+            r = sz * 0.095 * pulse
+            ir = r * 0.28
+            pts = [sx, sy - r, sx + ir, sy - ir, sx + r, sy, sx + ir, sy + ir,
+                   sx, sy + r, sx - ir, sy + ir, sx - r, sy, sx - ir, sy - ir]
+            self.coords(self._star_id, *pts)
+        self._anim_job = self.after(120, self._tick)
+
+    def _draw_static(self) -> None:
         self.delete("all")
         sz = self.size
-        cx, cy = sz / 2.0, sz / 2.0
-        pad = sz * 0.06
-        draw_rounded_rect(self, pad, pad, sz - pad, sz - pad, r=int(sz * 0.26), fill=BG_MAIN, outline=BORDER, width=1.2)
-
-        # Subtle orbital ring (rotates gently when active)
-        orbit_color = {
+        pad = sz * 0.05
+        stroke = max(2.2, sz * 0.105)
+        n_color = {
             "listening": ACCENT_BLUE,
-            "thinking": ACCENT_BLUE,
+            "thinking": PRIMARY_BLUE,
+            "transcribing": PRIMARY_BLUE,
             "executing": SUCCESS,
             "approval": WARNING,
-            "offline": "#475569",
+            "offline": "#64748B",
+            "error": ERROR,
         }.get(self._state, PRIMARY_BLUE)
+        star_color = {
+            "executing": SUCCESS,
+            "approval": WARNING,
+            "offline": "#94A3B8",
+            "error": ERROR,
+        }.get(self._state, ACCENT_BLUE)
 
-        rx, ry = sz * 0.36, sz * 0.14
-        ox_shift = math.sin(self._phase) * sz * 0.03
-        # Curved orbital crossbar behind/across A
-        self.create_arc(
-            cx - rx, cy - ry + sz * 0.07 + ox_shift,
-            cx + rx, cy + ry + sz * 0.07 + ox_shift,
-            start=190, extent=165, style=tk.ARC, outline=orbit_color, width=max(1.8, sz * 0.055),
-        )
+        draw_rounded_rect(self, pad, pad, sz - pad, sz - pad, r=int(sz * 0.25), fill=BG_MAIN, outline=BORDER, width=1.2)
 
-        # Stylized geometric letter 'A'
-        stroke = max(2.2, sz * 0.088)
-        top_y = sz * 0.22
-        bot_y = sz * 0.77
-        span_x = sz * 0.24
-        self.create_line(
-            cx - span_x, bot_y, cx, top_y, cx + span_x, bot_y,
-            fill=PRIMARY_BLUE if self._state != "offline" else "#64748B",
-            width=stroke, capstyle=tk.ROUND, joinstyle=tk.ROUND,
-        )
+        # Geometric letter 'N'
+        lx = sz * 0.30
+        rx = sz * 0.70
+        ty = sz * 0.28
+        by = sz * 0.76
+        self.create_line(lx, by, lx, ty, rx, by, rx, ty + sz * 0.06,
+                         fill=n_color, width=stroke, capstyle=tk.ROUND, joinstyle=tk.ROUND)
 
-        # Front sweeping accent arc + subtle orbiting node dot
-        self.create_arc(
-            cx - rx, cy - ry + sz * 0.07 + ox_shift,
-            cx + rx, cy + ry + sz * 0.07 + ox_shift,
-            start=25, extent=135, style=tk.ARC, outline=ACCENT_BLUE if self._state != "offline" else "#64748B",
-            width=max(1.4, sz * 0.04),
-        )
-        dot_ang = self._phase if self._state in ("listening", "thinking", "executing") else 0.7
-        dx = cx + math.cos(dot_ang) * rx * 0.92
-        dy = cy + sz * 0.07 + math.sin(dot_ang) * ry * 0.92
-        dr = max(1.6, sz * 0.045)
-        self.create_oval(dx - dr, dy - dr, dx + dr, dy + dr, fill=TEXT_PRIMARY if self._state != "offline" else "#94A3B8", outline="")
+        # Crisp four-point nova star at upper-right corner
+        sx = sz * 0.77
+        sy = sz * 0.23
+        r = sz * 0.095
+        ir = r * 0.28
+        pts = [sx, sy - r, sx + ir, sy - ir, sx + r, sy, sx + ir, sy + ir,
+               sx, sy + r, sx - ir, sy + ir, sx - r, sy, sx - ir, sy - ir]
+        self._star_id = self.create_polygon(pts, fill=star_color, outline="")
 
 
 class IconButton(tk.Canvas):
-    """Minimal rounded hoverable button using crisp Lucide-style icons."""
-
     def __init__(
         self,
         master: tk.Misc,

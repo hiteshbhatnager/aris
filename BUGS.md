@@ -1,0 +1,38 @@
+# BUGS.md — Centralized NOVA Bug Tracker
+
+> Statuses: `OPEN` · `INVESTIGATING` · `IN PROGRESS` · `FIXED` · `VERIFIED` · `BLOCKED` · `REGRESSION`
+
+## Active / Open Limitations
+
+| ID | Title | Severity | Status | Description & Next Step |
+|---|---|---|---|---|
+| `BUG-L1` | Background tab hidden inside same Chrome window | LOW | `OPEN` | `EnumWindows` sees only the active tab's title in a Chrome window. Switching to a hidden background tab relies on Freefall vision or `Ctrl+Tab` until a CDP/extension bridge is added. |
+| `BUG-L2` | Offline local wake-word unavailable on Python 3.14 | LOW | `OPEN` | Wake-word detection is cloud-backed opt-in (Gemini STT). `faster-whisper`/`openwakeword` require Python 3.11–3.12 wheels or C++ toolchains. |
+| `BUG-L3` | Voice Agent Mode TTS room-acoustics echo guard | MEDIUM | `IN PROGRESS` | Echo guard was raised to `0.95 s` and STT prompt example bias was removed. Needs manual room-acoustics verification by user with Voice Agent Mode enabled. |
+| `BUG-L4` | No native system tray / single-instance mutex | LOW | `OPEN` | Closing the main window exits the app; duplicate launches are not yet blocked via `CreateMutexW`. |
+| `BUG-L5` | Deep UI Automation form field inspection | LOW | `OPEN` | Freefall CLI now receives live desktop state & anti-repeat instructions (`"if already filled, submit/continue"`), but OS-level `IUIAutomation` value reading is not yet installed. |
+
+---
+
+## Resolved & Verified Bugs (Regression Prevention)
+
+| ID | Severity | Title & Root Cause | Fix & File(s) | Status |
+|---|---|---|---|---|
+| `BUG-A1` | CRITICAL | `_drain_queue()` early `return` killed Tkinter polling timer on `HEARD_IGNORED`, `WAKE`-only, and conversational replies | `_process_single_event()` + `try/finally` single-timer rescheduling (`70 ms`, batch cap `25`) + watchdog heartbeat (`nova_app.py`) | `VERIFIED` (`mainloop()` test) |
+| `BUG-A2` | HIGH | Inconsistent `Alice`/`Ares`/`Jarvis` wake-word aliases; `Ares` not stripped | Centralized `NOVA` prefix-only wake-word config (`nova_engine.py`) | `VERIFIED` |
+| `BUG-A3` | HIGH | Unstructured `"followup"`/`"idle"` TTS payloads bypassed `session_gen` guard | Structured `fsm.make_event("wake_resume", gen=..., mode=...)` + `cancelled` flag (`nova_engine.py`, `nova_app.py`) | `VERIFIED` |
+| `BUG-A4` | HIGH | `reset_voice_engine()` didn't filter stale voice events or verify drain loop | Selective stale-voice filtering + `_ensure_drain_loop()` (`nova_app.py`) | `VERIFIED` |
+| `BUG-A5` | HIGH | `stop_all()` didn't bump `session_gen`, clear `_transcribing`, or clear `pending_approval` | Full cancellation of session, flags, timers, TTS, Freefall proc & approval bar (`nova_app.py`) | `VERIFIED` |
+| `BUG-A6` | MEDIUM | Hardcoded Gemini STT model + `?key=` in URL query string | Configurable `stt_model` + `x-goog-api-key` header (`nova_backend.py`) | `VERIFIED` |
+| `BUG-A7` | MEDIUM | `_on_close()` didn't stop TTS or cancel all timer handles | Sets `_closing=True`, stops TTS, cancels all timers, posts `WM_QUIT` (`nova_app.py`) | `VERIFIED` |
+| `BUG-A8` | MEDIUM | Global `bind_all("<MouseWheel>")` scrolled hidden Home feed | Page-specific `_page_canvases` scrolling (`nova_app.py`) | `VERIFIED` |
+| `BUG-A9` | SEC | `validate_tool_call()` imported but unused | `classify_command_to_tool()` + `validate_tool_call()` + `validate_action_consistency()` enforced (`nova_engine.py`, `nova_app.py`) | `VERIFIED` |
+| `BUG-A10` | LOW | Typed Hindi command dropped `ConversationMemory` context | Passes `recent_context_text()` and records typed turns (`nova_app.py`) | `VERIFIED` |
+| `BUG-A11` | LOW | Monkey-patched `FloatingAssistant.on_minimize` out of sync | Clean `_hide_floating()` / `_show_floating()` callbacks (`nova_app.py`) | `VERIFIED` |
+| `BUG-A12` | LOW | Unchecked WinMM return codes | Full return-code checks across all 8 WinMM calls + partial-init unwind (`nova_backend.py`) | `VERIFIED` |
+| `BUG-A13` | SEC | Unsafe PowerShell string interpolation in app closer/TTS | Env-var parameter passing (`$env:NOVA_*`) (`nova_backend.py`, `nova_engine.py`) | `VERIFIED` |
+| `BUG-A14` | CRITICAL | Unquoted `Nova.lnk` `Arguments` failed silently on spaces (`d:\ai`, exit code 2) | Rebuilt `Nova.lnk` with quoted args + `runs/startup.log` + fatal `MessageBoxW` dialog (`nova_app.py`) | `VERIFIED` |
+| `BUG-A15` | CRITICAL | Destroyed `hero_logo` / `sidebar_apps_lbl` `TclError` → un-aborted `WaveInRecorder` GC UAF → native `0xc0000005` crash | `winfo_exists()` guards, 64-bit WinMM `argtypes`/`restype`, `_ACTIVE_WAVEIN_REFS` GC pinning, `faulthandler` `runs/crash.log` (`nova_app.py`, `nova_icons.py`, `nova_backend.py`) | `VERIFIED` (15× mic stress, `crash.log` = 0 bytes) |
+| `BUG-A16` | HIGH | `open YouTube and play music` mapped to blind `VK_MEDIA_PLAY_PAUSE`; `pause` toggled; rapid duplicates looped; context lost | Native WinRT GSMTC (`control_windows_media`), `collapse_youtube_play_commands()`, `open_youtube_and_play()`, `focus_existing_tab_or_window()`, `SQLiteMemoryStore` (30m TTL), `ExecutionLoopGuard`, context-enriched Freefall (`nova_backend.py`, `nova_engine.py`, `nova_app.py`) | `VERIFIED` (live Chrome GSMTC) |
+| `BUG-A17` | HIGH | Regression test overwrote live `app/nova_prefs.json` with `auto_run_voice: false` | Stubbed `nb.save_prefs` in `tests/test_nova_regressions.py` + restored `auto_run_voice: true` | `VERIFIED` |
+| `BUG-A18` | MEDIUM | `SQLiteMemoryStore` didn't explicitly close connection handles on Windows | Explicit `con.close()` in `finally:` blocks (`nova_engine.py`) | `VERIFIED` |
