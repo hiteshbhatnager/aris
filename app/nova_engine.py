@@ -746,6 +746,19 @@ def validate_action_consistency(action_verb: str, tool_name: str) -> tuple[bool,
     return True, "ok"
 
 
+@dataclass
+class TaskState:
+    """Bounded per-task execution state (separate from long-term conversation memory)."""
+    task_id: str
+    original_instruction: str
+    current_objective: str = ""
+    current_target: str = ""
+    completed_steps: list[str] = field(default_factory=list)
+    retry_count: int = 0
+    cancelled: bool = False
+    started_at: float = field(default_factory=time.monotonic)
+
+
 class ExecutionLoopGuard:
     """Prevents accidental rapid duplicate command loops & tracks no-progress retries."""
 

@@ -1444,11 +1444,12 @@ class NovaApp:
             self._speak(joined, enter_follow_up=True)
 
         if remaining:
-            # For complex/unfamiliar/conversational tasks, use dynamic Gemini planner first!
+            # For complex/unfamiliar/conversational tasks, use dynamic Gemini planner with unified context!
             api_key = nb.read_user_env_var("GEMINI_API_KEY")
             if api_key and provider != "fake:demo" and len(remaining) == 1:
                 goal = remaining[0]
-                obs_sum = nb.format_observation_for_ai(nb.observe_desktop_state())
+                uctx = nb.build_unified_context(memory=self.memory, include_media=False)
+                obs_sum = nb.format_unified_context_for_ai(uctx)
                 ctx_text = self.memory.recent_context_text(limit=6)
                 stt_model = self.stt_model_var.get().strip() or nb.DEFAULT_STT_MODEL
                 lang_mode = self.language_mode_var.get().strip() or "auto"
@@ -1959,7 +1960,8 @@ class NovaApp:
         stt_model = self.stt_model_var.get().strip() or nb.DEFAULT_STT_MODEL
         lang_mode = self.language_mode_var.get().strip() or "auto"
         ctx_text = self.memory.recent_context_text(limit=6) if self.task_context_var.get() else ""
-        obs_sum = nb.format_observation_for_ai(nb.observe_desktop_state(max_windows=8))
+        uctx = nb.build_unified_context(memory=self.memory if self.task_context_var.get() else None, include_media=False)
+        obs_sum = nb.format_unified_context_for_ai(uctx)
 
         def worker() -> None:
             t0 = time.monotonic()
@@ -2323,6 +2325,17 @@ def _show_fatal_dialog(message: str, log_path: Path) -> None:
 
 
 def main() -> None:
+    # Single-instance Windows mutex (prevents duplicate NOVA instances fighting over the mic!)
+    _mutex_handle = None
+    if os.name == "nt":
+        try:
+            ctypes.windll.kernel32.CreateMutexW.restype = wintypes.HANDLE
+            _mutex_handle = ctypes.windll.kernel32.CreateMutexW(None, False, "Local\\NOVA_Desktop_Assistant_SingleInstance")
+            if ctypes.windll.kernel32.GetLastError() == 183:  # ERROR_ALREADY_EXISTS
+                _write_startup_log("SINGLE_INSTANCE", "NOVA is already running; exiting duplicate launch.")
+                return
+        except Exception:
+            pass
     crash_path = nb.RUNS_DIR / "crash.log"
     try:
         nb.RUNS_DIR.mkdir(parents=True, exist_ok=True)

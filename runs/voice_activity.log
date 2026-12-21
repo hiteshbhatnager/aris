@@ -2110,3 +2110,30 @@
 [19:07:55] [b3a6d68d] [STATE] LISTENING -> TRANSCRIBING | speech_ended
 [19:07:57] [b3a6d68d] [HEARD_IGNORED] "ni keh rahe hum kuch mangwa rahe khane vaste" (no wake word) (2267ms)
 [19:07:58] [b3a6d68d] [STATE] TRANSCRIBING -> LISTENING | mic_started
+[18:41:22] [r1] [HEARD_IGNORED] "hello random talk" (no wake word) (50ms)
+[18:41:22] [-] [STATE] IDLE -> WAKE_WORD_DETECTED | wake_only
+[18:41:22] [r2] [WAKE] "Hey Nova" -> awaiting command (50ms)
+[18:41:23] [r3] [CMD] heard="thank you" commands=[] (50ms)
+[18:41:23] [-] [QUEUE_ERR] kind=log_ev err=not enough values to unpack (expected 2, got 1)
+[18:41:23] [r4] [CMD] heard="open calculator" commands=['open calculator'] (50ms)
+[18:41:23] [-] [STATE] WAKE_WORD_DETECTED -> RECOVERING | reset_voice_engine
+[18:41:24] [-] [RECOVERY] Voice engine reset (#1), mic=[0] Microphone Array (Intel® Smart
+[18:41:24] [-] [STATE] RECOVERING -> IDLE | reset_complete
+[18:44:59] [r1] [HEARD_IGNORED] "hello random talk" (no wake word) (50ms)
+[18:44:59] [-] [STATE] IDLE -> WAKE_WORD_DETECTED | wake_only
+[18:44:59] [r2] [WAKE] "Hey Nova" -> awaiting command (50ms)
+[18:44:59] [r3] [CMD] heard="thank you" commands=[] (50ms)
+[18:44:59] [-] [QUEUE_ERR] kind=log_ev err=not enough values to unpack (expected 2, got 1)
+[18:44:59] [r4] [CMD] heard="open calculator" commands=['open calculator'] (50ms)
+[18:45:00] [-] [STATE] WAKE_WORD_DETECTED -> RECOVERING | reset_voice_engine
+[18:45:01] [-] [RECOVERY] Voice engine reset (#1), mic=[0] Microphone Array (Intel® Smart
+[18:45:01] [-] [STATE] RECOVERING -> IDLE | reset_complete
+[18:47:30] [r1] [HEARD_IGNORED] "hello random talk" (no wake word) (50ms)
+[18:47:30] [-] [STATE] IDLE -> WAKE_WORD_DETECTED | wake_only
+[18:47:30] [r2] [WAKE] "Hey Nova" -> awaiting command (50ms)
+[18:47:30] [r3] [CMD] heard="thank you" commands=[] (50ms)
+[18:47:30] [-] [QUEUE_ERR] kind=log_ev err=not enough values to unpack (expected 2, got 1)
+[18:47:31] [r4] [CMD] heard="open calculator" commands=['open calculator'] (50ms)
+[18:47:31] [-] [STATE] WAKE_WORD_DETECTED -> RECOVERING | reset_voice_engine
+[18:47:32] [-] [RECOVERY] Voice engine reset (#1), mic=[0] Microphone Array (Intel® Smart
+[18:47:32] [-] [STATE] RECOVERING -> IDLE | reset_complete

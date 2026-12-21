@@ -6,10 +6,10 @@
 
 | ID | Title | Severity | Status | Description & Next Step |
 |---|---|---|---|---|
-| `BUG-L1` | Background tab hidden inside same Chrome window | LOW | `OPEN` | `EnumWindows` sees only the active tab's title in a Chrome window. Switching to a hidden background tab relies on Freefall vision or `Ctrl+Tab` until a CDP/extension bridge is added. |
+| `BUG-L1` | Background tab hidden inside same Chrome window | LOW | `FIXED` | Added zero-dep localhost CDP bridge (`app/nova_browser.py`) wired into `focus_existing_tab_or_window()`, `navigate_in_existing_tab_or_open()`, and `format_observation_for_ai()`. Works on hidden background tabs when Chrome/Edge is launched with `--remote-debugging-port=9222`; gracefully falls back to `EnumWindows` otherwise. |
 | `BUG-L2` | Offline local wake-word unavailable on Python 3.14 | LOW | `OPEN` | Wake-word detection is cloud-backed opt-in (Gemini STT). `faster-whisper`/`openwakeword` require Python 3.11–3.12 wheels or C++ toolchains. |
 | `BUG-L3` | Voice Agent Mode TTS room-acoustics echo guard | MEDIUM | `IN PROGRESS` | Echo guard was raised to `0.95 s` and STT prompt example bias was removed. Needs manual room-acoustics verification by user with Voice Agent Mode enabled. |
-| `BUG-L4` | No native system tray / single-instance mutex | LOW | `OPEN` | Closing the main window exits the app; duplicate launches are not yet blocked via `CreateMutexW`. |
+| `BUG-L4` | No native system tray icon | LOW | `IN PROGRESS` | **Single-instance Windows mutex (`CreateMutexW`) is now FIXED** in `nova_app.py:main()`. Native system tray icon (`Shell_NotifyIconW`) remains open. |
 | `BUG-L5` | Deep UI Automation form field inspection | LOW | `OPEN` | Freefall CLI now receives live desktop state & anti-repeat instructions (`"if already filled, submit/continue"`), but OS-level `IUIAutomation` value reading is not yet installed. |
 
 ---
@@ -36,3 +36,4 @@
 | `BUG-A16` | HIGH | `open YouTube and play music` mapped to blind `VK_MEDIA_PLAY_PAUSE`; `pause` toggled; rapid duplicates looped; context lost | Native WinRT GSMTC (`control_windows_media`), `collapse_youtube_play_commands()`, `open_youtube_and_play()`, `focus_existing_tab_or_window()`, `SQLiteMemoryStore` (30m TTL), `ExecutionLoopGuard`, context-enriched Freefall (`nova_backend.py`, `nova_engine.py`, `nova_app.py`) | `VERIFIED` (live Chrome GSMTC) |
 | `BUG-A17` | HIGH | Regression test overwrote live `app/nova_prefs.json` with `auto_run_voice: false` | Stubbed `nb.save_prefs` in `tests/test_nova_regressions.py` + restored `auto_run_voice: true` | `VERIFIED` |
 | `BUG-A18` | MEDIUM | `SQLiteMemoryStore` didn't explicitly close connection handles on Windows | Explicit `con.close()` in `finally:` blocks (`nova_engine.py`) | `VERIFIED` |
+| `BUG-A19` | MEDIUM | `nova_browser.open_tab()` sent HTTP `GET` to `/json/new`, which modern Chrome (`>=111`) rejects with `405` | Changed `open_tab()` to HTTP `PUT` (with `GET` fallback) + added strict localhost host check & `2 MB` WebSocket frame cap (`nova_browser.py`) | `VERIFIED` (real headless Chrome CDP) |

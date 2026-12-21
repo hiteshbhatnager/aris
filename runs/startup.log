@@ -201,3 +201,11 @@ _tkinter.TclError: invalid command name ".!frame.!frame.!frame6.!label"
 [2026-12-20 19:03:49] [APP_INIT] NovaApp ready drain_job=True
 [2026-12-20 19:03:49] [MAINLOOP_START] Entering root.mainloop()
 [2026-12-20 20:11:02] [EXIT] Clean exit from mainloop
+[2026-12-21 18:45:05] [BOOT] version=2.0.0 python=3.14.6 entry=D:\ai projects\sky dive\app\nova_app.py cwd=d:\ai projects\sky dive
+[2026-12-21 18:45:05] [TK_INIT] Tk root created
+[2026-12-21 18:45:07] [APP_INIT] NovaApp ready drain_job=True
+[2026-12-21 18:45:07] [MAINLOOP_START] Entering root.mainloop()
+[2026-12-21 18:47:50] [BOOT] version=2.0.0 python=3.14.6 entry=D:\ai projects\sky dive\app\nova_app.py cwd=d:\ai projects\sky dive
+[2026-12-21 18:47:50] [TK_INIT] Tk root created
+[2026-12-21 18:47:52] [APP_INIT] NovaApp ready drain_job=True
+[2026-12-21 18:47:52] [MAINLOOP_START] Entering root.mainloop()

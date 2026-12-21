@@ -1980,3 +1980,30 @@
 {"ts": "19:07:55", "req_id": "b3a6d68d", "stage": "STATE", "message": "LISTENING -> TRANSCRIBING | speech_ended"}
 {"ts": "19:07:57", "req_id": "b3a6d68d", "stage": "HEARD_IGNORED", "message": "\"ni keh rahe hum kuch mangwa rahe khane vaste\" (no wake word)", "duration_ms": 2267}
 {"ts": "19:07:58", "req_id": "b3a6d68d", "stage": "STATE", "message": "TRANSCRIBING -> LISTENING | mic_started"}
+{"ts": "18:41:22", "req_id": "r1", "stage": "HEARD_IGNORED", "message": "\"hello random talk\" (no wake word)", "duration_ms": 50}
+{"ts": "18:41:22", "req_id": "-", "stage": "STATE", "message": "IDLE -> WAKE_WORD_DETECTED | wake_only"}
+{"ts": "18:41:22", "req_id": "r2", "stage": "WAKE", "message": "\"Hey Nova\" -> awaiting command", "duration_ms": 50}
+{"ts": "18:41:23", "req_id": "r3", "stage": "CMD", "message": "heard=\"thank you\" commands=[]", "duration_ms": 50}
+{"ts": "18:41:23", "req_id": "-", "stage": "QUEUE_ERR", "message": "kind=log_ev err=not enough values to unpack (expected 2, got 1)"}
+{"ts": "18:41:23", "req_id": "r4", "stage": "CMD", "message": "heard=\"open calculator\" commands=['open calculator']", "duration_ms": 50}
+{"ts": "18:41:23", "req_id": "-", "stage": "STATE", "message": "WAKE_WORD_DETECTED -> RECOVERING | reset_voice_engine"}
+{"ts": "18:41:24", "req_id": "-", "stage": "RECOVERY", "message": "Voice engine reset (#1), mic=[0] Microphone Array (Intel® Smart"}
+{"ts": "18:41:24", "req_id": "-", "stage": "STATE", "message": "RECOVERING -> IDLE | reset_complete"}
+{"ts": "18:44:59", "req_id": "r1", "stage": "HEARD_IGNORED", "message": "\"hello random talk\" (no wake word)", "duration_ms": 50}
+{"ts": "18:44:59", "req_id": "-", "stage": "STATE", "message": "IDLE -> WAKE_WORD_DETECTED | wake_only"}
+{"ts": "18:44:59", "req_id": "r2", "stage": "WAKE", "message": "\"Hey Nova\" -> awaiting command", "duration_ms": 50}
+{"ts": "18:44:59", "req_id": "r3", "stage": "CMD", "message": "heard=\"thank you\" commands=[]", "duration_ms": 50}
+{"ts": "18:44:59", "req_id": "-", "stage": "QUEUE_ERR", "message": "kind=log_ev err=not enough values to unpack (expected 2, got 1)"}
+{"ts": "18:44:59", "req_id": "r4", "stage": "CMD", "message": "heard=\"open calculator\" commands=['open calculator']", "duration_ms": 50}
+{"ts": "18:45:00", "req_id": "-", "stage": "STATE", "message": "WAKE_WORD_DETECTED -> RECOVERING | reset_voice_engine"}
+{"ts": "18:45:01", "req_id": "-", "stage": "RECOVERY", "message": "Voice engine reset (#1), mic=[0] Microphone Array (Intel® Smart"}
+{"ts": "18:45:01", "req_id": "-", "stage": "STATE", "message": "RECOVERING -> IDLE | reset_complete"}
+{"ts": "18:47:30", "req_id": "r1", "stage": "HEARD_IGNORED", "message": "\"hello random talk\" (no wake word)", "duration_ms": 50}
+{"ts": "18:47:30", "req_id": "-", "stage": "STATE", "message": "IDLE -> WAKE_WORD_DETECTED | wake_only"}
+{"ts": "18:47:30", "req_id": "r2", "stage": "WAKE", "message": "\"Hey Nova\" -> awaiting command", "duration_ms": 50}
+{"ts": "18:47:30", "req_id": "r3", "stage": "CMD", "message": "heard=\"thank you\" commands=[]", "duration_ms": 50}
+{"ts": "18:47:30", "req_id": "-", "stage": "QUEUE_ERR", "message": "kind=log_ev err=not enough values to unpack (expected 2, got 1)"}
+{"ts": "18:47:31", "req_id": "r4", "stage": "CMD", "message": "heard=\"open calculator\" commands=['open calculator']", "duration_ms": 50}
+{"ts": "18:47:31", "req_id": "-", "stage": "STATE", "message": "WAKE_WORD_DETECTED -> RECOVERING | reset_voice_engine"}
+{"ts": "18:47:32", "req_id": "-", "stage": "RECOVERY", "message": "Voice engine reset (#1), mic=[0] Microphone Array (Intel® Smart"}
+{"ts": "18:47:32", "req_id": "-", "stage": "STATE", "message": "RECOVERING -> IDLE | reset_complete"}

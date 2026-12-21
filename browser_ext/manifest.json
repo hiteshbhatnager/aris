@@ -1,0 +1,15 @@
+{
+  "manifest_version": 3,
+  "name": "NOVA Browser Bridge",
+  "version": "1.0.0",
+  "description": "Lightweight local bridge allowing NOVA to list, switch, and control authorized browser tabs via native messaging.",
+  "permissions": [
+    "tabs",
+    "activeTab",
+    "scripting",
+    "nativeMessaging"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  }
+}

@@ -29,14 +29,28 @@
 - Calling `_drain_queue()` manually in tests (hid `BUG-A1` early `return` bug).
 
 ## 5. Current Status & Next Priorities
-- **Current status:** Stable, running cleanly (`runs/crash.log` is `0` bytes since `BUG-A15`).
+- **Current status:** Stable, running cleanly (`runs/crash.log` is `0` bytes since `BUG-A15`). Phase A (`app/nova_browser.py` verified in real headless Chrome, fixed `BUG-A19` HTTP `PUT`), Phase B (`build_unified_context()` wired into voice STT & planner, 8 s CDP negative-probe cache), Phase C (`TaskState`, official Gemini REST `call_gemini_function_calling()` using `TOOL_REGISTRY` declarations), and single-instance mutex (`CreateMutexW`) implemented.
 - **Pending / Future (only if requested):**
   1. Physical voice verification of Voice Agent Mode echo guard (`0.95 s`), GSMTC pause/resume, and long silence recovery.
-  2. Native Windows system tray icon + single-instance mutex (`CreateMutexW`).
+  2. Native Windows system tray icon (`Shell_NotifyIconW`).
   3. Optional UI Automation tree reader (`IUIAutomation`) for reading internal form field values before calling Freefall vision.
   4. Standalone `.exe` / installer packaging.
   5. User should rotate the Gemini API key previously pasted in early chat history and update `GEMINI_API_KEY`.
 
-## 6. External Archives (Outside Active Project)
+## 6. Verified Local OpenAI Skydive Inspection (2026-12-21, Non-Invasive)
+- **Method:** Authorized Windows metadata only (`Get-StartApps`, `Get-AppxPackage`, `AppxManifest.xml`, `Get-AuthenticodeSignature`, top-level directory listing, `Get-Process`). **No** Ghidra/binary disassembly, no extraction of proprietary source/assets/credentials, no modification of Skydive.
+- **Installation:** MSIX package `OpenAI.Codex` (`26.1215.5372.0`, x64, Store-signed by `OpenAI OpCo, LLC`, Valid Authenticode). Skydive shares the package with ChatGPT under AppID `OpenAI.Codex_2p2nqsd0c76g0!Skydive` (`app\ChatGPT.exe`, `ProductVersion 159.0.8154.113`). Companion runtime: `OpenAI.CodexPrimaryRuntime.v26-1218-836-0`.
+- **Confirmed Framework Indicators:** Chromium / Owl Shell multi-process shell (`chrome.dll` ~343 MB, `v8_context_snapshot.bin`, `owl-shell-runtime.json`, ANGLE/Vulkan/DXC rendering).
+- **Declared Entry Points (`AppxManifest.xml`):** `App`, `Skydive`, `CodexChromeNativeHost` (`extension-host.exe` — Chrome native messaging host for real browser tab/DOM control), `CodexCoreCommandRunner` (`codex-command-runner.exe` — isolated command runner).
+- **Declared Windows Capabilities:** `runFullTrust`, `uiAccess`, `graphicsCaptureProgrammatic`, `graphicsCaptureWithoutBorder`, `internetClient`, `unvirtualizedResources`, `packagedServices`, `localSystemServices`.
+- **Live Footprint vs NOVA:**
+  - Skydive/ChatGPT (`OpenAI.Codex`): **11 processes**, **864.6 MB** total WS RAM, `309.91 s` cumulative CPU.
+  - NOVA: **1 process**, **~53–56 MB** WS RAM (**~16× lighter**), **0.8%** idle CPU of 1 core.
+- **Architectural Takeaways for NOVA (future, independent open-source):**
+  1. Browser tab/DOM precision (`BUG-L1`) is solved cleanly via a lightweight local **Chrome native messaging / CDP bridge**, not window-title guessing.
+  2. Borderless fast screen capture comes from **Windows Graphics Capture** (`graphicsCaptureWithoutBorder`) rather than repeated full-screen GDI screenshots.
+  3. Isolated worker/runner process separation prevents native audio/automation crashes from affecting the UI shell.
+
+## 7. External Archives (Outside Active Project)
 - Quarantined legacy `alice_*` files & `backup_before_nova/`: `D:\ai projects\nova_quarantine_20261220\`
 - Archived historical `.md`/`.txt` reports & `ARES_DIAGNOSTICS\`: `D:\ai projects\nova_archive_20261220\`
