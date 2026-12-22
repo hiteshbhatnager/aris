@@ -13,8 +13,9 @@ NOVA is a lightweight, native Windows AI desktop assistant inspired by OpenAI Sk
 - Single-timer, exception-isolated Tkinter event queue (`_drain_queue` + `_process_single_event` + watchdog heartbeat)
 - Dual interaction modes (top-bar switch): **Subtitle Mode** (default) and **Voice Agent Mode** (TTS + echo guard + auto follow-up)
 - Direct WinMM PCM16 microphone recording (`WaveInRecorder`) with 64-bit `ctypes` prototypes, GC pinning, full return-code checks, and automatic muted-mic skipping
-- Native Windows single-instance mutex (`CreateMutexW`) preventing duplicate launches
-- Native Windows `UIAutomationClient` reader (`observe_ui_elements()`, password-redacted, lazy persistent PowerShell worker `_PersistentUIAWorker`: **`199.7 ms` fresh**, `0.012 ms` cached, auto-invalidated after actions, clean shutdown)
+- Native Windows single-instance mutex (`CreateMutexW`) + local window activation (`signal_existing_instance()` via `PostMessageW`) preventing duplicate launches
+- Native Windows system tray icon (`app/nova_tray.py`, `Shell_NotifyIconW`) with dynamic status tooltips, full context menu, Explorer `TaskbarCreated` restart recovery, background minimize/close-to-tray settings, optional disable-mic-while-hidden, and clean `Exit NOVA`
+- Native Windows `UIAutomationClient` reader (`observe_ui_elements()`, password-redacted, lazy persistent PowerShell worker `_PersistentUIAWorker`: **`196.4 ms` fresh**, `0.020 ms` cached, auto-invalidated after actions, clean shutdown)
 - Adaptive speech endpointing (`0.8 s` base silence, `+0.25 s` for longer sentences `>= 2.2 s`, `20 s` follow-up window, `10 s` initial timeout)
 - Cloud STT & intent reasoning via Gemini `gemini-3.1-flash-lite` REST API (`x-goog-api-key` header) with live desktop observation (`obs_summary`) and Hinglish/Hindi/English auto-detection
 - Distinct native Windows **WinRT GSMTC** media controls (`pause`, `resume`, `stop`, `next`, `previous`, `status`) — idempotent, never toggles blindly
@@ -27,12 +28,11 @@ NOVA is a lightweight, native Windows AI desktop assistant inspired by OpenAI Sk
 - 236+ installed Windows app index (Start Menu `.lnk` + Store/UWP via `Get-StartApps`), native Win32 system info (battery, RAM, local IP), and env-var-safe PowerShell app closer/TTS
 - Global hotkey (`Ctrl + Shift + Space`), compact draggable `FloatingAssistant` (`420×96`), Diagnostics view, `runs/startup.log`, `runs/crash.log` (`faulthandler`), and Windows fatal error dialog
 
-**Partially Implemented / Planned:**
-- Wake-word detection is **cloud-backed opt-in** (not offline local wake-word)
-- Deep OS UI Automation tree (`IUIAutomation`) for reading internal form field values is not installed
-- Background tab switching inside the *same* Chrome window (when hidden behind another tab title) uses visual fallback / `Ctrl+Tab`
-- Native Windows system tray icon and single-instance mutex are not yet built
-- Standalone `.exe` / Windows installer packaging is not yet built
+**Partially Implemented / Deferred:**
+- Wake-word detection is **cloud-backed opt-in** (not offline local wake-word; `faster-whisper`/`openwakeword` deferred on Python 3.14 Windows)
+- Normal Chrome/Edge profile extension (`browser_ext/`) requires manual 2-step load + `register_host.py <EXTENSION_ID>` (isolated headless Chrome CDP is verified)
+- Voice Agent Mode TTS room-acoustics echo guard (`0.95 s`) needs physical user test (`BUG-L3`)
+- Standalone `.exe` / Inno Setup installer packaging is evaluated & deferred (neither PyInstaller nor Inno Setup is installed; approval required before adding packaging dependencies)
 
 ---
 
@@ -58,7 +58,8 @@ Voice (WinMM PCM16, Intel Array)
 
 | Path | Lines | Purpose & Key Symbols | Dependencies |
 |---|---:|---|---|
-| `app/nova_app.py` | 2,396 | Main UI, `NovaApp`, `FloatingAssistant`, `ScreenOverlay`, `AudioWaveform`, single-instance mutex, `_drain_queue`, `_execute_commands`, `_run_freefall_cli`, `main` | `tkinter`, `ctypes`, `faulthandler`, `nova_*` |
+| `app/nova_app.py` | 2,522 | Main UI, `NovaApp`, `FloatingAssistant`, `ScreenOverlay`, `AudioWaveform`, single-instance mutex + activation, tray integration, `_drain_queue`, `_execute_commands` (`validate_action_consistency`), `_run_freefall_cli`, `main` | `tkinter`, `ctypes`, `faulthandler`, `nova_*` |
+| `app/nova_tray.py` | ~360 | Native Windows system tray (`NovaSystemTray`, `Shell_NotifyIconW`, 64-bit ctypes, pinned `WNDPROC`, `TaskbarCreated` recovery, `signal_existing_instance()`) | stdlib (`ctypes`, `threading`) |
 | `app/nova_browser.py` | ~290 | Multi-backend browser bridge: (1) MV3 extension snapshot (`runs/browser_bridge_state.json`), (2) localhost CDP (`127.0.0.1:9222/9223`, 8 s negative-probe cache, `PUT /json/new`, 2 MB WS cap) | stdlib (`urllib`, `socket`, `hashlib`, `struct`) |
 | `app/nova_native_host.py` | ~105 | Stdlib Chrome/Edge Native Messaging Host (4-byte length-prefixed JSON, 1 MB cap, writes `runs/browser_bridge_state.json`, zero stdout debug logs) | stdlib (`struct`, `json`, `sys`) |
 | `browser_ext/manifest.json` | 15 | Minimal Manifest V3 extension (`tabs`, `activeTab`, `scripting`, `nativeMessaging`) | Chrome / Edge |

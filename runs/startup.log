@@ -209,3 +209,25 @@ _tkinter.TclError: invalid command name ".!frame.!frame.!frame6.!label"
 [2026-12-21 18:47:50] [TK_INIT] Tk root created
 [2026-12-21 18:47:52] [APP_INIT] NovaApp ready drain_job=True
 [2026-12-21 18:47:52] [MAINLOOP_START] Entering root.mainloop()
+[2026-12-21 18:53:18] [BOOT] version=2.0.0 python=3.14.6 entry=D:\ai projects\sky dive\app\nova_app.py cwd=d:\ai projects\sky dive
+[2026-12-21 18:53:18] [TK_INIT] Tk root created
+[2026-12-21 18:53:19] [APP_INIT] NovaApp ready drain_job=True
+[2026-12-21 18:53:19] [MAINLOOP_START] Entering root.mainloop()
+[2026-12-21 18:58:13] [BOOT] version=2.0.0 python=3.14.6 entry=D:\ai projects\sky dive\app\nova_app.py cwd=d:\ai projects\sky dive
+[2026-12-21 18:58:13] [TK_INIT] Tk root created
+[2026-12-21 19:05:47] [BOOT] version=2.0.0 python=3.14.6 entry=D:\ai projects\sky dive\app\nova_app.py cwd=d:\ai projects\sky dive
+[2026-12-21 19:05:47] [TK_INIT] Tk root created
+[2026-12-21 19:09:32] [BOOT] version=2.0.0 python=3.14.6 entry=D:\ai projects\sky dive\app\nova_app.py cwd=d:\ai projects\sky dive
+[2026-12-21 19:09:32] [TK_INIT] Tk root created
+[2026-12-21 19:09:34] [APP_INIT] NovaApp ready drain_job=True
+[2026-12-21 19:09:34] [MAINLOOP_START] Entering root.mainloop()
+[2026-12-21 19:15:01] [BOOT] version=2.1.0 python=3.14.6 entry=D:\ai projects\sky dive\app\nova_app.py cwd=d:\ai projects\sky dive
+[2026-12-21 19:15:02] [TK_INIT] Tk root created
+[2026-12-21 19:15:03] [APP_INIT] NovaApp ready drain_job=True
+[2026-12-21 19:15:03] [MAINLOOP_START] Entering root.mainloop()
+[2026-12-21 19:15:05] [SINGLE_INSTANCE] NOVA already running; activated_existing=True
+[2026-12-21 19:16:06] [BOOT] version=2.1.0 python=3.14.6 entry=D:\ai projects\sky dive\app\nova_app.py cwd=d:\ai projects\sky dive
+[2026-12-21 19:16:06] [TK_INIT] Tk root created
+[2026-12-21 19:16:07] [APP_INIT] NovaApp ready drain_job=True
+[2026-12-21 19:16:07] [MAINLOOP_START] Entering root.mainloop()
+[2026-12-21 22:16:55] [EXIT] Clean exit from mainloop

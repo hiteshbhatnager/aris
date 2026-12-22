@@ -45,6 +45,7 @@ from nova_engine import (
     APP_DISPLAY_NAME,
     APP_NAME,
     APP_TAGLINE,
+    APP_VERSION,
     ConversationMemory,
     ExecutionLoopGuard,
     SQLiteMemoryStore,
@@ -56,8 +57,10 @@ from nova_engine import (
     classify_command_to_tool,
     extract_after_wake_word,
     strip_wake_prefix,
+    validate_action_consistency,
     validate_tool_call,
 )
+from nova_tray import NovaSystemTray, signal_existing_instance
 from nova_icons import (
     ACCENT_BLUE,
     AnimatedNovaLogo,
@@ -591,7 +594,14 @@ class NovaApp:
         self.show_overlay_var = tk.BooleanVar(value=bool(self.prefs.get("show_overlay", True)))
         self.always_on_top_var = tk.BooleanVar(value=bool(self.prefs.get("always_on_top", False)))
         self.startup_var = tk.BooleanVar(value=nb.is_startup_enabled())
+        self.minimize_to_tray_var = tk.BooleanVar(value=bool(self.prefs.get("minimize_to_tray", True)))
+        self.close_to_tray_var = tk.BooleanVar(value=bool(self.prefs.get("close_to_tray", True)))
+        self.start_minimized_var = tk.BooleanVar(value=bool(self.prefs.get("start_minimized", False)))
+        self.disable_mic_hidden_var = tk.BooleanVar(value=bool(self.prefs.get("disable_mic_when_hidden", False)))
         self.opacity_var = tk.DoubleVar(value=float(self.prefs.get("floating_opacity", 0.95)))
+        self._force_exit = False
+        self._hidden_to_tray = False
+        self.tray: NovaSystemTray | None = None
 
         # Audio devices
         self.mic_devices = nb.list_wavein_devices()
@@ -634,13 +644,27 @@ class NovaApp:
         self._build_layout()
         self._check_initial_status()
 
+        # Native Windows system tray (BUG-L4) — opt-out via NOVA_NO_TRAY=1 for headless tests
+        if os.name == "nt" and os.environ.get("NOVA_NO_TRAY") != "1":
+            ico_path = nb.LOGO_DIR / "nova.ico"
+            self.tray = NovaSystemTray(
+                icon_path=ico_path if ico_path.is_file() else None,
+                on_action=lambda act: self.log_queue.put(("tray_action", act)),
+                state_provider=self._tray_state_snapshot,
+            )
+            self.tray.start()
+            self.tray.set_status(self.state_key, self.status_detail_var.get())
+
         # Background tasks (single guaranteed timer each)
         self._start_global_hotkey()
         threading.Thread(target=nb.load_installed_apps_index, daemon=True, name="nova-app-index").start()
         self._ensure_drain_loop()
         self._watchdog_job = self.root.after(1500, self._wake_watchdog)
         self.root.after(1200, self._refresh_apps_count)
+        self.root.bind("<Unmap>", self._on_window_unmap)
         self.root.protocol("WM_DELETE_WINDOW", self._on_close)
+        if self.start_minimized_var.get() and self.tray and self.tray.is_running():
+            self.root.after(50, self.hide_to_tray)
 
     def _apply_app_icon(self) -> None:
         ico = nb.LOGO_DIR / "nova.ico"
@@ -682,6 +706,10 @@ class NovaApp:
             "always_on_top": self.always_on_top_var.get(),
             "sidebar_collapsed": self.sidebar_collapsed,
             "floating_opacity": round(float(self.opacity_var.get()), 2),
+            "minimize_to_tray": self.minimize_to_tray_var.get(),
+            "close_to_tray": self.close_to_tray_var.get(),
+            "start_minimized": self.start_minimized_var.get(),
+            "disable_mic_when_hidden": self.disable_mic_hidden_var.get(),
         })
         nb.save_prefs(self.prefs)
 
@@ -738,6 +766,11 @@ class NovaApp:
                 self.mic_btn.configure_icon("x", fill=PRIMARY_BLUE, icon_color="#FFFFFF", border=PRIMARY_BLUE)
             else:
                 self.mic_btn.configure_icon("mic", fill=BG_SECONDARY, icon_color=TEXT_PRIMARY, border=BORDER)
+        if getattr(self, "tray", None) is not None:
+            try:
+                self.tray.set_status(state, detail or self.status_detail_var.get())
+            except Exception:
+                pass
 
     def _set_screen_viewing(self, active: bool) -> None:
         self.viewing_screen = active
@@ -1188,6 +1221,13 @@ class NovaApp:
         check_row(s4, "Ask for approval before destructive actions (deleting, closing apps, sending messages)", self.confirm_destructive_var)
         tk.Button(s4, text="Run health check (doctor)", font=(FONT_FAMILY, 8), bg=BG_SECONDARY, fg=TEXT_PRIMARY, relief=tk.FLAT, padx=12, pady=5, cursor="hand2", command=self.run_doctor).pack(anchor="w", pady=(6, 0))
 
+        s5 = section("System Tray & Background", "Control how NOVA runs in the Windows notification area. Use tray → Exit NOVA to quit completely.")
+        check_row(s5, "Minimize window to system tray", self.minimize_to_tray_var)
+        check_row(s5, "Close button (X) hides to system tray instead of exiting", self.close_to_tray_var)
+        check_row(s5, "Start minimized in system tray", self.start_minimized_var)
+        check_row(s5, "Disable microphone automatically while hidden in tray", self.disable_mic_hidden_var)
+        tk.Button(s5, text="Exit NOVA completely", font=(FONT_FAMILY, 8), bg=ERROR_BG, fg=ERROR, relief=tk.FLAT, padx=12, pady=5, cursor="hand2", command=self._exit_app).pack(anchor="w", pady=(6, 0))
+
     # ── Helpers, TTS & Logging ──
 
     def _on_fsm_transition(self, prev: VoiceState, nxt: VoiceState, reason: str, rid: str) -> None:
@@ -1230,14 +1270,76 @@ class NovaApp:
             self.root.after(1200, self._refresh_apps_count)
 
     def show_dashboard(self) -> None:
+        self._hidden_to_tray = False
         if self.root.winfo_exists():
             self.root.deiconify()
+            try:
+                self.root.state("normal")
+            except Exception:
+                pass
             self.root.lift()
             self.root.focus_force()
 
     def hide_to_floating(self) -> None:
         self._show_floating()
         self.root.withdraw()
+
+    def hide_to_tray(self) -> None:
+        """Hide main window cleanly to system tray without exiting NOVA."""
+        self._hidden_to_tray = True
+        if self.disable_mic_hidden_var.get() and (self.wake_mode or self.listening):
+            self.wake_mode = False
+            self._cancel_voice()
+            self._set_status("paused", "Hidden to tray · microphone paused.")
+        if self.root.winfo_exists():
+            self.root.withdraw()
+
+    def _on_window_unmap(self, event: tk.Event) -> None:
+        if event.widget is not self.root or self._closing or self._hidden_to_tray:
+            return
+        if self.minimize_to_tray_var.get() and self.tray and self.tray.is_running():
+            try:
+                if self.root.state() == "iconic":
+                    self.root.after(10, self.hide_to_tray)
+            except Exception:
+                pass
+
+    def _tray_state_snapshot(self) -> dict[str, object]:
+        return {
+            "visible": not self._hidden_to_tray and self.state_key != "offline",
+            "mic_active": bool(self.wake_mode or self.listening),
+            "require_wake": bool(self.require_wake_var.get()),
+            "interaction_mode": str(self.interaction_mode_var.get() or "subtitle"),
+            "busy": bool(self.running or self.listening or self.state_key in ("thinking", "executing", "transcribing", "speaking")),
+        }
+
+    def _handle_tray_action(self, action: str) -> None:
+        """Execute system tray menu actions strictly on the Tkinter main thread."""
+        if action in ("show", "activate"):
+            self.show_dashboard()
+        elif action == "hide":
+            self.hide_to_tray()
+        elif action == "listen_start":
+            if not (self.wake_mode or self.listening):
+                self.toggle_voice()
+        elif action == "listen_stop":
+            if self.wake_mode or self.listening:
+                self.toggle_voice()
+        elif action == "toggle_wake":
+            self.require_wake_var.set(not self.require_wake_var.get())
+            self._save_current_prefs()
+        elif action == "switch_mode":
+            self.toggle_interaction_mode()
+        elif action == "stop_task":
+            self.stop_all()
+        elif action == "settings":
+            self.show_dashboard()
+            self._show_page("settings")
+        elif action == "diagnostics":
+            self.show_dashboard()
+            self._show_page("diagnostics")
+        elif action == "exit":
+            self._exit_app()
 
     def _on_enter(self, event: tk.Event) -> str | None:
         if event.state & 0x0001:
@@ -1390,7 +1492,9 @@ class NovaApp:
                 return
             resolved_cmds = filtered
 
-        # Tool validation on every command (BUG-A9)
+        # Tool validation & action-consistency guard on every command (BUG-A9)
+        raw_tokens = (self._last_transcript or "").strip().lower().split()
+        first_verb = raw_tokens[0] if raw_tokens else ""
         validated: list[str] = []
         for c in resolved_cmds:
             tool_name, tool_args = classify_command_to_tool(c)
@@ -1400,6 +1504,13 @@ class NovaApp:
                 self._add_feed_message("Blocked", msg, ERROR)
                 self._set_status("ready", "Unsafe command blocked.")
                 return
+            if first_verb in ("pause", "resume", "switch", "activate", "select", "minimize"):
+                c_ok, c_msg = validate_action_consistency(first_verb, tool_name)
+                if not c_ok:
+                    self._log_event("ACTION_CONFLICT", c_msg)
+                    self._add_feed_message("Blocked", c_msg, ERROR)
+                    self._set_status("ready", "Contradictory action prevented.")
+                    return
             validated.append(c)
 
         if not skip_approval and self.confirm_destructive_var.get():
@@ -2219,7 +2330,7 @@ class NovaApp:
                 self.overlay.show_subtitle(ai_text=" → ".join(cmds), user_text=display, auto_hide_ms=4200)
                 self.fsm.transition(VoiceState.EXECUTING, "execute_commands", force=True)
                 self._execute_commands(cmds, self.provider_var.get().strip())
-                if self.wake_mode and not self.running and not self.tts.is_speaking:
+                if self.wake_mode and not self.running and not self.tts.is_speaking():
                     self._schedule_wake_restart(260)
             else:
                 self.task_input.delete("1.0", tk.END)
@@ -2227,6 +2338,9 @@ class NovaApp:
                 self._set_status("ready", f"Heard: “{display}”")
                 if self.wake_mode:
                     self._schedule_wake_restart(200)
+            return
+        if kind == "tray_action":
+            self._handle_tray_action(str(payload or ""))
             return
         if kind == "voice_err":
             if isinstance(payload, dict):
@@ -2266,13 +2380,32 @@ class NovaApp:
             if not self._closing and self.root.winfo_exists():
                 self._drain_job = self.root.after(DRAIN_INTERVAL_MS, self._drain_queue)
 
+    def _exit_app(self) -> None:
+        """Force complete application shutdown (distinct from hiding to system tray)."""
+        self._force_exit = True
+        self._on_close()
+
     def _on_close(self) -> None:
-        """Clean shutdown (BUG-A7): stops TTS, mic, Freefall, hotkey & ALL Tkinter timers."""
+        """Close button handler: hides to tray when enabled, or runs full clean shutdown (BUG-A7)."""
+        if (
+            not self._force_exit
+            and self.close_to_tray_var.get()
+            and self.tray is not None
+            and self.tray.is_running()
+        ):
+            self.hide_to_tray()
+            return
         self._closing = True
         self._save_current_prefs()
         self.wake_mode = False
         self.fsm.bump_session()
         self.tts.stop()
+        if self.tray is not None:
+            try:
+                self.tray.stop()
+            except Exception:
+                pass
+            self.tray = None
         for job_attr in ("_drain_job", "_watchdog_job", "_restart_job", "_vad_job"):
             job = getattr(self, job_attr)
             if job:
@@ -2335,7 +2468,8 @@ def main() -> None:
             ctypes.windll.kernel32.CreateMutexW.restype = wintypes.HANDLE
             _mutex_handle = ctypes.windll.kernel32.CreateMutexW(None, False, "Local\\NOVA_Desktop_Assistant_SingleInstance")
             if ctypes.windll.kernel32.GetLastError() == 183:  # ERROR_ALREADY_EXISTS
-                _write_startup_log("SINGLE_INSTANCE", "NOVA is already running; exiting duplicate launch.")
+                activated = signal_existing_instance()
+                _write_startup_log("SINGLE_INSTANCE", f"NOVA already running; activated_existing={activated}")
                 return
         except Exception:
             pass
@@ -2348,7 +2482,7 @@ def main() -> None:
         pass
     log_path = _write_startup_log(
         "BOOT",
-        f"version=2.0.0 python={sys.version.split()[0]} entry={Path(__file__).resolve()} cwd={os.getcwd()}",
+        f"version={APP_VERSION} python={sys.version.split()[0]} entry={Path(__file__).resolve()} cwd={os.getcwd()}",
     )
 
     def _sys_hook(exc_type, exc_val, exc_tb) -> None:

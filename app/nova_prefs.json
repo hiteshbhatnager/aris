@@ -21,10 +21,14 @@
   "task_context_memory": true,
   "persistent_preferences": false,
   "confirm_destructive": true,
-  "show_floating": true,
+  "show_floating": false,
   "show_overlay": true,
   "always_on_top": false,
   "sidebar_collapsed": false,
   "floating_opacity": 0.95,
-  "animations_enabled": true
+  "animations_enabled": true,
+  "minimize_to_tray": true,
+  "close_to_tray": true,
+  "start_minimized": false,
+  "disable_mic_when_hidden": false
 }

@@ -286,6 +286,10 @@ DEFAULT_PREFS: dict = {
     "sidebar_collapsed": False,
     "floating_opacity": 0.95,
     "animations_enabled": True,
+    "minimize_to_tray": True,
+    "close_to_tray": True,
+    "start_minimized": False,
+    "disable_mic_when_hidden": False,
 }
 
 

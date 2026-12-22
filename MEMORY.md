@@ -34,13 +34,14 @@
   - `browser_ext/` + `app/nova_native_host.py`: plain-JS Manifest V3 Chrome/Edge extension + stdlib length-prefixed JSON native host (`HKCU`-only registration via `register_host.py`).
   - **Phase E:** Native Windows `UIAutomationClient` reader (`observe_ui_elements()` in `nova_backend.py`, fixes `BUG-L5`, password-redacted, live-verified `Minimize`/`Restore`/`Close` rects in `3.4 s`) + bidirectional native messaging command/result queue (`enqueue_extension_command` → `pending_cmd` → `cmd_result` in `nova_browser.py` & `nova_native_host.py`).
   - **Phase G:** Persistent lazy-started PowerShell UIA worker (`_PersistentUIAWorker` + `shutdown_uia_worker()` + `atexit` + `stop_all()`/`_on_close()` cleanup) dropped **fresh** (uncached) UIA observation from `3486.2 ms` → **`199.7 ms`** (**17.5× faster!**), first call `1492.1 ms`, cached **`0.012 ms`**. Automatic `reset_uia_cache()` invalidation after every state-changing action.
+  - **Phase H:** Native Windows system tray (`app/nova_tray.py`, `Shell_NotifyIconW`, 64-bit ctypes, pinned `WNDPROC`, `TaskbarCreated` recovery, `signal_existing_instance()`), background operation prefs (`minimize_to_tray`, `close_to_tray`, `start_minimized`, `disable_mic_when_hidden`), `validate_action_consistency()` wired into `_execute_commands()`, fixed `self.tts.is_speaking()` missing parentheses & `BOOT` log version (`2.1.0`). Verified live: `TRAY_TEST=PASS`, `INTEL_50_SOAK=PASS`, `UIA_TEST=PASS` (`196.4 ms` fresh / `0.020 ms` cached), duplicate `Nova.lnk` launch activated existing `PID 34832` (`58.33 MB` WS). Packaging evaluated: neither PyInstaller nor Inno Setup installed — deferred pending user approval.
   - **Phase F:** Narrowed `observe_ui_elements()` with `OrCondition` + `2.5 s` per-`hwnd` TTL cache (`UIA_COLD_MS=3486.2 ms` dominated by PowerShell/.NET cold start, **`UIA_WARM_MS=0.02 ms`**). Gemini Live API streaming **deferred** (requires paid per-minute audio billing; `gemini-3.1-flash-lite` free-tier REST preserved). `OpenWakeWord` / `faster-whisper` remain deferred on Python 3.14 Windows (`BUG-L2` open).
   - Official Gemini REST function calling (`call_gemini_function_calling()`, verified `focus_tab` `851 ms`, `media_action:pause`, `chat`), `TaskState`, `ExecutionLoopGuard`, and single-instance Windows mutex (`CreateMutexW`).
 - **Pending / Future (only if requested):**
-  1. Physical voice verification of Voice Agent Mode echo guard (`0.95 s`), GSMTC pause/resume, and long silence recovery.
-  2. Native Windows system tray icon (`Shell_NotifyIconW`).
-  3. Optional UI Automation tree reader (`IUIAutomation`) for reading internal form field values before calling Freefall vision.
-  4. Standalone `.exe` / installer packaging.
+  1. Physical voice verification of Voice Agent Mode echo guard (`0.95 s`), GSMTC pause/resume, and long silence recovery (`BUG-L3`).
+  2. Manual 2-step load of `browser_ext/` into normal Chrome/Edge + `register_host.py <EXTENSION_ID>`.
+  3. 30-minute idle/active soak & sleep/resume tests.
+  4. Portable `.exe` / Inno Setup installer (requires installing PyInstaller / Inno Setup — deferred pending user approval).
   5. User should rotate the Gemini API key previously pasted in early chat history and update `GEMINI_API_KEY`.
 
 ## 6. Verified Local OpenAI Skydive Inspection (2026-12-21, Non-Invasive)
