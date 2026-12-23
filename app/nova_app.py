@@ -70,6 +70,8 @@ from nova_icons import (
     BG_MAIN,
     BG_SECONDARY,
     BORDER,
+    BORDER_ACTIVE,
+    BORDER_SUBTLE,
     ERROR,
     ERROR_BG,
     FONT_FAMILY,
@@ -77,6 +79,7 @@ from nova_icons import (
     PRIMARY_BLUE,
     SUCCESS,
     SUCCESS_BG,
+    TEXT_DIM,
     TEXT_MUTED,
     TEXT_PRIMARY,
     TRANSPARENT_KEY,
@@ -533,6 +536,8 @@ class NovaApp:
 
         # Runtime state
         self.process: subprocess.Popen[str] | None = None
+        self._process_gen: int | None = None
+        self._proc_lock = threading.Lock()
         self.recorder: nb.WaveInRecorder | None = None
         self.voice_wav_path: Path | None = None
         self.running = False
@@ -663,6 +668,8 @@ class NovaApp:
         self.root.after(1200, self._refresh_apps_count)
         self.root.bind("<Unmap>", self._on_window_unmap)
         self.root.protocol("WM_DELETE_WINDOW", self._on_close)
+        for _v in (self.interaction_mode_var, self.require_wake_var, self.confirm_destructive_var):
+            _v.trace_add("write", lambda *_args: self._update_home_readiness())
         if self.start_minimized_var.get() and self.tray and self.tray.is_running():
             self.root.after(50, self.hide_to_tray)
 
@@ -753,6 +760,7 @@ class NovaApp:
             self.status_pill.configure(text=f"●  {title}", fg=color, bg=bg_c)
         if hasattr(self, "hero_logo") and self.hero_logo is not None and self.hero_logo.winfo_exists():
             self.hero_logo.set_state(state)
+        self._update_home_readiness()
         if hasattr(self, "main_wave"):
             self.main_wave.set_mode(
                 "listening" if state == "listening" else (
@@ -788,49 +796,91 @@ class NovaApp:
             style.theme_use("clam")
         except tk.TclError:
             pass
-        style.configure("TCombobox", fieldbackground=BG_CARD, background=BG_CARD, foreground=TEXT_PRIMARY, bordercolor=BORDER)
+        style.configure(
+            "TCombobox",
+            fieldbackground=BG_SECONDARY,
+            background=BG_ELEVATED,
+            foreground=TEXT_PRIMARY,
+            arrowcolor=TEXT_MUTED,
+            bordercolor=BORDER,
+            lightcolor=BORDER,
+            darkcolor=BORDER,
+            padding=(8, 4),
+        )
+        style.map(
+            "TCombobox",
+            fieldbackground=[("readonly", BG_SECONDARY), ("focus", BG_ELEVATED)],
+            bordercolor=[("focus", PRIMARY_BLUE), ("active", BORDER_ACTIVE)],
+            arrowcolor=[("active", TEXT_PRIMARY)],
+            selectbackground=[("readonly", BG_SECONDARY)],
+            selectforeground=[("readonly", TEXT_PRIMARY)],
+        )
+        style.configure(
+            "Vertical.TScrollbar",
+            background=BG_ELEVATED,
+            troughcolor=BG_MAIN,
+            bordercolor=BG_MAIN,
+            arrowcolor=TEXT_DIM,
+            darkcolor=BG_ELEVATED,
+            lightcolor=BG_ELEVATED,
+            gripcount=0,
+            width=10,
+        )
+        style.map("Vertical.TScrollbar", background=[("active", BORDER_ACTIVE)])
+        self.root.option_add("*TCombobox*Listbox.background", BG_CARD)
+        self.root.option_add("*TCombobox*Listbox.foreground", TEXT_PRIMARY)
+        self.root.option_add("*TCombobox*Listbox.selectBackground", PRIMARY_BLUE)
+        self.root.option_add("*TCombobox*Listbox.selectForeground", "#FFFFFF")
+        self.root.option_add("*TCombobox*Listbox.borderWidth", 0)
 
         self.shell = tk.Frame(self.root, bg=BG_MAIN)
         self.shell.pack(fill=tk.BOTH, expand=True)
 
-        self.sidebar = tk.Frame(self.shell, bg=BG_SECONDARY, width=66 if self.sidebar_collapsed else 224)
+        self.sidebar = tk.Frame(self.shell, bg=BG_SECONDARY, width=60 if self.sidebar_collapsed else 204)
         self.sidebar.pack(side=tk.LEFT, fill=tk.Y)
         self.sidebar.pack_propagate(False)
-        tk.Frame(self.shell, bg=BORDER, width=1).pack(side=tk.LEFT, fill=tk.Y)
+        tk.Frame(self.shell, bg=BORDER_SUBTLE, width=1).pack(side=tk.LEFT, fill=tk.Y)
         self._build_sidebar()
 
         self.content = tk.Frame(self.shell, bg=BG_MAIN)
         self.content.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
 
-        topbar = tk.Frame(self.content, bg=BG_MAIN, padx=24, pady=14)
+        topbar = tk.Frame(self.content, bg=BG_MAIN, padx=22, pady=11)
         topbar.pack(fill=tk.X)
         self.page_title_var = tk.StringVar(value="Home")
-        tk.Label(topbar, textvariable=self.page_title_var, font=(FONT_FAMILY, 13, "bold"), fg=TEXT_PRIMARY, bg=BG_MAIN).pack(side=tk.LEFT)
+        tk.Label(topbar, textvariable=self.page_title_var, font=(FONT_FAMILY, 12, "bold"), fg=TEXT_PRIMARY, bg=BG_MAIN).pack(side=tk.LEFT)
 
         tb_right = tk.Frame(topbar, bg=BG_MAIN)
         tb_right.pack(side=tk.RIGHT)
+        is_va = self.interaction_mode_var.get() == "voice_agent"
         self.mode_btn = tk.Button(
             tb_right,
-            text="Voice Agent" if self.interaction_mode_var.get() == "voice_agent" else "Subtitle Mode",
+            text="Voice Agent" if is_va else "Subtitle Mode",
             font=(FONT_FAMILY, 8, "bold"),
-            fg=ACCENT_BLUE if self.interaction_mode_var.get() == "voice_agent" else TEXT_MUTED,
-            bg="#102038" if self.interaction_mode_var.get() == "voice_agent" else BG_CARD,
+            fg=ACCENT_BLUE if is_va else TEXT_MUTED,
+            bg="#102038" if is_va else BG_CARD,
             activebackground=BG_HOVER, activeforeground=TEXT_PRIMARY,
             relief=tk.FLAT, padx=10, pady=4, cursor="hand2",
-            highlightthickness=1, highlightbackground=BORDER,
+            highlightthickness=1, highlightbackground=BORDER_ACTIVE if is_va else BORDER_SUBTLE,
             command=self.toggle_interaction_mode,
         )
-        self.mode_btn.pack(side=tk.LEFT, padx=(0, 8))
-        self.screen_badge = tk.Label(tb_right, text="○  Screen idle", font=(FONT_FAMILY, 8, "bold"), fg=TEXT_MUTED, bg=BG_CARD, padx=10, pady=5)
-        self.screen_badge.pack(side=tk.LEFT, padx=(0, 8))
-        self.status_pill = tk.Label(tb_right, text="●  Ready", font=(FONT_FAMILY, 8, "bold"), fg=SUCCESS, bg=SUCCESS_BG, padx=11, pady=5)
+        self.mode_btn.pack(side=tk.LEFT, padx=(0, 6))
+        self.screen_badge = tk.Label(
+            tb_right, text="○  Screen idle", font=(FONT_FAMILY, 8), fg=TEXT_MUTED,
+            bg=BG_CARD, padx=10, pady=4, highlightthickness=1, highlightbackground=BORDER_SUBTLE,
+        )
+        self.screen_badge.pack(side=tk.LEFT, padx=(0, 6))
+        self.status_pill = tk.Label(
+            tb_right, text="●  Ready", font=(FONT_FAMILY, 8, "bold"), fg=SUCCESS,
+            bg=SUCCESS_BG, padx=10, pady=4, highlightthickness=1, highlightbackground="#1B432C",
+        )
         self.status_pill.pack(side=tk.LEFT, padx=(0, 8))
         IconButton(
-            tb_right, "expand", self.hide_to_floating, size=30,
-            bg_outer=BG_MAIN, fill=BG_CARD, hover_fill=BG_HOVER, icon_color=TEXT_MUTED, border=BORDER, circular=False,
+            tb_right, "expand", self.hide_to_floating, size=28,
+            bg_outer=BG_MAIN, fill=BG_CARD, hover_fill=BG_HOVER, icon_color=TEXT_MUTED, border=BORDER_SUBTLE, circular=False,
         ).pack(side=tk.LEFT)
 
-        tk.Frame(self.content, bg=BORDER, height=1).pack(fill=tk.X)
+        tk.Frame(self.content, bg=BORDER_SUBTLE, height=1).pack(fill=tk.X)
 
         self.pages_host = tk.Frame(self.content, bg=BG_MAIN)
         self.pages_host.pack(fill=tk.BOTH, expand=True)
@@ -857,22 +907,24 @@ class NovaApp:
         for w in self.sidebar.winfo_children():
             w.destroy()
         collapsed = self.sidebar_collapsed
-        self.sidebar.configure(width=66 if collapsed else 224)
+        self.sidebar.configure(width=60 if collapsed else 204)
 
-        top = tk.Frame(self.sidebar, bg=BG_SECONDARY, padx=14, pady=16)
+        top = tk.Frame(self.sidebar, bg=BG_SECONDARY, padx=12 if not collapsed else 10, pady=12)
         top.pack(fill=tk.X)
         if not collapsed:
             brand = tk.Frame(top, bg=BG_SECONDARY)
             brand.pack(side=tk.LEFT)
-            AnimatedNovaLogo(brand, size=28, bg=BG_SECONDARY).pack(side=tk.LEFT, padx=(0, 9))
-            tk.Label(brand, text=APP_NAME, font=(FONT_FAMILY, 13, "bold"), fg=TEXT_PRIMARY, bg=BG_SECONDARY).pack(side=tk.LEFT)
+            AnimatedNovaLogo(brand, size=26, bg=BG_SECONDARY).pack(side=tk.LEFT, padx=(0, 8))
+            tk.Label(brand, text=APP_NAME, font=(FONT_FAMILY, 12, "bold"), fg=TEXT_PRIMARY, bg=BG_SECONDARY).pack(side=tk.LEFT)
         IconButton(
-            top, "sidebar", self._toggle_sidebar, size=28,
+            top, "sidebar", self._toggle_sidebar, size=26,
             bg_outer=BG_SECONDARY, fill=BG_SECONDARY, hover_fill=BG_HOVER, icon_color=TEXT_MUTED, border=BG_SECONDARY, circular=False,
         ).pack(side=tk.RIGHT if not collapsed else tk.TOP)
 
-        nav = tk.Frame(self.sidebar, bg=BG_SECONDARY, padx=10)
-        nav.pack(fill=tk.X, pady=(6, 0))
+        tk.Frame(self.sidebar, bg=BORDER_SUBTLE, height=1).pack(fill=tk.X, padx=10, pady=(0, 8))
+
+        nav = tk.Frame(self.sidebar, bg=BG_SECONDARY, padx=8)
+        nav.pack(fill=tk.X)
         items = [
             ("new", "plus", "New session", self.new_session),
             ("home", "home", "Home", lambda: self._show_page("home")),
@@ -883,26 +935,58 @@ class NovaApp:
             is_active = (key == self.active_page)
             bg_c = BG_CARD if is_active else BG_SECONDARY
             fg_c = ACCENT_BLUE if is_active else TEXT_MUTED
-            row = tk.Frame(nav, bg=bg_c, padx=10, pady=9, cursor="hand2")
-            row.pack(fill=tk.X, pady=2)
-            ic = tk.Canvas(row, width=20, height=20, bg=bg_c, highlightthickness=0, cursor="hand2")
+            row_wrap = tk.Frame(nav, bg=bg_c, cursor="hand2", highlightthickness=1 if is_active else 0, highlightbackground=BORDER)
+            row_wrap.pack(fill=tk.X, pady=2)
+            accent = tk.Frame(row_wrap, bg=PRIMARY_BLUE if is_active else bg_c, width=3)
+            accent.pack(side=tk.LEFT, fill=tk.Y)
+            row = tk.Frame(row_wrap, bg=bg_c, padx=9, pady=8, cursor="hand2")
+            row.pack(side=tk.LEFT, fill=tk.X, expand=True)
+            ic = tk.Canvas(row, width=18, height=18, bg=bg_c, highlightthickness=0, cursor="hand2")
             ic.pack(side=tk.LEFT)
-            draw_lucide_icon(ic, 10, 10, icon, color=fg_c, size=15)
+            draw_lucide_icon(ic, 9, 9, icon, color=fg_c, size=14)
             lbl = None
             if not collapsed:
-                lbl = tk.Label(row, text=label, font=(FONT_FAMILY, 9, "bold" if is_active else "normal"), fg=TEXT_PRIMARY if is_active else TEXT_MUTED, bg=bg_c, cursor="hand2")
-                lbl.pack(side=tk.LEFT, padx=(10, 0))
-            for widget in (row, ic, lbl):
+                lbl = tk.Label(
+                    row, text=label,
+                    font=(FONT_FAMILY, 9, "bold" if is_active else "normal"),
+                    fg=TEXT_PRIMARY if is_active else TEXT_MUTED, bg=bg_c, cursor="hand2",
+                )
+                lbl.pack(side=tk.LEFT, padx=(9, 0))
+
+            def _bind_hover(rw=row_wrap, r=row, ac=accent, c=ic, lb=lbl, act=is_active):
+                def _enter(_e):
+                    if not act:
+                        for f in (rw, r, ac):
+                            f.configure(bg=BG_ELEVATED)
+                        c.configure(bg=BG_ELEVATED)
+                        if lb is not None:
+                            lb.configure(bg=BG_ELEVATED, fg=TEXT_PRIMARY)
+
+                def _leave(_e):
+                    if not act:
+                        for f in (rw, r, ac):
+                            f.configure(bg=BG_SECONDARY)
+                        c.configure(bg=BG_SECONDARY)
+                        if lb is not None:
+                            lb.configure(bg=BG_SECONDARY, fg=TEXT_MUTED)
+
+                for w in (rw, r, c, lb):
+                    if w is not None:
+                        w.bind("<Enter>", _enter)
+                        w.bind("<Leave>", _leave)
+
+            _bind_hover()
+            for widget in (row_wrap, row, accent, ic, lbl):
                 if widget is not None:
                     widget.bind("<Button-1>", lambda _e, fn=cmd: fn())
 
         if not collapsed:
-            bot = tk.Frame(self.sidebar, bg=BG_SECONDARY, padx=16, pady=14)
+            bot = tk.Frame(self.sidebar, bg=BG_SECONDARY, padx=14, pady=12)
             bot.pack(side=tk.BOTTOM, fill=tk.X)
-            tk.Frame(bot, bg=BORDER, height=1).pack(fill=tk.X, pady=(0, 10))
+            tk.Frame(bot, bg=BORDER_SUBTLE, height=1).pack(fill=tk.X, pady=(0, 8))
             self.sidebar_apps_lbl = tk.Label(bot, text="Apps: Indexing…", font=(FONT_FAMILY, 8), fg=TEXT_MUTED, bg=BG_SECONDARY, anchor="w")
             self.sidebar_apps_lbl.pack(fill=tk.X)
-            tk.Label(bot, text="Ctrl + Shift + Space", font=(FONT_FAMILY, 8), fg="#64748B", bg=BG_SECONDARY, anchor="w").pack(fill=tk.X, pady=(2, 0))
+            tk.Label(bot, text="Ctrl + Shift + Space", font=(FONT_FAMILY, 8), fg=TEXT_DIM, bg=BG_SECONDARY, anchor="w").pack(fill=tk.X, pady=(2, 0))
 
     def _toggle_sidebar(self) -> None:
         self.sidebar_collapsed = not self.sidebar_collapsed
@@ -929,11 +1013,54 @@ class NovaApp:
     # ── Home Page ──
 
     def _build_home_page(self) -> None:
-        wrap = tk.Frame(self.home_page, bg=BG_MAIN, padx=28, pady=18)
+        wrap = tk.Frame(self.home_page, bg=BG_MAIN, padx=22, pady=14)
         wrap.pack(fill=tk.BOTH, expand=True)
 
+        # Pack bottom chrome FIRST (side=tk.BOTTOM) so footer, composer (mic/send) & status row
+        # NEVER shrink vertically when feed messages grow at compact heights (e.g. 820x560)!
+        tk.Label(
+            wrap,
+            text="Say “Hey Nova” for hands-free control (English & Hindi)  ·  Ctrl+Shift+Space anywhere  ·  Esc × 2 to stop",
+            font=(FONT_FAMILY, 8), fg=TEXT_DIM, bg=BG_MAIN,
+        ).pack(side=tk.BOTTOM, anchor="w", pady=(6, 0))
+
+        comp = tk.Frame(wrap, bg=BG_CARD, padx=12, pady=8, highlightthickness=1, highlightbackground=BORDER)
+        comp.pack(side=tk.BOTTOM, fill=tk.X)
+        # Pack actions BEFORE Text (width=1) so mic/send never clip at compact window widths!
+        actions = tk.Frame(comp, bg=BG_CARD)
+        actions.pack(side=tk.RIGHT)
+        self.mic_btn = IconButton(actions, "mic", self.toggle_voice, size=36, bg_outer=BG_CARD, fill=BG_SECONDARY, hover_fill=BG_HOVER, icon_color=TEXT_PRIMARY, border=BORDER, circular=True)
+        self.mic_btn.pack(side=tk.LEFT, padx=(0, 7))
+        self.send_btn = IconButton(actions, "send", self.run_from_input, size=36, bg_outer=BG_CARD, fill=PRIMARY_BLUE, hover_fill=ACCENT_BLUE, icon_color="#FFFFFF", border=PRIMARY_BLUE, circular=True)
+        self.send_btn.pack(side=tk.LEFT)
+
+        self.task_input = tk.Text(
+            comp, width=1, height=2, font=(FONT_FAMILY, 10), bg=BG_CARD, fg=TEXT_PRIMARY,
+            insertbackground=ACCENT_BLUE, relief=tk.FLAT, wrap=tk.WORD, padx=2, pady=3,
+        )
+        self.task_input.pack(side=tk.LEFT, fill=tk.X, expand=True, padx=(0, 10))
+        self.task_input.bind("<Return>", self._on_enter)
+        self.task_input.focus_set()
+
+        voice_row = tk.Frame(wrap, bg=BG_MAIN)
+        voice_row.pack(side=tk.BOTTOM, fill=tk.X, pady=(0, 6))
+        self.main_wave = AudioWaveform(voice_row, width=82, height=18, bars=9, bg=BG_MAIN)
+        self.main_wave.pack(side=tk.LEFT, padx=(0, 10))
+        tk.Label(voice_row, textvariable=self.status_detail_var, font=(FONT_FAMILY, 8), fg=TEXT_MUTED, bg=BG_MAIN).pack(side=tk.LEFT)
+        self.stop_main_btn = tk.Button(
+            voice_row, text="Stop", font=(FONT_FAMILY, 8, "bold"), bg=ERROR_BG, fg=ERROR,
+            relief=tk.FLAT, padx=12, pady=3, cursor="hand2", command=self.stop_all,
+            highlightthickness=1, highlightbackground=ERROR,
+        )
+
+        self.approval_bar = tk.Frame(wrap, bg=WARNING_BG, padx=14, pady=9, highlightthickness=1, highlightbackground=WARNING)
+        self.approval_lbl = tk.Label(self.approval_bar, text="", font=(FONT_FAMILY, 9), fg=TEXT_PRIMARY, bg=WARNING_BG, justify=tk.LEFT, anchor="w")
+        self.approval_lbl.pack(side=tk.LEFT, fill=tk.X, expand=True, padx=(0, 10))
+        tk.Button(self.approval_bar, text="Cancel", font=(FONT_FAMILY, 8, "bold"), bg=BG_CARD, fg=TEXT_MUTED, relief=tk.FLAT, padx=12, pady=5, cursor="hand2", command=lambda: self._resolve_approval(False)).pack(side=tk.RIGHT, padx=(6, 0))
+        tk.Button(self.approval_bar, text="Approve", font=(FONT_FAMILY, 8, "bold"), bg=WARNING, fg="#080B11", relief=tk.FLAT, padx=14, pady=5, cursor="hand2", command=lambda: self._resolve_approval(True)).pack(side=tk.RIGHT)
+
         feed_box = tk.Frame(wrap, bg=BG_MAIN)
-        feed_box.pack(fill=tk.BOTH, expand=True, pady=(0, 14))
+        feed_box.pack(fill=tk.BOTH, expand=True, pady=(0, 10))
         self.feed_canvas = tk.Canvas(feed_box, bg=BG_MAIN, highlightthickness=0, bd=0)
         self.feed_scroll = ttk.Scrollbar(feed_box, orient="vertical", command=self.feed_canvas.yview)
         self.feed_inner = tk.Frame(self.feed_canvas, bg=BG_MAIN)
@@ -947,76 +1074,130 @@ class NovaApp:
 
         self._render_home_welcome()
 
-        self.approval_bar = tk.Frame(wrap, bg=WARNING_BG, padx=14, pady=10, highlightthickness=1, highlightbackground=WARNING)
-        self.approval_lbl = tk.Label(self.approval_bar, text="", font=(FONT_FAMILY, 9), fg=TEXT_PRIMARY, bg=WARNING_BG, justify=tk.LEFT, anchor="w")
-        self.approval_lbl.pack(side=tk.LEFT, fill=tk.X, expand=True, padx=(0, 10))
-        tk.Button(self.approval_bar, text="Cancel", font=(FONT_FAMILY, 8, "bold"), bg=BG_CARD, fg=TEXT_MUTED, relief=tk.FLAT, padx=12, pady=5, cursor="hand2", command=lambda: self._resolve_approval(False)).pack(side=tk.RIGHT, padx=(6, 0))
-        tk.Button(self.approval_bar, text="Approve", font=(FONT_FAMILY, 8, "bold"), bg=WARNING, fg="#080B11", relief=tk.FLAT, padx=14, pady=5, cursor="hand2", command=lambda: self._resolve_approval(True)).pack(side=tk.RIGHT)
-
-        voice_row = tk.Frame(wrap, bg=BG_MAIN)
-        voice_row.pack(fill=tk.X, pady=(0, 6))
-        self.main_wave = AudioWaveform(voice_row, width=92, height=20, bars=9, bg=BG_MAIN)
-        self.main_wave.pack(side=tk.LEFT, padx=(0, 10))
-        tk.Label(voice_row, textvariable=self.status_detail_var, font=(FONT_FAMILY, 8), fg=TEXT_MUTED, bg=BG_MAIN).pack(side=tk.LEFT)
-        self.stop_main_btn = tk.Button(
-            voice_row, text="Stop", font=(FONT_FAMILY, 8, "bold"), bg=ERROR_BG, fg=ERROR,
-            relief=tk.FLAT, padx=12, pady=3, cursor="hand2", command=self.stop_all,
-            highlightthickness=1, highlightbackground=ERROR,
-        )
-
-        comp = tk.Frame(wrap, bg=BG_CARD, padx=14, pady=10, highlightthickness=1, highlightbackground=BORDER)
-        comp.pack(fill=tk.X)
-        self.task_input = tk.Text(
-            comp, height=2, font=(FONT_FAMILY, 10), bg=BG_CARD, fg=TEXT_PRIMARY,
-            insertbackground=ACCENT_BLUE, relief=tk.FLAT, wrap=tk.WORD, padx=2, pady=3,
-        )
-        self.task_input.pack(side=tk.LEFT, fill=tk.X, expand=True, padx=(0, 10))
-        self.task_input.bind("<Return>", self._on_enter)
-        self.task_input.focus_set()
-
-        actions = tk.Frame(comp, bg=BG_CARD)
-        actions.pack(side=tk.RIGHT)
-        self.mic_btn = IconButton(actions, "mic", self.toggle_voice, size=38, bg_outer=BG_CARD, fill=BG_SECONDARY, hover_fill=BG_HOVER, icon_color=TEXT_PRIMARY, border=BORDER, circular=True)
-        self.mic_btn.pack(side=tk.LEFT, padx=(0, 8))
-        IconButton(actions, "send", self.run_from_input, size=38, bg_outer=BG_CARD, fill=PRIMARY_BLUE, hover_fill=ACCENT_BLUE, icon_color="#FFFFFF", border=PRIMARY_BLUE, circular=True).pack(side=tk.LEFT)
-
-        tk.Label(
-            wrap,
-            text=f"Say “Hey Nova” for hands-free control (English & Hindi)  ·  Ctrl+Shift+Space anywhere  ·  Esc × 2 to stop",
-            font=(FONT_FAMILY, 8), fg="#64748B", bg=BG_MAIN,
-        ).pack(anchor="w", pady=(7, 0))
-
     def _render_home_welcome(self) -> None:
         for ch in self.feed_inner.winfo_children():
             ch.destroy()
-        hero = tk.Frame(self.feed_inner, bg=BG_MAIN, pady=48)
-        hero.pack(fill=tk.X)
-        self.hero_logo = AnimatedNovaLogo(hero, size=76, bg=BG_MAIN)
-        self.hero_logo.set_state(self.state_key)
-        self.hero_logo.pack(pady=(0, 14))
-        tk.Label(hero, text=APP_NAME, font=(FONT_FAMILY, 26, "bold"), fg=TEXT_PRIMARY, bg=BG_MAIN).pack()
-        tk.Label(hero, text=APP_TAGLINE, font=(FONT_FAMILY, 11), fg=TEXT_MUTED, bg=BG_MAIN).pack(pady=(4, 24))
 
-        chips = tk.Frame(hero, bg=BG_MAIN)
-        chips.pack()
-        for label, cmd in [
-            ("Explain my screen", "Look at my screen and tell me what app is open."),
-            ("Open YouTube", "open youtube"),
-            ("System info", "system info"),
-            ("Minimize window", "minimize window"),
-        ]:
-            tk.Button(
-                chips, text=label, font=(FONT_FAMILY, 9), bg=BG_CARD, fg=TEXT_PRIMARY,
-                activebackground=BG_HOVER, activeforeground=TEXT_PRIMARY, relief=tk.FLAT,
-                padx=14, pady=8, cursor="hand2", highlightthickness=1, highlightbackground=BORDER,
-                command=lambda c=cmd: self.submit_command_text(c),
-            ).pack(side=tk.LEFT, padx=5)
+        # Compact Skydive-inspired welcome header (balanced at both default and small windows)
+        hero = tk.Frame(self.feed_inner, bg=BG_MAIN, pady=12)
+        hero.pack(fill=tk.X)
+
+        brand_row = tk.Frame(hero, bg=BG_MAIN)
+        brand_row.pack(fill=tk.X, pady=(4, 14))
+        self.hero_logo = AnimatedNovaLogo(brand_row, size=48, bg=BG_MAIN)
+        self.hero_logo.set_state(self.state_key)
+        self.hero_logo.pack(side=tk.LEFT, padx=(0, 14))
+        title_col = tk.Frame(brand_row, bg=BG_MAIN)
+        title_col.pack(side=tk.LEFT, fill=tk.X, expand=True)
+        tk.Label(title_col, text=f"Good to see you — {APP_NAME}", font=(FONT_FAMILY, 17, "bold"), fg=TEXT_PRIMARY, bg=BG_MAIN, anchor="w").pack(fill=tk.X)
+        tk.Label(title_col, text=f"{APP_TAGLINE}  Ask naturally in English, Hindi, or Hinglish.", font=(FONT_FAMILY, 9), fg=TEXT_MUTED, bg=BG_MAIN, anchor="w").pack(fill=tk.X, pady=(2, 0))
+
+        # Compact live readiness strip (updated via _update_home_readiness on state/pref changes)
+        strip = tk.Frame(hero, bg=BG_SECONDARY, padx=12, pady=8, highlightthickness=1, highlightbackground=BORDER_SUBTLE)
+        strip.pack(fill=tk.X, pady=(0, 14))
+        self._home_mode_dot = tk.Label(strip, text="●", font=(FONT_FAMILY, 7), fg=PRIMARY_BLUE, bg=BG_SECONDARY)
+        self._home_mode_dot.pack(side=tk.LEFT, padx=(0, 5))
+        self._home_mode_lbl = tk.Label(strip, text="", font=(FONT_FAMILY, 8), fg=TEXT_MUTED, bg=BG_SECONDARY)
+        self._home_mode_lbl.pack(side=tk.LEFT)
+        tk.Label(strip, text="·", font=(FONT_FAMILY, 8, "bold"), fg=TEXT_DIM, bg=BG_SECONDARY).pack(side=tk.LEFT, padx=8)
+        self._home_mic_dot = tk.Label(strip, text="●", font=(FONT_FAMILY, 7), fg=TEXT_MUTED, bg=BG_SECONDARY)
+        self._home_mic_dot.pack(side=tk.LEFT, padx=(0, 5))
+        self._home_mic_lbl = tk.Label(strip, text="", font=(FONT_FAMILY, 8), fg=TEXT_MUTED, bg=BG_SECONDARY)
+        self._home_mic_lbl.pack(side=tk.LEFT)
+        tk.Label(strip, text="·", font=(FONT_FAMILY, 8, "bold"), fg=TEXT_DIM, bg=BG_SECONDARY).pack(side=tk.LEFT, padx=8)
+        self._home_guard_dot = tk.Label(strip, text="●", font=(FONT_FAMILY, 7), fg=SUCCESS, bg=BG_SECONDARY)
+        self._home_guard_dot.pack(side=tk.LEFT, padx=(0, 5))
+        self._home_guard_lbl = tk.Label(strip, text="", font=(FONT_FAMILY, 8), fg=TEXT_MUTED, bg=BG_SECONDARY)
+        self._home_guard_lbl.pack(side=tk.LEFT)
+        self._update_home_readiness()
+
+        tk.Label(hero, text="QUICK ACTIONS", font=(FONT_FAMILY, 8, "bold"), fg=TEXT_DIM, bg=BG_MAIN, anchor="w").pack(fill=tk.X, pady=(0, 8))
+
+        # Responsive 2x2 quick-action cards (clean hierarchy, hover highlight, no clipping on small windows)
+        grid = tk.Frame(hero, bg=BG_MAIN)
+        grid.pack(fill=tk.X)
+        grid.columnconfigure(0, weight=1, uniform="qa")
+        grid.columnconfigure(1, weight=1, uniform="qa")
+        quick_actions = [
+            ("Explain my screen", "Inspect active app & visible state", "Look at my screen and tell me what app is open."),
+            ("Open YouTube", "Reuse existing tab or launch YouTube", "open youtube"),
+            ("System info", "Check battery, memory & network", "system info"),
+            ("Minimize window", "Clear the active window out of view", "minimize window"),
+        ]
+        for idx, (title, subtitle, cmd) in enumerate(quick_actions):
+            r, c = divmod(idx, 2)
+            card = tk.Frame(
+                grid, bg=BG_CARD, padx=14, pady=11, cursor="hand2",
+                highlightthickness=1, highlightbackground=BORDER_SUBTLE,
+            )
+            card.grid(row=r, column=c, sticky="nsew", padx=(0 if c == 0 else 5, 5 if c == 0 else 0), pady=(0 if r == 0 else 6, 4 if r == 0 else 0))
+            t_lbl = tk.Label(card, text=title, font=(FONT_FAMILY, 9, "bold"), fg=TEXT_PRIMARY, bg=BG_CARD, anchor="w", cursor="hand2")
+            t_lbl.pack(fill=tk.X)
+            s_lbl = tk.Label(card, text=subtitle, font=(FONT_FAMILY, 8), fg=TEXT_MUTED, bg=BG_CARD, anchor="w", cursor="hand2")
+            s_lbl.pack(fill=tk.X, pady=(2, 0))
+
+            def _bind_qa(cd=card, tl=t_lbl, sl=s_lbl, command_str=cmd):
+                def _enter(_e):
+                    cd.configure(bg=BG_ELEVATED, highlightbackground=BORDER_ACTIVE)
+                    tl.configure(bg=BG_ELEVATED, fg=ACCENT_BLUE)
+                    sl.configure(bg=BG_ELEVATED)
+
+                def _leave(_e):
+                    cd.configure(bg=BG_CARD, highlightbackground=BORDER_SUBTLE)
+                    tl.configure(bg=BG_CARD, fg=TEXT_PRIMARY)
+                    sl.configure(bg=BG_CARD)
+
+                for w in (cd, tl, sl):
+                    w.bind("<Enter>", _enter)
+                    w.bind("<Leave>", _leave)
+                    w.bind("<Button-1>", lambda _e, cc=command_str: self.submit_command_text(cc))
+
+            _bind_qa()
+
+    def _update_home_readiness(self) -> None:
+        """Keep Home readiness strip synchronized with live state and settings."""
+        if self._closing or not self.root.winfo_exists():
+            return
+        mode_lbl = getattr(self, "_home_mode_lbl", None)
+        mode_dot = getattr(self, "_home_mode_dot", None)
+        mic_lbl = getattr(self, "_home_mic_lbl", None)
+        mic_dot = getattr(self, "_home_mic_dot", None)
+        guard_lbl = getattr(self, "_home_guard_lbl", None)
+        guard_dot = getattr(self, "_home_guard_dot", None)
+        if not all(w is not None and w.winfo_exists() for w in (mode_lbl, mode_dot, mic_lbl, mic_dot, guard_lbl, guard_dot)):
+            return
+
+        is_va = self.interaction_mode_var.get() == "voice_agent"
+        mode_dot.configure(fg=ACCENT_BLUE if is_va else PRIMARY_BLUE)
+        mode_lbl.configure(text=f"Mode: {'Voice Agent' if is_va else 'Subtitle Mode'}")
+
+        wake_on = bool(self.require_wake_var.get())
+        wake_suffix = " (wake on)" if wake_on else " (direct mic)"
+        if self.listening:
+            mic_color, mic_text = ACCENT_BLUE, f"Mic: Listening{wake_suffix}"
+        elif self._transcribing:
+            mic_color, mic_text = PRIMARY_BLUE, "Mic: Processing"
+        elif self.wake_mode:
+            mic_color, mic_text = PRIMARY_BLUE, f"Mic: Standby{wake_suffix}"
+        elif self.state_key == "paused":
+            mic_color, mic_text = WARNING, "Mic: Paused"
+        else:
+            mic_color, mic_text = TEXT_MUTED, f"Mic: Off{wake_suffix}"
+        mic_dot.configure(fg=mic_color)
+        mic_lbl.configure(text=mic_text)
+
+        guard_on = bool(self.confirm_destructive_var.get())
+        guard_dot.configure(fg=SUCCESS if guard_on else WARNING)
+        guard_lbl.configure(text="Safety confirm on" if guard_on else "Safety confirm off")
 
     def _add_feed_message(self, role: str, body: str, color: str = PRIMARY_BLUE) -> None:
         if self._closing or not self.root.winfo_exists():
             return
         if not self.session_items:
             self.hero_logo = None
+            self._home_mode_dot = self._home_mode_lbl = None
+            self._home_mic_dot = self._home_mic_lbl = None
+            self._home_guard_dot = self._home_guard_lbl = None
             for ch in self.feed_inner.winfo_children():
                 ch.destroy()
         self.session_items.append((role, body, color))
@@ -1056,38 +1237,71 @@ class NovaApp:
     # ── Diagnostics & Activity Page ──
 
     def _build_history_page(self) -> None:
-        wrap = tk.Frame(self.history_page, bg=BG_MAIN, padx=28, pady=18)
+        wrap = tk.Frame(self.history_page, bg=BG_MAIN, padx=22, pady=14)
         wrap.pack(fill=tk.BOTH, expand=True)
-        hdr = tk.Frame(wrap, bg=BG_MAIN)
-        hdr.pack(fill=tk.X, pady=(0, 12))
-        tk.Label(hdr, text="Live Diagnostics & Activity Log", font=(FONT_FAMILY, 12, "bold"), fg=TEXT_PRIMARY, bg=BG_MAIN).pack(side=tk.LEFT)
-        tk.Button(hdr, text="Refresh", font=(FONT_FAMILY, 8), bg=BG_CARD, fg=TEXT_PRIMARY, relief=tk.FLAT, padx=12, pady=5, cursor="hand2", highlightthickness=1, highlightbackground=BORDER, command=self._reload_history_page).pack(side=tk.RIGHT, padx=(6, 0))
-        tk.Button(hdr, text="Reset Voice Engine", font=(FONT_FAMILY, 8, "bold"), bg=PRIMARY_BLUE, fg="#FFFFFF", relief=tk.FLAT, padx=12, pady=5, cursor="hand2", command=self.reset_voice_engine).pack(side=tk.RIGHT, padx=(6, 0))
-        tk.Button(hdr, text="Open folder", font=(FONT_FAMILY, 8), bg=BG_CARD, fg=TEXT_MUTED, relief=tk.FLAT, padx=12, pady=5, cursor="hand2", highlightthickness=1, highlightbackground=BORDER, command=lambda: (nb.RUNS_DIR.mkdir(parents=True, exist_ok=True), os.startfile(str(nb.RUNS_DIR)))).pack(side=tk.RIGHT)
 
-        self.diag_card = tk.Frame(wrap, bg=BG_CARD, padx=14, pady=10, highlightthickness=1, highlightbackground=BORDER)
+        hdr = tk.Frame(wrap, bg=BG_MAIN)
+        hdr.pack(fill=tk.X, pady=(0, 10))
+        title_box = tk.Frame(hdr, bg=BG_MAIN)
+        title_box.pack(side=tk.LEFT)
+        tk.Label(title_box, text="Diagnostics & Activity", font=(FONT_FAMILY, 11, "bold"), fg=TEXT_PRIMARY, bg=BG_MAIN, anchor="w").pack(anchor="w")
+        tk.Label(title_box, text="Runtime health, queue heartbeat, and recent events", font=(FONT_FAMILY, 8), fg=TEXT_MUTED, bg=BG_MAIN, anchor="w").pack(anchor="w")
+
+        btn_row = tk.Frame(hdr, bg=BG_MAIN)
+        btn_row.pack(side=tk.RIGHT)
+        tk.Button(btn_row, text="Open folder", font=(FONT_FAMILY, 8), bg=BG_CARD, fg=TEXT_MUTED, activebackground=BG_HOVER, activeforeground=TEXT_PRIMARY, relief=tk.FLAT, padx=10, pady=5, cursor="hand2", highlightthickness=1, highlightbackground=BORDER_SUBTLE, command=lambda: (nb.RUNS_DIR.mkdir(parents=True, exist_ok=True), os.startfile(str(nb.RUNS_DIR)))).pack(side=tk.LEFT, padx=(0, 6))
+        tk.Button(btn_row, text="Refresh", font=(FONT_FAMILY, 8), bg=BG_CARD, fg=TEXT_PRIMARY, activebackground=BG_HOVER, activeforeground=TEXT_PRIMARY, relief=tk.FLAT, padx=10, pady=5, cursor="hand2", highlightthickness=1, highlightbackground=BORDER_SUBTLE, command=self._reload_history_page).pack(side=tk.LEFT, padx=(0, 6))
+        tk.Button(btn_row, text="Reset Voice Engine", font=(FONT_FAMILY, 8, "bold"), bg=PRIMARY_BLUE, fg="#FFFFFF", activebackground=ACCENT_BLUE, activeforeground="#FFFFFF", relief=tk.FLAT, padx=11, pady=5, cursor="hand2", command=self.reset_voice_engine).pack(side=tk.LEFT)
+
+        # Clean 4-tile compact metric grid
+        tiles = tk.Frame(wrap, bg=BG_MAIN)
+        tiles.pack(fill=tk.X, pady=(0, 10))
+        self._diag_tiles: dict[str, tk.Label] = {}
+        for i, (key, caption) in enumerate([
+            ("state", "VOICE STATE"),
+            ("queue", "EVENT QUEUE"),
+            ("health", "RECOVERIES"),
+            ("audio", "ACTIVE MIC"),
+        ]):
+            tiles.columnconfigure(i, weight=1, uniform="dt")
+            t = tk.Frame(tiles, bg=BG_CARD, padx=12, pady=9, highlightthickness=1, highlightbackground=BORDER_SUBTLE)
+            t.grid(row=0, column=i, sticky="nsew", padx=(0 if i == 0 else 4, 4 if i < 3 else 0))
+            tk.Label(t, text=caption, font=(FONT_FAMILY, 7, "bold"), fg=TEXT_DIM, bg=BG_CARD, anchor="w").pack(fill=tk.X)
+            val_lbl = tk.Label(t, text="—", font=(FONT_FAMILY, 9, "bold"), fg=TEXT_PRIMARY, bg=BG_CARD, anchor="w")
+            val_lbl.pack(fill=tk.X, pady=(2, 0))
+            self._diag_tiles[key] = val_lbl
+
+        self.diag_card = tk.Frame(wrap, bg=BG_SECONDARY, padx=12, pady=8, highlightthickness=1, highlightbackground=BORDER_SUBTLE)
         self.diag_card.pack(fill=tk.X, pady=(0, 10))
-        self.diag_summary_lbl = tk.Label(self.diag_card, text="", font=("Cascadia Mono", 8), fg=TEXT_PRIMARY, bg=BG_CARD, justify=tk.LEFT, anchor="w")
+        self.diag_summary_lbl = tk.Label(self.diag_card, text="", font=("Cascadia Mono", 8), fg=TEXT_MUTED, bg=BG_SECONDARY, justify=tk.LEFT, anchor="w")
         self.diag_summary_lbl.pack(fill=tk.X)
 
+        log_hdr = tk.Frame(wrap, bg=BG_MAIN)
+        log_hdr.pack(fill=tk.X, pady=(0, 4))
+        tk.Label(log_hdr, text="RECENT ACTIVITY LOG", font=(FONT_FAMILY, 7, "bold"), fg=TEXT_DIM, bg=BG_MAIN).pack(side=tk.LEFT)
         self.history_text = scrolledtext.ScrolledText(
-            wrap, font=("Cascadia Mono", 9), bg=BG_CARD, fg=TEXT_PRIMARY,
-            relief=tk.FLAT, padx=14, pady=12, wrap=tk.WORD, state=tk.DISABLED,
-            highlightthickness=1, highlightbackground=BORDER,
+            wrap, font=("Cascadia Mono", 8), bg=BG_CARD, fg=TEXT_PRIMARY,
+            relief=tk.FLAT, padx=12, pady=10, wrap=tk.WORD, state=tk.DISABLED,
+            highlightthickness=1, highlightbackground=BORDER_SUBTLE,
         )
         self.history_text.pack(fill=tk.BOTH, expand=True)
 
     def _reload_history_page(self) -> None:
         hb_age = time.monotonic() - self._queue_heartbeat_at
+        if hasattr(self, "_diag_tiles"):
+            self._diag_tiles["state"].configure(text=f"{self.fsm.state.value}  (g{self.fsm.session_gen})")
+            self._diag_tiles["queue"].configure(text=f"{'ON' if self._drain_job else 'OFF'} · {hb_age:.1f}s · q={self.log_queue.qsize()}")
+            self._diag_tiles["health"].configure(text=f"{self._recovery_count} resets · {self._queue_errors} errs")
+            mic_short = (self.mic_var.get() or "None")
+            if len(mic_short) > 22:
+                mic_short = mic_short[:19] + "…"
+            self._diag_tiles["audio"].configure(text=mic_short)
         if hasattr(self, "diag_summary_lbl"):
             self.diag_summary_lbl.configure(
                 text=(
-                    f"State: {self.fsm.state.value}  |  Gen: {self.fsm.session_gen}  |  Req: {self.fsm.request_id or '-'}  |  "
-                    f"Queue Heartbeat: {hb_age:.2f}s  |  QSize: {self.log_queue.qsize()}  |  Drain Timer: {'ON' if self._drain_job else 'OFF'}\n"
-                    f"Wake: {'ON' if self.wake_mode else 'OFF'}  |  Events: {self._queue_events_processed}  |  QErrs: {self._queue_errors}  |  "
-                    f"Recoveries: {self._recovery_count}  |  TTS: {self.tts.is_speaking}  |  Last OK: {self._last_success_at}\n"
-                    f"Mic: {self.mic_var.get() or 'None'}  |  STT Model: {self.stt_model_var.get()}  |  "
-                    f"Last Transcript: {self._last_transcript[:50]}  |  Last Error: {self._last_error[:45]}"
+                    f"Wake: {'ON' if self.wake_mode else 'OFF'}  |  Events: {self._queue_events_processed}  |  "
+                    f"TTS: {self.tts.is_speaking}  |  Last OK: {self._last_success_at}  |  STT: {self.stt_model_var.get()}\n"
+                    f"Last Transcript: {self._last_transcript[:48]}  |  Last Error: {self._last_error[:45]}"
                 )
             )
         log_file = nb.RUNS_DIR / "voice_activity.log"
@@ -1107,7 +1321,7 @@ class NovaApp:
     # ── Settings Page ──
 
     def _build_settings_page(self) -> None:
-        outer = tk.Frame(self.settings_page, bg=BG_MAIN, padx=28, pady=18)
+        outer = tk.Frame(self.settings_page, bg=BG_MAIN, padx=22, pady=12)
         outer.pack(fill=tk.BOTH, expand=True)
 
         canvas = tk.Canvas(outer, bg=BG_MAIN, highlightthickness=0, bd=0)
@@ -1122,14 +1336,16 @@ class NovaApp:
         self._page_canvases["settings"] = canvas
 
         def section(title: str, subtitle: str = "") -> tk.Frame:
-            card = tk.Frame(inner, bg=BG_CARD, padx=18, pady=14, highlightthickness=1, highlightbackground=BORDER)
-            card.pack(fill=tk.X, pady=(0, 12))
+            card = tk.Frame(inner, bg=BG_CARD, padx=18, pady=14, highlightthickness=1, highlightbackground=BORDER_SUBTLE)
+            card.pack(fill=tk.X, padx=(0, 8), pady=(0, 12))
             tk.Label(card, text=title, font=(FONT_FAMILY, 10, "bold"), fg=TEXT_PRIMARY, bg=BG_CARD, anchor="w").pack(fill=tk.X)
             if subtitle:
-                tk.Label(card, text=subtitle, font=(FONT_FAMILY, 8), fg=TEXT_MUTED, bg=BG_CARD, anchor="w").pack(fill=tk.X, pady=(1, 8))
-            else:
-                tk.Frame(card, bg=BG_CARD, height=6).pack()
+                tk.Label(card, text=subtitle, font=(FONT_FAMILY, 8), fg=TEXT_MUTED, bg=BG_CARD, anchor="w", wraplength=540, justify=tk.LEFT).pack(fill=tk.X, pady=(2, 10))
+            tk.Frame(card, bg=BORDER_SUBTLE, height=1).pack(fill=tk.X, pady=(0 if subtitle else 8, 10))
             return card
+
+        def divider(parent: tk.Frame) -> None:
+            tk.Frame(parent, bg=BORDER_SUBTLE, height=1).pack(fill=tk.X, pady=9)
 
         def check_row(parent: tk.Frame, text: str, var: tk.BooleanVar, on_change=None) -> None:
             def _cmd() -> None:
@@ -1138,95 +1354,113 @@ class NovaApp:
                     on_change()
             tk.Checkbutton(
                 parent, text=text, variable=var, command=_cmd, bg=BG_CARD, fg=TEXT_PRIMARY,
-                selectcolor=BG_SECONDARY, activebackground=BG_CARD, activeforeground=TEXT_PRIMARY,
-                font=(FONT_FAMILY, 9), anchor="w",
+                selectcolor=BG_SECONDARY, activebackground=BG_CARD, activeforeground=ACCENT_BLUE,
+                font=(FONT_FAMILY, 9), anchor="w", padx=0, pady=2, bd=0, highlightthickness=0,
+                cursor="hand2",
             ).pack(fill=tk.X, pady=2)
 
+        def slider_row(parent: tk.Frame, lbl_txt: str, var: tk.DoubleVar, lo: float, hi: float, res: float, attr: str | None = None, on_val=None) -> None:
+            rf = tk.Frame(parent, bg=BG_CARD)
+            rf.pack(fill=tk.X, pady=3)
+            tk.Label(rf, text=lbl_txt, font=(FONT_FAMILY, 9), fg=TEXT_MUTED, bg=BG_CARD, width=22, anchor="w").pack(side=tk.LEFT)
+            def _on_move(v: str) -> None:
+                if attr is not None:
+                    setattr(self, attr, float(v))
+                if on_val is not None:
+                    on_val(float(v))
+                self._save_current_prefs()
+            tk.Scale(
+                rf, from_=lo, to=hi, resolution=res, orient=tk.HORIZONTAL,
+                variable=var, bg=BG_CARD, fg=TEXT_PRIMARY, troughcolor=BG_SECONDARY,
+                activebackground=PRIMARY_BLUE, highlightthickness=0, bd=0,
+                sliderlength=14, width=12, length=180, command=_on_move,
+            ).pack(side=tk.LEFT)
+
         s1 = section("AI & Models", "API keys are read from Windows environment variables and sent via auth headers — never saved here.")
-        r1 = tk.Frame(s1, bg=BG_CARD); r1.pack(fill=tk.X, pady=(0, 6))
-        tk.Label(r1, text="Vision / Agent", font=(FONT_FAMILY, 9), fg=TEXT_MUTED, bg=BG_CARD, width=16, anchor="w").pack(side=tk.LEFT)
-        cb_p = ttk.Combobox(r1, textvariable=self.provider_var, values=nb.PROVIDER_OPTIONS, width=32, font=(FONT_FAMILY, 9))
-        cb_p.pack(side=tk.LEFT, padx=(0, 14))
+        g1 = tk.Frame(s1, bg=BG_CARD)
+        g1.pack(fill=tk.X)
+        g1.columnconfigure(1, weight=1)
+        tk.Label(g1, text="Vision / Agent", font=(FONT_FAMILY, 9), fg=TEXT_MUTED, bg=BG_CARD, width=15, anchor="w").grid(row=0, column=0, sticky="w", pady=(0, 8))
+        cb_p = ttk.Combobox(g1, textvariable=self.provider_var, values=nb.PROVIDER_OPTIONS, width=28, font=(FONT_FAMILY, 9))
+        cb_p.grid(row=0, column=1, sticky="ew", padx=(0, 14), pady=(0, 8))
         cb_p.bind("<<ComboboxSelected>>", lambda _e: (self._save_current_prefs(), self._check_initial_status()))
-        tk.Label(r1, text="Max turns", font=(FONT_FAMILY, 9), fg=TEXT_MUTED, bg=BG_CARD).pack(side=tk.LEFT, padx=(0, 6))
-        cb_t = ttk.Combobox(r1, textvariable=self.turns_var, values=["1", "2", "3", "6", "10"], width=4, state="readonly", font=(FONT_FAMILY, 9))
+        t_box = tk.Frame(g1, bg=BG_CARD)
+        t_box.grid(row=0, column=2, sticky="e", pady=(0, 8))
+        tk.Label(t_box, text="Max turns", font=(FONT_FAMILY, 9), fg=TEXT_MUTED, bg=BG_CARD).pack(side=tk.LEFT, padx=(0, 6))
+        cb_t = ttk.Combobox(t_box, textvariable=self.turns_var, values=["1", "2", "3", "6", "10"], width=4, state="readonly", font=(FONT_FAMILY, 9))
         cb_t.pack(side=tk.LEFT)
         cb_t.bind("<<ComboboxSelected>>", lambda _e: self._save_current_prefs())
 
-        r1b = tk.Frame(s1, bg=BG_CARD); r1b.pack(fill=tk.X)
-        tk.Label(r1b, text="Voice STT Model", font=(FONT_FAMILY, 9), fg=TEXT_MUTED, bg=BG_CARD, width=16, anchor="w").pack(side=tk.LEFT)
-        cb_s = ttk.Combobox(r1b, textvariable=self.stt_model_var, values=nb.STT_MODEL_OPTIONS, width=32, font=(FONT_FAMILY, 9))
-        cb_s.pack(side=tk.LEFT)
+        tk.Label(g1, text="Voice STT Model", font=(FONT_FAMILY, 9), fg=TEXT_MUTED, bg=BG_CARD, width=15, anchor="w").grid(row=1, column=0, sticky="w")
+        cb_s = ttk.Combobox(g1, textvariable=self.stt_model_var, values=nb.STT_MODEL_OPTIONS, width=28, font=(FONT_FAMILY, 9))
+        cb_s.grid(row=1, column=1, sticky="ew", padx=(0, 14))
         cb_s.bind("<<ComboboxSelected>>", lambda _e: self._save_current_prefs())
 
         s2 = section("Voice & Microphone", "Cloud wake-word mode (opt-in): audio clips above speech threshold are sent to Gemini STT.")
-        r2 = tk.Frame(s2, bg=BG_CARD); r2.pack(fill=tk.X, pady=(0, 6))
-        self.mic_combo = ttk.Combobox(r2, textvariable=self.mic_var, values=self.mic_display_list or ["(No mics)"], width=42, state="readonly", font=(FONT_FAMILY, 9))
-        self.mic_combo.pack(side=tk.LEFT, padx=(0, 8))
+        r2 = tk.Frame(s2, bg=BG_CARD)
+        r2.pack(fill=tk.X, pady=(0, 6))
+        self.mic_combo = ttk.Combobox(r2, textvariable=self.mic_var, values=self.mic_display_list or ["(No mics)"], width=30, state="readonly", font=(FONT_FAMILY, 9))
+        self.mic_combo.pack(side=tk.LEFT, fill=tk.X, expand=True, padx=(0, 8))
         self.mic_combo.bind("<<ComboboxSelected>>", self._on_mic_changed)
-        tk.Button(r2, text="Refresh", font=(FONT_FAMILY, 8), bg=BG_SECONDARY, fg=TEXT_PRIMARY, relief=tk.FLAT, padx=10, pady=4, cursor="hand2", command=self._refresh_mics).pack(side=tk.LEFT, padx=(0, 6))
-        tk.Button(r2, text="Test mic", font=(FONT_FAMILY, 8), bg=PRIMARY_BLUE, fg="#FFFFFF", relief=tk.FLAT, padx=10, pady=4, cursor="hand2", command=self.test_mic).pack(side=tk.LEFT, padx=(0, 6))
-        tk.Button(r2, text="Sound settings", font=(FONT_FAMILY, 8), bg=BG_SECONDARY, fg=TEXT_MUTED, relief=tk.FLAT, padx=10, pady=4, cursor="hand2", command=lambda: os.startfile("ms-settings:sound")).pack(side=tk.LEFT)
+
+        r2_btns = tk.Frame(s2, bg=BG_CARD)
+        r2_btns.pack(fill=tk.X, pady=(0, 4))
+        tk.Button(r2_btns, text="Test mic", font=(FONT_FAMILY, 8, "bold"), bg=PRIMARY_BLUE, fg="#FFFFFF", activebackground=ACCENT_BLUE, activeforeground="#FFFFFF", relief=tk.FLAT, padx=11, pady=4, cursor="hand2", command=self.test_mic).pack(side=tk.LEFT, padx=(0, 6))
+        tk.Button(r2_btns, text="Refresh", font=(FONT_FAMILY, 8), bg=BG_SECONDARY, fg=TEXT_PRIMARY, activebackground=BG_HOVER, activeforeground=TEXT_PRIMARY, relief=tk.FLAT, padx=10, pady=4, cursor="hand2", highlightthickness=1, highlightbackground=BORDER_SUBTLE, command=self._refresh_mics).pack(side=tk.LEFT, padx=(0, 6))
+        tk.Button(r2_btns, text="Sound settings", font=(FONT_FAMILY, 8), bg=BG_SECONDARY, fg=TEXT_MUTED, activebackground=BG_HOVER, activeforeground=TEXT_PRIMARY, relief=tk.FLAT, padx=10, pady=4, cursor="hand2", highlightthickness=1, highlightbackground=BORDER_SUBTLE, command=lambda: os.startfile("ms-settings:sound")).pack(side=tk.LEFT, padx=(0, 6))
+        tk.Button(r2_btns, text="Reset Voice Engine", font=(FONT_FAMILY, 8, "bold"), bg=BG_SECONDARY, fg=ACCENT_BLUE, activebackground=BG_HOVER, activeforeground=ACCENT_BLUE, relief=tk.FLAT, padx=11, pady=4, cursor="hand2", highlightthickness=1, highlightbackground=BORDER_SUBTLE, command=self.reset_voice_engine).pack(side=tk.RIGHT)
+
+        divider(s2)
         check_row(s2, f"Require wake word ({', '.join(WAKE_WORD_DISPLAY_LIST[:4])})", self.require_wake_var)
         check_row(s2, "Automatic follow-up listening after responses", self.auto_follow_up_var)
         check_row(s2, "Auto-run spoken commands immediately after pause", self.auto_run_var)
         check_row(s2, "Reuse existing browser tabs (e.g. YouTube, Spotify)", self.reuse_tabs_var)
         check_row(s2, "Keep 30-minute task context memory across silence", self.task_context_var)
         check_row(s2, "Speak responses aloud (Windows TTS with echo guard)", self.tts_var)
-        rlang = tk.Frame(s2, bg=BG_CARD); rlang.pack(fill=tk.X, pady=(4, 2))
-        tk.Label(rlang, text="Language mode", font=(FONT_FAMILY, 9), fg=TEXT_MUTED, bg=BG_CARD, width=24, anchor="w").pack(side=tk.LEFT)
+
+        divider(s2)
+        rlang = tk.Frame(s2, bg=BG_CARD)
+        rlang.pack(fill=tk.X, pady=(0, 6))
+        tk.Label(rlang, text="Language mode", font=(FONT_FAMILY, 9), fg=TEXT_MUTED, bg=BG_CARD, width=22, anchor="w").pack(side=tk.LEFT)
         cb_lang = ttk.Combobox(rlang, textvariable=self.language_mode_var, values=["auto", "english", "hindi", "hinglish"], width=14, state="readonly", font=(FONT_FAMILY, 9))
         cb_lang.pack(side=tk.LEFT)
         cb_lang.bind("<<ComboboxSelected>>", lambda _e: self._save_current_prefs())
-        for lbl_txt, var, lo, hi, res, attr in [
-            ("End-of-speech silence (s)", self.silence_stop_var, 0.6, 3.0, 0.1, "end_of_speech_silence_s"),
-            ("Follow-up duration (s)", self.followup_var, 0, 35, 1, "follow_up_window_s"),
-            ("Initial speech timeout (s)", self.initial_timeout_var, 4, 25, 1, "initial_speech_timeout_s"),
-        ]:
-            rf = tk.Frame(s2, bg=BG_CARD); rf.pack(fill=tk.X, pady=(2, 0))
-            tk.Label(rf, text=lbl_txt, font=(FONT_FAMILY, 9), fg=TEXT_MUTED, bg=BG_CARD, width=24, anchor="w").pack(side=tk.LEFT)
-            tk.Scale(
-                rf, from_=lo, to=hi, resolution=res, orient=tk.HORIZONTAL,
-                variable=var, bg=BG_CARD, fg=TEXT_PRIMARY, troughcolor=BG_SECONDARY,
-                highlightthickness=0, bd=0, length=180,
-                command=lambda v, a=attr: (setattr(self, a, float(v)), self._save_current_prefs()),
-            ).pack(side=tk.LEFT)
-        tk.Button(s2, text="Reset Voice Engine", font=(FONT_FAMILY, 8, "bold"), bg=BG_SECONDARY, fg=ACCENT_BLUE, relief=tk.FLAT, padx=12, pady=5, cursor="hand2", command=self.reset_voice_engine).pack(anchor="w", pady=(8, 0))
 
-        s3 = section("Appearance & Visual Automation")
-        ra = tk.Frame(s3, bg=BG_CARD); ra.pack(fill=tk.X, pady=(0, 6))
-        tk.Label(ra, text="Automation mode", font=(FONT_FAMILY, 9), fg=TEXT_MUTED, bg=BG_CARD, width=16, anchor="w").pack(side=tk.LEFT)
-        cb_am = ttk.Combobox(ra, textvariable=self.automation_mode_var, values=["visual", "fast", "smart"], width=12, state="readonly", font=(FONT_FAMILY, 9))
+        slider_row(s2, "End-of-speech silence (s)", self.silence_stop_var, 0.6, 3.0, 0.1, attr="end_of_speech_silence_s")
+        slider_row(s2, "Follow-up duration (s)", self.followup_var, 0, 35, 1, attr="follow_up_window_s")
+        slider_row(s2, "Initial speech timeout (s)", self.initial_timeout_var, 4, 25, 1, attr="initial_speech_timeout_s")
+
+        s3 = section("Appearance & Visual Automation", "Control how NOVA moves the pointer, renders overlays, and floats above other apps.")
+        ra = tk.Frame(s3, bg=BG_CARD)
+        ra.pack(fill=tk.X, pady=(0, 8))
+        tk.Label(ra, text="Automation mode", font=(FONT_FAMILY, 9), fg=TEXT_MUTED, bg=BG_CARD, width=15, anchor="w").pack(side=tk.LEFT)
+        cb_am = ttk.Combobox(ra, textvariable=self.automation_mode_var, values=["visual", "fast", "smart"], width=10, state="readonly", font=(FONT_FAMILY, 9))
         cb_am.pack(side=tk.LEFT, padx=(0, 14))
         cb_am.bind("<<ComboboxSelected>>", lambda _e: self._save_current_prefs())
         tk.Label(ra, text="Cursor speed", font=(FONT_FAMILY, 9), fg=TEXT_MUTED, bg=BG_CARD).pack(side=tk.LEFT, padx=(0, 6))
-        cb_cs = ttk.Combobox(ra, textvariable=self.cursor_speed_var, values=["fast", "normal", "slow"], width=10, state="readonly", font=(FONT_FAMILY, 9))
+        cb_cs = ttk.Combobox(ra, textvariable=self.cursor_speed_var, values=["fast", "normal", "slow"], width=9, state="readonly", font=(FONT_FAMILY, 9))
         cb_cs.pack(side=tk.LEFT)
         cb_cs.bind("<<ComboboxSelected>>", lambda _e: self._save_current_prefs())
+
         check_row(s3, "Highlight target buttons with electric-blue ring before clicking", self.highlight_targets_var)
         check_row(s3, "Keep main window on top of other apps", self.always_on_top_var, lambda: self.root.attributes("-topmost", self.always_on_top_var.get()))
         check_row(s3, "Show compact floating assistant above other apps", self.show_floating_var, lambda: self._show_floating() if self.show_floating_var.get() else self._hide_floating())
         check_row(s3, "Show click-through screen pointer & white outlined subtitles", self.show_overlay_var, lambda: self.overlay.set_enabled(self.show_overlay_var.get()))
-        r3 = tk.Frame(s3, bg=BG_CARD); r3.pack(fill=tk.X, pady=(4, 0))
-        tk.Label(r3, text="Opacity", font=(FONT_FAMILY, 9), fg=TEXT_MUTED, bg=BG_CARD, width=10, anchor="w").pack(side=tk.LEFT)
-        tk.Scale(
-            r3, from_=0.65, to=1.0, resolution=0.05, orient=tk.HORIZONTAL,
-            variable=self.opacity_var, bg=BG_CARD, fg=TEXT_PRIMARY, troughcolor=BG_SECONDARY,
-            highlightthickness=0, bd=0, length=200,
-            command=lambda v: (self.floating.set_opacity(float(v)), self._save_current_prefs()),
-        ).pack(side=tk.LEFT)
+        divider(s3)
+        slider_row(s3, "Floating opacity", self.opacity_var, 0.65, 1.0, 0.05, on_val=lambda v: self.floating.set_opacity(v))
 
-        s4 = section("General & Privacy")
+        s4 = section("General & Privacy", "Control Windows startup behavior and confirmation prompts for sensitive actions.")
         check_row(s4, "Launch NOVA automatically when I sign in to Windows", self.startup_var, lambda: nb.set_startup_enabled(self.startup_var.get()))
         check_row(s4, "Ask for approval before destructive actions (deleting, closing apps, sending messages)", self.confirm_destructive_var)
-        tk.Button(s4, text="Run health check (doctor)", font=(FONT_FAMILY, 8), bg=BG_SECONDARY, fg=TEXT_PRIMARY, relief=tk.FLAT, padx=12, pady=5, cursor="hand2", command=self.run_doctor).pack(anchor="w", pady=(6, 0))
+        tk.Button(s4, text="Run health check (doctor)", font=(FONT_FAMILY, 8), bg=BG_SECONDARY, fg=TEXT_PRIMARY, activebackground=BG_HOVER, activeforeground=TEXT_PRIMARY, relief=tk.FLAT, padx=12, pady=5, cursor="hand2", highlightthickness=1, highlightbackground=BORDER_SUBTLE, command=self.run_doctor).pack(anchor="w", pady=(10, 0))
 
         s5 = section("System Tray & Background", "Control how NOVA runs in the Windows notification area. Use tray → Exit NOVA to quit completely.")
         check_row(s5, "Minimize window to system tray", self.minimize_to_tray_var)
         check_row(s5, "Close button (X) hides to system tray instead of exiting", self.close_to_tray_var)
         check_row(s5, "Start minimized in system tray", self.start_minimized_var)
         check_row(s5, "Disable microphone automatically while hidden in tray", self.disable_mic_hidden_var)
-        tk.Button(s5, text="Exit NOVA completely", font=(FONT_FAMILY, 8), bg=ERROR_BG, fg=ERROR, relief=tk.FLAT, padx=12, pady=5, cursor="hand2", command=self._exit_app).pack(anchor="w", pady=(6, 0))
+        divider(s5)
+        tk.Button(s5, text="Exit NOVA completely", font=(FONT_FAMILY, 8, "bold"), bg=ERROR_BG, fg=ERROR, relief=tk.FLAT, padx=12, pady=5, cursor="hand2", highlightthickness=1, highlightbackground=ERROR, command=self._exit_app).pack(anchor="w")
 
     # ── Helpers, TTS & Logging ──
 
@@ -1552,6 +1786,8 @@ class NovaApp:
                 self.fsm.transition(VoiceState.WAITING_FOR_FOLLOW_UP, "followup_open", force=True)
                 self._set_status("ready", f"{joined} · Waiting for follow-up")
             else:
+                if not remaining:
+                    self.fsm.transition(VoiceState.IDLE, "fast_done", force=True)
                 self._set_status("ready", joined)
             self._speak(joined, enter_follow_up=True)
 
@@ -1566,19 +1802,35 @@ class NovaApp:
                 stt_model = self.stt_model_var.get().strip() or nb.DEFAULT_STT_MODEL
                 lang_mode = self.language_mode_var.get().strip() or "auto"
                 gen = self.fsm.session_gen
+                self.fsm.transition(VoiceState.THINKING, "planning", force=True)
                 self._set_status("thinking", "Planning…")
 
                 def _plan_worker() -> None:
                     try:
                         plan = nb.plan_with_gemini(goal, obs_sum, ctx_text, api_key, model=stt_model, language_mode=lang_mode)
-                    except Exception:
-                        plan = {"mode": "vision", "reply": "", "steps": [], "vision_goal": goal}
+                    except Exception as exc:
+                        plan = {"mode": "error", "error": self._sanitize_planner_error(exc)}
                     if self.fsm.is_current_session(gen):
                         self.log_queue.put(("plan_result", {"gen": gen, "goal": goal, "provider": provider, "plan": plan}))
 
                 threading.Thread(target=_plan_worker, daemon=True, name="nova-planner").start()
                 return
             self._run_freefall_cli("; ".join(remaining), provider)
+
+    @staticmethod
+    def _sanitize_planner_error(exc: Exception) -> str:
+        """Map planner exceptions to safe user-facing messages without exposing secrets or raw details."""
+        low = str(exc or "").lower()
+        tail = "The remaining goal was not executed and no automatic fallback was started."
+        if "503" in low or "unavailable" in low:
+            return f"Planner service is temporarily unavailable (503). {tail}"
+        if "429" in low or "rate limit" in low or "quota" in low:
+            return f"Planner service is rate-limited (429). {tail}"
+        if "timed out" in low or "timeout" in low:
+            return f"Planning timed out. {tail}"
+        if "401" in low or "403" in low or "api key" in low or "unauthorized" in low:
+            return f"Planner authentication failed. Check your configured API key. {tail}"
+        return f"Planner failed to create a safe plan. {tail}"
 
     def _run_freefall_cli(self, task: str, provider: str) -> None:
         if not nb.FREEFALL_PYTHON.is_file():
@@ -1633,27 +1885,51 @@ class NovaApp:
         gen = self.fsm.session_gen
 
         def worker() -> None:
+            proc = None
             try:
+                if not self.fsm.is_current_session(gen):
+                    return
                 proc = subprocess.Popen(
                     cmd, cwd=str(nb.WORKSPACE_DIR), env=env,
                     stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                     text=True, encoding="utf-8", errors="replace",
                     creationflags=subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0,
                 )
-                self.process = proc
+                with self._proc_lock:
+                    if not self.fsm.is_current_session(gen):
+                        stale = True
+                    else:
+                        self.process = proc
+                        self._process_gen = gen
+                        stale = False
+                if stale:
+                    try:
+                        proc.terminate()
+                    except Exception:
+                        pass
+                    return
                 lines: list[str] = []
                 assert proc.stdout is not None
                 for line in proc.stdout:
+                    if not self.fsm.is_current_session(gen):
+                        break
                     lines.append(line)
-                    self.log_queue.put(("cli_line", line))
+                    self.log_queue.put(("cli_line", {"gen": gen, "line": line}))
                 code = proc.wait()
+                if not self.fsm.is_current_session(gen):
+                    return
                 if is_doctor:
-                    self.log_queue.put(("doctor_done", "".join(lines)))
+                    self.log_queue.put(("doctor_done", {"gen": gen, "text": "".join(lines)}))
                 self.log_queue.put(("cli_done", {"gen": gen, "code": code}))
             except Exception as exc:
-                self.log_queue.put(("cli_err", str(exc)))
+                if self.fsm.is_current_session(gen):
+                    self.log_queue.put(("cli_err", {"gen": gen, "error": str(exc)}))
             finally:
-                self.process = None
+                if proc is not None:
+                    with self._proc_lock:
+                        if self.process is proc:
+                            self.process = None
+                            self._process_gen = None
 
         threading.Thread(target=worker, daemon=True, name="nova-cli").start()
 
@@ -2030,13 +2306,40 @@ class NovaApp:
                 self._ensure_drain_loop()
 
             if self.fsm.is_timed_out():
-                self._log_event("WATCHDOG", f"State {self.fsm.state.value} timed out — recovering")
+                timed_out_state = self.fsm.state
+                self._log_event("WATCHDOG", f"State {timed_out_state.value} timed out — recovering")
                 self.fsm.bump_session()
-                self.fsm.transition(VoiceState.RECOVERING, "timeout", force=True)
                 self._transcribing = False
+                self._pending_restart = False
+                if self._restart_job:
+                    try:
+                        self.root.after_cancel(self._restart_job)
+                    except Exception:
+                        pass
+                    self._restart_job = None
+                if self.recorder is not None:
+                    try:
+                        self.recorder.abort()
+                    except Exception:
+                        pass
+                    self.recorder = None
+                    self.listening = False
                 self.tts.stop()
                 if self.wake_mode and not self.running and not self.listening:
-                    self._schedule_wake_restart(180)
+                    if timed_out_state == VoiceState.RECOVERING:
+                        # Avoid no-op RECOVERING -> RECOVERING loop (transition() skips same-state reset)
+                        self.fsm.transition(VoiceState.IDLE, "recovery_timeout_reset", force=True)
+                    else:
+                        self.fsm.transition(VoiceState.RECOVERING, "timeout", force=True)
+                    if self._consecutive_recoveries < MAX_CONSECUTIVE_RECOVERIES:
+                        self._consecutive_recoveries += 1
+                        self._schedule_wake_restart(180)
+                    else:
+                        self.wake_mode = False
+                        self.fsm.transition(VoiceState.IDLE, "recovery_max_retries", force=True)
+                        self._set_status("ready", "Voice paused after repeated recovery timeouts.")
+                else:
+                    self.fsm.transition(VoiceState.IDLE, "timeout_idle", force=True)
             elif self.wake_mode and not self.running and not self.listening and not self._pending_restart and not self._transcribing and not self.tts.is_speaking:
                 if (time.monotonic() - self._last_chunk_at) > 2.2:
                     self._schedule_wake_restart(120)
@@ -2143,9 +2446,13 @@ class NovaApp:
             self.approval_bar.pack_forget()
         self.tts.stop()
         self._cancel_voice()
-        if self.process and self.process.poll() is None:
+        with self._proc_lock:
+            proc = self.process
+            self.process = None
+            self._process_gen = None
+        if proc is not None and proc.poll() is None:
             try:
-                self.process.terminate()
+                proc.terminate()
             except Exception:
                 pass
         nb.shutdown_uia_worker()
@@ -2181,10 +2488,18 @@ class NovaApp:
                 self._schedule_wake_restart(160)
             return
         if kind == "cli_line":
-            self._handle_cli_line(str(payload))
+            if not isinstance(payload, dict) or "gen" not in payload:
+                return
+            if not self.fsm.is_current_session(int(payload["gen"])):
+                return
+            self._handle_cli_line(str(payload.get("line", "")))
             return
         if kind == "cli_done":
-            code = int(payload["code"]) if isinstance(payload, dict) else int(str(payload))
+            if not isinstance(payload, dict) or "gen" not in payload or "code" not in payload:
+                return
+            if not self.fsm.is_current_session(int(payload["gen"])):
+                return
+            code = int(payload["code"])
             self.running = False
             self._set_screen_viewing(False)
             self.stop_main_btn.pack_forget()
@@ -2193,14 +2508,23 @@ class NovaApp:
                 self._schedule_wake_restart(260)
             return
         if kind == "cli_err":
+            if not isinstance(payload, dict) or "gen" not in payload:
+                return
+            if not self.fsm.is_current_session(int(payload["gen"])):
+                return
+            err_txt = str(payload.get("error", ""))
             self.running = False
             self._set_screen_viewing(False)
             self.stop_main_btn.pack_forget()
-            self._add_feed_message("Error", str(payload), ERROR)
+            self._add_feed_message("Error", err_txt, ERROR)
             self._set_status("offline", "Task error.")
             return
         if kind == "doctor_done":
-            txt = str(payload)
+            if not isinstance(payload, dict) or "gen" not in payload:
+                return
+            if not self.fsm.is_current_session(int(payload["gen"])):
+                return
+            txt = str(payload.get("text", ""))
             ok_cap = "Screen capture    ok" in txt
             ok_key = "found in $GEMINI_API_KEY" in txt
             self._add_feed_message(
@@ -2234,11 +2558,22 @@ class NovaApp:
             reply = str(plan.get("reply") or "").strip()
             goal = str(data.get("goal") or "")
             provider = str(data.get("provider") or self.provider_var.get().strip())
+            if mode == "error":
+                msg = str(plan.get("error") or "Planner failed to create a safe plan. The remaining goal was not executed and no automatic fallback was started.").strip()
+                msg = _scrub_startup_text(msg)
+                self._last_error = msg
+                self._log_event("PLAN_ERROR", msg)
+                self._add_feed_message("Planner error", msg, ERROR)
+                self.overlay.show_subtitle(ai_text=msg, auto_hide_ms=6000)
+                self.fsm.transition(VoiceState.IDLE, "plan_error", force=True)
+                self._set_status("ready", "Planner failed — remaining goal not executed.")
+                return
             if mode == "chat" or mode == "clarify":
                 msg = reply or "Could you clarify what you'd like me to do?"
                 self.memory.add("assistant", msg, source="planner")
                 self._add_feed_message(APP_DISPLAY_NAME, msg, ACCENT_BLUE if mode == "clarify" else SUCCESS)
                 self.overlay.show_subtitle(ai_text=msg, auto_hide_ms=6000)
+                self.fsm.transition(VoiceState.IDLE, "plan_reply", force=True)
                 self._set_status("ready", msg)
                 self._speak(msg, enter_follow_up=True)
                 return
@@ -2271,8 +2606,20 @@ class NovaApp:
                         self._execute_commands(cmds, provider)
                         return
                 self._log_event("PLAN_INVALID", err)
-            vgoal = str(plan.get("vision_goal") or goal).strip()
-            self._run_freefall_cli(vgoal, provider)
+                msg = "Planner returned an invalid action plan. The remaining goal was not executed and no automatic fallback was started."
+                self._last_error = msg
+                self._add_feed_message("Planner error", msg, ERROR)
+                self.fsm.transition(VoiceState.IDLE, "plan_invalid", force=True)
+                self._set_status("ready", "Invalid plan — remaining goal not executed.")
+                return
+            if mode == "vision":
+                vgoal = str(plan.get("vision_goal") or goal).strip()
+                if vgoal:
+                    self._run_freefall_cli(vgoal, provider)
+                    return
+            self._log_event("PLAN_UNKNOWN", f"mode={mode}")
+            self.fsm.transition(VoiceState.IDLE, "plan_unknown", force=True)
+            self._set_status("ready", "Planner returned no runnable action.")
             return
         if kind == "voice_ok":
             data = payload if isinstance(payload, dict) else json.loads(str(payload))
@@ -2330,7 +2677,7 @@ class NovaApp:
                 self.overlay.show_subtitle(ai_text=" → ".join(cmds), user_text=display, auto_hide_ms=4200)
                 self.fsm.transition(VoiceState.EXECUTING, "execute_commands", force=True)
                 self._execute_commands(cmds, self.provider_var.get().strip())
-                if self.wake_mode and not self.running and not self.tts.is_speaking():
+                if self.wake_mode and not self.running and not self.tts.is_speaking:
                     self._schedule_wake_restart(260)
             else:
                 self.task_input.delete("1.0", tk.END)
@@ -2420,9 +2767,13 @@ class NovaApp:
                 ctypes.windll.user32.PostThreadMessageW(self._hotkey_tid, WM_QUIT, 0, 0)
             except Exception:
                 pass
-        if self.process and self.process.poll() is None:
+        with self._proc_lock:
+            proc = self.process
+            self.process = None
+            self._process_gen = None
+        if proc is not None and proc.poll() is None:
             try:
-                self.process.terminate()
+                proc.terminate()
             except Exception:
                 pass
         nb.shutdown_uia_worker()

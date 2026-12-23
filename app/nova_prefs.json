@@ -21,7 +21,7 @@
   "task_context_memory": true,
   "persistent_preferences": false,
   "confirm_destructive": true,
-  "show_floating": false,
+  "show_floating": true,
   "show_overlay": true,
   "always_on_top": false,
   "sidebar_collapsed": false,

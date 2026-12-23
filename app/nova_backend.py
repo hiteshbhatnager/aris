@@ -653,11 +653,37 @@ def close_any_windows_app(name: str) -> str | None:
         return None
 
 
+_CLAUSE_SPLIT_RE = re.compile(r"\s*(?:;|,|\band\s+then\b|\bthen\b|\band\b|\baur\b|\bphir\b|\bfir\b)\s*", re.IGNORECASE)
+_EXTERNAL_SEND_EN_RE = re.compile(
+    r"\b(?:send\s+(?:(?:a|an|the|this|my|quick)\s+)?(?:email|e-mail|message|msg|mail|text|sms|dm|whatsapp)|"
+    r"pay|purchase|buy)\b",
+    re.IGNORECASE,
+)
+_EXTERNAL_SEND_HI_RE = re.compile(
+    r"\b(?:email|e-mail|message|msg|mail|text|sms|dm|whatsapp)\s+(?:ko\s+)?bhej(?:o|\s+do|\s+de|\s+dena|na|ne)\b"
+    r"|\b(?:ko|se)\s+(?:(?:ek|koi)\s+)?(?:email|e-mail|message|msg|mail|text|sms|dm|whatsapp)\s+bhej(?:o|\s+do|\s+de|\s+dena|na|ne)\b"
+    r"|\bbhej(?:o|\s+do|\s+de|\s+dena|na|ne)\s+(?:email|e-mail|message|msg|mail|text|sms|dm|whatsapp)\b",
+    re.IGNORECASE,
+)
+
+
+def _clause_requires_send_approval(clause: str) -> bool:
+    """Defense-in-depth heuristic ONLY (not a complete action-level safety boundary).
+
+    No search/tutorial exemption: any recognized send/pay/buy phrase requests confirmation,
+    intentionally favoring an extra prompt on benign tutorial searches over a bypass.
+    """
+    c = clause.strip()
+    if not c:
+        return False
+    return bool(_EXTERNAL_SEND_EN_RE.search(c) or _EXTERNAL_SEND_HI_RE.search(c))
+
+
 def is_destructive_command(cmd: str) -> str | None:
     t = cmd.strip().lower()
     if re.search(r"\b(delete|remove|erase|format|uninstall|shutdown|restart\s+pc|empty\s+recycle)\b", t):
         return f"This action may permanently modify or delete data:\n“{cmd}”"
-    if re.match(r"^(?:please\s+)?(?:send\s+(?:this\s+)?(?:email|message|mail|text)|pay|purchase|buy)\b", t):
+    if any(_clause_requires_send_approval(cl) for cl in _CLAUSE_SPLIT_RE.split(t)):
         return f"This action sends a message or makes a change externally:\n“{cmd}”"
     m_close = re.match(r"^(?:please\s+)?(?:close|quit|exit|kill|shut\s+down)\s+(.+)$", t)
     if m_close:

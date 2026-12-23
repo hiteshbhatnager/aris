@@ -2858,3 +2858,100 @@
 [22:16:50] [d7ef296c] [WATCHDOG] State RECOVERING timed out — recovering
 [22:16:52] [d7ef296c] [WATCHDOG] State RECOVERING timed out — recovering
 [22:16:53] [d7ef296c] [WATCHDOG] State RECOVERING timed out — recovering
+[17:09:01] [-] [STATE] IDLE -> LISTENING | mic_started
+[17:09:05] [ad00aec5] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[17:09:09] [ad00aec5] [CMD] heard="open YouTube" commands=['open YouTube'] (3058ms)
+[17:09:09] [ad00aec5] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[17:09:09] [ad00aec5] [FAST] Opened Youtube.
+[17:09:09] [ad00aec5] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[17:09:09] [ad00aec5] [QUEUE_ERR] kind=voice_ok err='bool' object is not callable
+[17:09:10] [ad00aec5] [STATE] WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started
+[17:25:43] [r1] [HEARD_IGNORED] "hello random talk" (no wake word) (50ms)
+[17:25:43] [-] [STATE] IDLE -> WAKE_WORD_DETECTED | wake_only
+[17:25:43] [r2] [WAKE] "Hey Nova" -> awaiting command (50ms)
+[17:25:44] [r3] [CMD] heard="thank you" commands=[] (50ms)
+[17:25:44] [-] [QUEUE_ERR] kind=log_ev err=not enough values to unpack (expected 2, got 1)
+[17:25:44] [r4] [CMD] heard="open calculator" commands=['open calculator'] (50ms)
+[17:25:44] [-] [STATE] WAKE_WORD_DETECTED -> RECOVERING | reset_voice_engine
+[17:25:47] [-] [RECOVERY] Voice engine reset (#1), mic=[0] Microphone Array (Intel® Smart
+[17:25:47] [-] [STATE] RECOVERING -> IDLE | reset_complete
+[17:25:47] [ar1] [CMD] heard="scroll down" commands=['scroll down'] (40ms)
+[17:25:47] [-] [STATE] IDLE -> EXECUTING | execute_commands
+[17:25:48] [-] [FAST] Scrolled down.
+[17:25:48] [-] [STATE] EXECUTING -> IDLE | fast_done
+[17:25:48] [-] [STATE] IDLE -> EXECUTING | test_stuck
+[17:25:48] [-] [WATCHDOG] State EXECUTING timed out — recovering
+[17:25:48] [-] [STATE] EXECUTING -> IDLE | timeout_idle
+[17:25:48] [-] [STATE] IDLE -> RECOVERING | test_stuck_rec
+[17:25:48] [-] [WATCHDOG] State RECOVERING timed out — recovering
+[17:25:48] [-] [STATE] RECOVERING -> IDLE | recovery_timeout_reset
+[17:25:48] [-] [STATE] IDLE -> RECOVERING | test_max_rec
+[17:25:48] [-] [WATCHDOG] State RECOVERING timed out — recovering
+[17:25:48] [-] [STATE] RECOVERING -> IDLE | recovery_timeout_reset
+[17:27:39] [r1] [HEARD_IGNORED] "hello random talk" (no wake word) (50ms)
+[17:27:39] [-] [STATE] IDLE -> WAKE_WORD_DETECTED | wake_only
+[17:27:39] [r2] [WAKE] "Hey Nova" -> awaiting command (50ms)
+[17:27:39] [r3] [CMD] heard="thank you" commands=[] (50ms)
+[17:27:39] [-] [QUEUE_ERR] kind=log_ev err=not enough values to unpack (expected 2, got 1)
+[17:27:39] [r4] [CMD] heard="open calculator" commands=['open calculator'] (50ms)
+[17:27:40] [-] [STATE] WAKE_WORD_DETECTED -> RECOVERING | reset_voice_engine
+[17:27:41] [-] [RECOVERY] Voice engine reset (#1), mic=[0] Microphone Array (Intel® Smart
+[17:27:41] [-] [STATE] RECOVERING -> IDLE | reset_complete
+[17:27:41] [ar1] [CMD] heard="scroll down" commands=['scroll down'] (40ms)
+[17:27:41] [-] [STATE] IDLE -> EXECUTING | execute_commands
+[17:27:41] [-] [FAST] Scrolled down.
+[17:27:41] [-] [STATE] EXECUTING -> IDLE | fast_done
+[17:27:41] [-] [STATE] IDLE -> EXECUTING | test_stuck
+[17:27:41] [-] [WATCHDOG] State EXECUTING timed out — recovering
+[17:27:41] [-] [STATE] EXECUTING -> IDLE | timeout_idle
+[17:27:41] [-] [STATE] IDLE -> RECOVERING | test_stuck_rec
+[17:27:41] [-] [WATCHDOG] State RECOVERING timed out — recovering
+[17:27:41] [-] [STATE] RECOVERING -> IDLE | recovery_timeout_reset
+[17:27:41] [-] [STATE] IDLE -> RECOVERING | test_max_rec
+[17:27:41] [-] [WATCHDOG] State RECOVERING timed out — recovering
+[17:27:41] [-] [STATE] RECOVERING -> IDLE | recovery_timeout_reset
+[18:10:41] [-] [STATE] IDLE -> LISTENING | mic_started
+[18:10:44] [493e8699] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[18:10:47] [493e8699] [CMD] heard="open YouTube" commands=['open youtube'] (2024ms)
+[18:10:47] [493e8699] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[18:10:47] [493e8699] [FAST] Opened Youtube.
+[18:10:47] [493e8699] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[18:10:47] [493e8699] [STATE] WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started
+[18:10:50] [e7547bf7] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[18:10:52] [e7547bf7] [CMD] heard="Minimize karo tab ko" commands=['minimize window'] (1544ms)
+[18:10:52] [e7547bf7] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[18:10:53] [e7547bf7] [FAST] Minimized active window.
+[18:10:53] [e7547bf7] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[18:10:53] [e7547bf7] [STATE] WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started
+[18:10:58] [d9220896] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[18:11:00] [d9220896] [CMD] heard="Nova ko bhi minimize karo" commands=['minimize window'] (1955ms)
+[18:11:00] [d9220896] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[18:11:31] [-] [STATE] IDLE -> LISTENING | mic_started
+[18:11:34] [134ab069] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[18:11:41] [134ab069] [VOICE_ERR] Gemini API error (HTTP 503).
+[18:11:42] [134ab069] [STATE] TRANSCRIBING -> LISTENING | mic_started
+[18:11:47] [b4645ffa] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[18:12:02] [b4645ffa] [VOICE_ERR] The read operation timed out
+[18:12:03] [b4645ffa] [STATE] TRANSCRIBING -> LISTENING | mic_started
+[18:12:08] [ae6b8d7c] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[18:12:12] [ae6b8d7c] [CMD] heard="Chrome open karo" commands=['open Chrome'] (3700ms)
+[18:12:12] [ae6b8d7c] [STATE] TRANSCRIBING -> EXECUTING | execute_commands
+[18:12:12] [ae6b8d7c] [FAST] Opened Chrome.
+[18:12:12] [ae6b8d7c] [STATE] EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open
+[18:12:13] [ae6b8d7c] [STATE] WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started
+[18:12:23] [9217a4ed] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[18:12:38] [9217a4ed] [VOICE_ERR] The read operation timed out
+[18:12:39] [9217a4ed] [STATE] TRANSCRIBING -> LISTENING | mic_started
+[18:12:46] [26c989af] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[18:13:01] [26c989af] [VOICE_ERR] The read operation timed out
+[18:13:02] [26c989af] [STATE] TRANSCRIBING -> LISTENING | mic_started
+[18:13:04] [5f609064] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[18:13:19] [5f609064] [VOICE_ERR] The read operation timed out
+[18:13:20] [5f609064] [STATE] TRANSCRIBING -> LISTENING | mic_started
+[18:13:24] [a4b0e53c] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[18:13:26] [a4b0e53c] [HEARD_IGNORED] "Chrome open karo" (no wake word) (1875ms)
+[18:13:26] [a4b0e53c] [STATE] TRANSCRIBING -> LISTENING | mic_started
+[18:13:30] [5b5365b5] [STATE] LISTENING -> TRANSCRIBING | speech_ended
+[18:13:32] [5b5365b5] [HEARD_IGNORED] "Chrome open karo" (no wake word) (2276ms)
+[18:13:32] [5b5365b5] [STATE] TRANSCRIBING -> LISTENING | mic_started
+[18:13:51] [c109206a] [STATE] LISTENING -> TRANSCRIBING | speech_ended

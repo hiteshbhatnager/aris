@@ -2728,3 +2728,100 @@
 {"ts": "22:16:50", "req_id": "d7ef296c", "stage": "WATCHDOG", "message": "State RECOVERING timed out — recovering"}
 {"ts": "22:16:52", "req_id": "d7ef296c", "stage": "WATCHDOG", "message": "State RECOVERING timed out — recovering"}
 {"ts": "22:16:53", "req_id": "d7ef296c", "stage": "WATCHDOG", "message": "State RECOVERING timed out — recovering"}
+{"ts": "17:09:01", "req_id": "-", "stage": "STATE", "message": "IDLE -> LISTENING | mic_started"}
+{"ts": "17:09:05", "req_id": "ad00aec5", "stage": "STATE", "message": "LISTENING -> TRANSCRIBING | speech_ended"}
+{"ts": "17:09:09", "req_id": "ad00aec5", "stage": "CMD", "message": "heard=\"open YouTube\" commands=['open YouTube']", "duration_ms": 3058}
+{"ts": "17:09:09", "req_id": "ad00aec5", "stage": "STATE", "message": "TRANSCRIBING -> EXECUTING | execute_commands"}
+{"ts": "17:09:09", "req_id": "ad00aec5", "stage": "FAST", "message": "Opened Youtube."}
+{"ts": "17:09:09", "req_id": "ad00aec5", "stage": "STATE", "message": "EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open"}
+{"ts": "17:09:09", "req_id": "ad00aec5", "stage": "QUEUE_ERR", "message": "kind=voice_ok err='bool' object is not callable"}
+{"ts": "17:09:10", "req_id": "ad00aec5", "stage": "STATE", "message": "WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started"}
+{"ts": "17:25:43", "req_id": "r1", "stage": "HEARD_IGNORED", "message": "\"hello random talk\" (no wake word)", "duration_ms": 50}
+{"ts": "17:25:43", "req_id": "-", "stage": "STATE", "message": "IDLE -> WAKE_WORD_DETECTED | wake_only"}
+{"ts": "17:25:43", "req_id": "r2", "stage": "WAKE", "message": "\"Hey Nova\" -> awaiting command", "duration_ms": 50}
+{"ts": "17:25:44", "req_id": "r3", "stage": "CMD", "message": "heard=\"thank you\" commands=[]", "duration_ms": 50}
+{"ts": "17:25:44", "req_id": "-", "stage": "QUEUE_ERR", "message": "kind=log_ev err=not enough values to unpack (expected 2, got 1)"}
+{"ts": "17:25:44", "req_id": "r4", "stage": "CMD", "message": "heard=\"open calculator\" commands=['open calculator']", "duration_ms": 50}
+{"ts": "17:25:44", "req_id": "-", "stage": "STATE", "message": "WAKE_WORD_DETECTED -> RECOVERING | reset_voice_engine"}
+{"ts": "17:25:47", "req_id": "-", "stage": "RECOVERY", "message": "Voice engine reset (#1), mic=[0] Microphone Array (Intel® Smart"}
+{"ts": "17:25:47", "req_id": "-", "stage": "STATE", "message": "RECOVERING -> IDLE | reset_complete"}
+{"ts": "17:25:47", "req_id": "ar1", "stage": "CMD", "message": "heard=\"scroll down\" commands=['scroll down']", "duration_ms": 40}
+{"ts": "17:25:47", "req_id": "-", "stage": "STATE", "message": "IDLE -> EXECUTING | execute_commands"}
+{"ts": "17:25:48", "req_id": "-", "stage": "FAST", "message": "Scrolled down."}
+{"ts": "17:25:48", "req_id": "-", "stage": "STATE", "message": "EXECUTING -> IDLE | fast_done"}
+{"ts": "17:25:48", "req_id": "-", "stage": "STATE", "message": "IDLE -> EXECUTING | test_stuck"}
+{"ts": "17:25:48", "req_id": "-", "stage": "WATCHDOG", "message": "State EXECUTING timed out — recovering"}
+{"ts": "17:25:48", "req_id": "-", "stage": "STATE", "message": "EXECUTING -> IDLE | timeout_idle"}
+{"ts": "17:25:48", "req_id": "-", "stage": "STATE", "message": "IDLE -> RECOVERING | test_stuck_rec"}
+{"ts": "17:25:48", "req_id": "-", "stage": "WATCHDOG", "message": "State RECOVERING timed out — recovering"}
+{"ts": "17:25:48", "req_id": "-", "stage": "STATE", "message": "RECOVERING -> IDLE | recovery_timeout_reset"}
+{"ts": "17:25:48", "req_id": "-", "stage": "STATE", "message": "IDLE -> RECOVERING | test_max_rec"}
+{"ts": "17:25:48", "req_id": "-", "stage": "WATCHDOG", "message": "State RECOVERING timed out — recovering"}
+{"ts": "17:25:48", "req_id": "-", "stage": "STATE", "message": "RECOVERING -> IDLE | recovery_timeout_reset"}
+{"ts": "17:27:39", "req_id": "r1", "stage": "HEARD_IGNORED", "message": "\"hello random talk\" (no wake word)", "duration_ms": 50}
+{"ts": "17:27:39", "req_id": "-", "stage": "STATE", "message": "IDLE -> WAKE_WORD_DETECTED | wake_only"}
+{"ts": "17:27:39", "req_id": "r2", "stage": "WAKE", "message": "\"Hey Nova\" -> awaiting command", "duration_ms": 50}
+{"ts": "17:27:39", "req_id": "r3", "stage": "CMD", "message": "heard=\"thank you\" commands=[]", "duration_ms": 50}
+{"ts": "17:27:39", "req_id": "-", "stage": "QUEUE_ERR", "message": "kind=log_ev err=not enough values to unpack (expected 2, got 1)"}
+{"ts": "17:27:39", "req_id": "r4", "stage": "CMD", "message": "heard=\"open calculator\" commands=['open calculator']", "duration_ms": 50}
+{"ts": "17:27:40", "req_id": "-", "stage": "STATE", "message": "WAKE_WORD_DETECTED -> RECOVERING | reset_voice_engine"}
+{"ts": "17:27:41", "req_id": "-", "stage": "RECOVERY", "message": "Voice engine reset (#1), mic=[0] Microphone Array (Intel® Smart"}
+{"ts": "17:27:41", "req_id": "-", "stage": "STATE", "message": "RECOVERING -> IDLE | reset_complete"}
+{"ts": "17:27:41", "req_id": "ar1", "stage": "CMD", "message": "heard=\"scroll down\" commands=['scroll down']", "duration_ms": 40}
+{"ts": "17:27:41", "req_id": "-", "stage": "STATE", "message": "IDLE -> EXECUTING | execute_commands"}
+{"ts": "17:27:41", "req_id": "-", "stage": "FAST", "message": "Scrolled down."}
+{"ts": "17:27:41", "req_id": "-", "stage": "STATE", "message": "EXECUTING -> IDLE | fast_done"}
+{"ts": "17:27:41", "req_id": "-", "stage": "STATE", "message": "IDLE -> EXECUTING | test_stuck"}
+{"ts": "17:27:41", "req_id": "-", "stage": "WATCHDOG", "message": "State EXECUTING timed out — recovering"}
+{"ts": "17:27:41", "req_id": "-", "stage": "STATE", "message": "EXECUTING -> IDLE | timeout_idle"}
+{"ts": "17:27:41", "req_id": "-", "stage": "STATE", "message": "IDLE -> RECOVERING | test_stuck_rec"}
+{"ts": "17:27:41", "req_id": "-", "stage": "WATCHDOG", "message": "State RECOVERING timed out — recovering"}
+{"ts": "17:27:41", "req_id": "-", "stage": "STATE", "message": "RECOVERING -> IDLE | recovery_timeout_reset"}
+{"ts": "17:27:41", "req_id": "-", "stage": "STATE", "message": "IDLE -> RECOVERING | test_max_rec"}
+{"ts": "17:27:41", "req_id": "-", "stage": "WATCHDOG", "message": "State RECOVERING timed out — recovering"}
+{"ts": "17:27:41", "req_id": "-", "stage": "STATE", "message": "RECOVERING -> IDLE | recovery_timeout_reset"}
+{"ts": "18:10:41", "req_id": "-", "stage": "STATE", "message": "IDLE -> LISTENING | mic_started"}
+{"ts": "18:10:44", "req_id": "493e8699", "stage": "STATE", "message": "LISTENING -> TRANSCRIBING | speech_ended"}
+{"ts": "18:10:47", "req_id": "493e8699", "stage": "CMD", "message": "heard=\"open YouTube\" commands=['open youtube']", "duration_ms": 2024}
+{"ts": "18:10:47", "req_id": "493e8699", "stage": "STATE", "message": "TRANSCRIBING -> EXECUTING | execute_commands"}
+{"ts": "18:10:47", "req_id": "493e8699", "stage": "FAST", "message": "Opened Youtube."}
+{"ts": "18:10:47", "req_id": "493e8699", "stage": "STATE", "message": "EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open"}
+{"ts": "18:10:47", "req_id": "493e8699", "stage": "STATE", "message": "WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started"}
+{"ts": "18:10:50", "req_id": "e7547bf7", "stage": "STATE", "message": "LISTENING -> TRANSCRIBING | speech_ended"}
+{"ts": "18:10:52", "req_id": "e7547bf7", "stage": "CMD", "message": "heard=\"Minimize karo tab ko\" commands=['minimize window']", "duration_ms": 1544}
+{"ts": "18:10:52", "req_id": "e7547bf7", "stage": "STATE", "message": "TRANSCRIBING -> EXECUTING | execute_commands"}
+{"ts": "18:10:53", "req_id": "e7547bf7", "stage": "FAST", "message": "Minimized active window."}
+{"ts": "18:10:53", "req_id": "e7547bf7", "stage": "STATE", "message": "EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open"}
+{"ts": "18:10:53", "req_id": "e7547bf7", "stage": "STATE", "message": "WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started"}
+{"ts": "18:10:58", "req_id": "d9220896", "stage": "STATE", "message": "LISTENING -> TRANSCRIBING | speech_ended"}
+{"ts": "18:11:00", "req_id": "d9220896", "stage": "CMD", "message": "heard=\"Nova ko bhi minimize karo\" commands=['minimize window']", "duration_ms": 1955}
+{"ts": "18:11:00", "req_id": "d9220896", "stage": "STATE", "message": "TRANSCRIBING -> EXECUTING | execute_commands"}
+{"ts": "18:11:31", "req_id": "-", "stage": "STATE", "message": "IDLE -> LISTENING | mic_started"}
+{"ts": "18:11:34", "req_id": "134ab069", "stage": "STATE", "message": "LISTENING -> TRANSCRIBING | speech_ended"}
+{"ts": "18:11:41", "req_id": "134ab069", "stage": "VOICE_ERR", "message": "Gemini API error (HTTP 503)."}
+{"ts": "18:11:42", "req_id": "134ab069", "stage": "STATE", "message": "TRANSCRIBING -> LISTENING | mic_started"}
+{"ts": "18:11:47", "req_id": "b4645ffa", "stage": "STATE", "message": "LISTENING -> TRANSCRIBING | speech_ended"}
+{"ts": "18:12:02", "req_id": "b4645ffa", "stage": "VOICE_ERR", "message": "The read operation timed out"}
+{"ts": "18:12:03", "req_id": "b4645ffa", "stage": "STATE", "message": "TRANSCRIBING -> LISTENING | mic_started"}
+{"ts": "18:12:08", "req_id": "ae6b8d7c", "stage": "STATE", "message": "LISTENING -> TRANSCRIBING | speech_ended"}
+{"ts": "18:12:12", "req_id": "ae6b8d7c", "stage": "CMD", "message": "heard=\"Chrome open karo\" commands=['open Chrome']", "duration_ms": 3700}
+{"ts": "18:12:12", "req_id": "ae6b8d7c", "stage": "STATE", "message": "TRANSCRIBING -> EXECUTING | execute_commands"}
+{"ts": "18:12:12", "req_id": "ae6b8d7c", "stage": "FAST", "message": "Opened Chrome."}
+{"ts": "18:12:12", "req_id": "ae6b8d7c", "stage": "STATE", "message": "EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open"}
+{"ts": "18:12:13", "req_id": "ae6b8d7c", "stage": "STATE", "message": "WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started"}
+{"ts": "18:12:23", "req_id": "9217a4ed", "stage": "STATE", "message": "LISTENING -> TRANSCRIBING | speech_ended"}
+{"ts": "18:12:38", "req_id": "9217a4ed", "stage": "VOICE_ERR", "message": "The read operation timed out"}
+{"ts": "18:12:39", "req_id": "9217a4ed", "stage": "STATE", "message": "TRANSCRIBING -> LISTENING | mic_started"}
+{"ts": "18:12:46", "req_id": "26c989af", "stage": "STATE", "message": "LISTENING -> TRANSCRIBING | speech_ended"}
+{"ts": "18:13:01", "req_id": "26c989af", "stage": "VOICE_ERR", "message": "The read operation timed out"}
+{"ts": "18:13:02", "req_id": "26c989af", "stage": "STATE", "message": "TRANSCRIBING -> LISTENING | mic_started"}
+{"ts": "18:13:04", "req_id": "5f609064", "stage": "STATE", "message": "LISTENING -> TRANSCRIBING | speech_ended"}
+{"ts": "18:13:19", "req_id": "5f609064", "stage": "VOICE_ERR", "message": "The read operation timed out"}
+{"ts": "18:13:20", "req_id": "5f609064", "stage": "STATE", "message": "TRANSCRIBING -> LISTENING | mic_started"}
+{"ts": "18:13:24", "req_id": "a4b0e53c", "stage": "STATE", "message": "LISTENING -> TRANSCRIBING | speech_ended"}
+{"ts": "18:13:26", "req_id": "a4b0e53c", "stage": "HEARD_IGNORED", "message": "\"Chrome open karo\" (no wake word)", "duration_ms": 1875}
+{"ts": "18:13:26", "req_id": "a4b0e53c", "stage": "STATE", "message": "TRANSCRIBING -> LISTENING | mic_started"}
+{"ts": "18:13:30", "req_id": "5b5365b5", "stage": "STATE", "message": "LISTENING -> TRANSCRIBING | speech_ended"}
+{"ts": "18:13:32", "req_id": "5b5365b5", "stage": "HEARD_IGNORED", "message": "\"Chrome open karo\" (no wake word)", "duration_ms": 2276}
+{"ts": "18:13:32", "req_id": "5b5365b5", "stage": "STATE", "message": "TRANSCRIBING -> LISTENING | mic_started"}
+{"ts": "18:13:51", "req_id": "c109206a", "stage": "STATE", "message": "LISTENING -> TRANSCRIBING | speech_ended"}
