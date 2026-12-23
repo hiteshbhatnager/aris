@@ -1,5 +1,5 @@
 {
-  "provider": "gemini:gemini-3.1-flash-lite",
+  "provider": "gemini:gemini-2.5-flash",
   "stt_model": "gemini-3.1-flash-lite",
   "max_turns": "3",
   "require_wake": true,

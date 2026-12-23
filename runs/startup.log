@@ -254,3 +254,5 @@ _tkinter.TclError: invalid command name ".!frame.!frame.!frame6.!label"
 [2026-12-23 21:33:53] [TK_INIT] Tk root created
 [2026-12-23 21:33:54] [APP_INIT] NovaApp ready drain_job=True
 [2026-12-23 21:33:54] [MAINLOOP_START] Entering root.mainloop()
+[2026-12-23 21:40:10] [SINGLE_INSTANCE] NOVA already running; activated_existing=True
+[2026-12-23 21:45:42] [EXIT] Clean exit from mainloop

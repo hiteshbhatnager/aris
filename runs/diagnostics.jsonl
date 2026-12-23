@@ -2825,3 +2825,105 @@
 {"ts": "18:13:32", "req_id": "5b5365b5", "stage": "HEARD_IGNORED", "message": "\"Chrome open karo\" (no wake word)", "duration_ms": 2276}
 {"ts": "18:13:32", "req_id": "5b5365b5", "stage": "STATE", "message": "TRANSCRIBING -> LISTENING | mic_started"}
 {"ts": "18:13:51", "req_id": "c109206a", "stage": "STATE", "message": "LISTENING -> TRANSCRIBING | speech_ended"}
+{"ts": "21:40:41", "req_id": "-", "stage": "STATE", "message": "IDLE -> LISTENING | mic_started"}
+{"ts": "21:40:45", "req_id": "92f09926", "stage": "STATE", "message": "LISTENING -> TRANSCRIBING | speech_ended"}
+{"ts": "21:40:48", "req_id": "92f09926", "stage": "VOICE_EMPTY", "message": "No speech (2082ms, speech=1.88s)"}
+{"ts": "21:40:48", "req_id": "92f09926", "stage": "STATE", "message": "TRANSCRIBING -> LISTENING | mic_started"}
+{"ts": "21:40:50", "req_id": "62cb1526", "stage": "STATE", "message": "LISTENING -> TRANSCRIBING | speech_ended"}
+{"ts": "21:40:52", "req_id": "62cb1526", "stage": "HEARD_IGNORED", "message": "\"open YouTube\" (no wake word)", "duration_ms": 1577}
+{"ts": "21:40:52", "req_id": "62cb1526", "stage": "STATE", "message": "TRANSCRIBING -> LISTENING | mic_started"}
+{"ts": "21:40:55", "req_id": "20d8ab48", "stage": "STATE", "message": "LISTENING -> TRANSCRIBING | speech_ended"}
+{"ts": "21:41:03", "req_id": "20d8ab48", "stage": "CMD", "message": "heard=\"open, open, actually go to the already open WhatsApp tab\" commands=['focus tab WhatsApp']", "duration_ms": 7506}
+{"ts": "21:41:03", "req_id": "20d8ab48", "stage": "STATE", "message": "TRANSCRIBING -> EXECUTING | execute_commands"}
+{"ts": "21:41:03", "req_id": "20d8ab48", "stage": "FAST", "message": "No open tab or window matching 'whatsapp' was found (did not open a new one)."}
+{"ts": "21:41:03", "req_id": "20d8ab48", "stage": "STATE", "message": "EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open"}
+{"ts": "21:41:03", "req_id": "20d8ab48", "stage": "STATE", "message": "WAITING_FOR_FOLLOW_UP -> SPEAKING | tts_start"}
+{"ts": "21:41:09", "req_id": "20d8ab48", "stage": "STATE", "message": "SPEAKING -> WAITING_FOR_FOLLOW_UP | tts_done_followup"}
+{"ts": "21:41:10", "req_id": "20d8ab48", "stage": "STATE", "message": "WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started"}
+{"ts": "21:41:14", "req_id": "afcbf811", "stage": "STATE", "message": "LISTENING -> TRANSCRIBING | speech_ended"}
+{"ts": "21:41:29", "req_id": "afcbf811", "stage": "VOICE_ERR", "message": "The read operation timed out"}
+{"ts": "21:41:30", "req_id": "afcbf811", "stage": "STATE", "message": "TRANSCRIBING -> LISTENING | mic_started"}
+{"ts": "21:41:36", "req_id": "a024fcb1", "stage": "STATE", "message": "LISTENING -> TRANSCRIBING | speech_ended"}
+{"ts": "21:41:38", "req_id": "a024fcb1", "stage": "CMD", "message": "heard=\"open YouTube\" commands=['open youtube']", "duration_ms": 1756}
+{"ts": "21:41:38", "req_id": "a024fcb1", "stage": "STATE", "message": "TRANSCRIBING -> EXECUTING | execute_commands"}
+{"ts": "21:41:38", "req_id": "a024fcb1", "stage": "FAST", "message": "Opened Youtube."}
+{"ts": "21:41:38", "req_id": "a024fcb1", "stage": "STATE", "message": "EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open"}
+{"ts": "21:41:38", "req_id": "a024fcb1", "stage": "STATE", "message": "WAITING_FOR_FOLLOW_UP -> SPEAKING | tts_start"}
+{"ts": "21:41:41", "req_id": "a024fcb1", "stage": "STATE", "message": "SPEAKING -> WAITING_FOR_FOLLOW_UP | tts_done_followup"}
+{"ts": "21:41:42", "req_id": "a024fcb1", "stage": "STATE", "message": "WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started"}
+{"ts": "21:41:46", "req_id": "453f75cc", "stage": "STATE", "message": "LISTENING -> TRANSCRIBING | speech_ended"}
+{"ts": "21:41:48", "req_id": "453f75cc", "stage": "CMD", "message": "heard=\"repeated tab which is opened already\" commands=['focus tab']", "duration_ms": 1800}
+{"ts": "21:41:48", "req_id": "453f75cc", "stage": "STATE", "message": "TRANSCRIBING -> EXECUTING | execute_commands"}
+{"ts": "21:41:48", "req_id": "453f75cc", "stage": "STATE", "message": "EXECUTING -> THINKING | planning"}
+{"ts": "21:41:48", "req_id": "453f75cc", "stage": "STATE", "message": "THINKING -> LISTENING | mic_started"}
+{"ts": "21:41:53", "req_id": "d80c4adc", "stage": "STATE", "message": "LISTENING -> TRANSCRIBING | speech_ended"}
+{"ts": "21:41:54", "req_id": "d80c4adc", "stage": "STATE", "message": "TRANSCRIBING -> LISTENING | mic_started"}
+{"ts": "21:41:56", "req_id": "d80c4adc", "stage": "CMD", "message": "heard=\"repeated tab which is opened already\" commands=[]", "duration_ms": 2031}
+{"ts": "21:41:56", "req_id": "d80c4adc", "stage": "STATE", "message": "LISTENING -> SPEAKING | tts_start"}
+{"ts": "21:41:57", "req_id": "444f32ec", "stage": "STATE", "message": "SPEAKING -> TRANSCRIBING | speech_ended"}
+{"ts": "21:42:00", "req_id": "444f32ec", "stage": "STATE", "message": "TRANSCRIBING -> WAITING_FOR_FOLLOW_UP | tts_done_followup"}
+{"ts": "21:42:00", "req_id": "444f32ec", "stage": "CMD", "message": "heard=\"repeated tab which is opened already\" commands=['focus tab YouTube']", "duration_ms": 2788}
+{"ts": "21:42:00", "req_id": "444f32ec", "stage": "STATE", "message": "WAITING_FOR_FOLLOW_UP -> EXECUTING | execute_commands"}
+{"ts": "21:42:00", "req_id": "444f32ec", "stage": "FAST", "message": "Switched to existing window: (888) YouTube - Google Chrome."}
+{"ts": "21:42:00", "req_id": "444f32ec", "stage": "STATE", "message": "EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open"}
+{"ts": "21:42:00", "req_id": "444f32ec", "stage": "STATE", "message": "WAITING_FOR_FOLLOW_UP -> SPEAKING | tts_start"}
+{"ts": "21:42:07", "req_id": "444f32ec", "stage": "STATE", "message": "SPEAKING -> WAITING_FOR_FOLLOW_UP | tts_done_followup"}
+{"ts": "21:42:08", "req_id": "444f32ec", "stage": "STATE", "message": "WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started"}
+{"ts": "21:42:10", "req_id": "788d7e37", "stage": "STATE", "message": "LISTENING -> TRANSCRIBING | speech_ended"}
+{"ts": "21:42:20", "req_id": "788d7e37", "stage": "CMD", "message": "heard=\"repeated tab\" commands=['focus tab YouTube']", "duration_ms": 10259}
+{"ts": "21:42:20", "req_id": "788d7e37", "stage": "STATE", "message": "TRANSCRIBING -> EXECUTING | execute_commands"}
+{"ts": "21:42:21", "req_id": "788d7e37", "stage": "FAST", "message": "Switched to existing window: (888) YouTube - Google Chrome."}
+{"ts": "21:42:21", "req_id": "788d7e37", "stage": "STATE", "message": "EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open"}
+{"ts": "21:42:21", "req_id": "788d7e37", "stage": "STATE", "message": "WAITING_FOR_FOLLOW_UP -> SPEAKING | tts_start"}
+{"ts": "21:42:27", "req_id": "788d7e37", "stage": "STATE", "message": "SPEAKING -> WAITING_FOR_FOLLOW_UP | tts_done_followup"}
+{"ts": "21:42:28", "req_id": "788d7e37", "stage": "STATE", "message": "WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started"}
+{"ts": "21:42:33", "req_id": "26586a75", "stage": "STATE", "message": "LISTENING -> TRANSCRIBING | speech_ended"}
+{"ts": "21:42:35", "req_id": "26586a75", "stage": "CMD", "message": "heard=\"minimize this window\" commands=['minimize window']", "duration_ms": 1729}
+{"ts": "21:42:35", "req_id": "26586a75", "stage": "STATE", "message": "TRANSCRIBING -> EXECUTING | execute_commands"}
+{"ts": "21:42:35", "req_id": "26586a75", "stage": "FAST", "message": "Minimized active window."}
+{"ts": "21:42:35", "req_id": "26586a75", "stage": "STATE", "message": "EXECUTING -> WAITING_FOR_FOLLOW_UP | followup_open"}
+{"ts": "21:42:35", "req_id": "26586a75", "stage": "STATE", "message": "WAITING_FOR_FOLLOW_UP -> SPEAKING | tts_start"}
+{"ts": "21:42:38", "req_id": "26586a75", "stage": "STATE", "message": "SPEAKING -> WAITING_FOR_FOLLOW_UP | tts_done_followup"}
+{"ts": "21:42:39", "req_id": "26586a75", "stage": "STATE", "message": "WAITING_FOR_FOLLOW_UP -> LISTENING | mic_started"}
+{"ts": "21:42:42", "req_id": "2827a917", "stage": "STATE", "message": "LISTENING -> TRANSCRIBING | speech_ended"}
+{"ts": "21:42:44", "req_id": "2827a917", "stage": "CMD", "message": "heard=\"click on window key\" commands=['open start menu']", "duration_ms": 1853}
+{"ts": "21:42:44", "req_id": "2827a917", "stage": "STATE", "message": "TRANSCRIBING -> EXECUTING | execute_commands"}
+{"ts": "21:42:44", "req_id": "2827a917", "stage": "STATE", "message": "EXECUTING -> THINKING | planning"}
+{"ts": "21:42:44", "req_id": "2827a917", "stage": "STATE", "message": "THINKING -> LISTENING | mic_started"}
+{"ts": "21:42:45", "req_id": "2827a917", "stage": "STATE", "message": "LISTENING -> THINKING | planning"}
+{"ts": "21:42:47", "req_id": "82cee88a", "stage": "STATE", "message": "THINKING -> TRANSCRIBING | speech_ended"}
+{"ts": "21:42:48", "req_id": "82cee88a", "stage": "STATE", "message": "TRANSCRIBING -> THINKING | planning"}
+{"ts": "21:42:49", "req_id": "82cee88a", "stage": "CMD", "message": "heard=\"click on window key\" commands=['open start menu']", "duration_ms": 2141}
+{"ts": "21:42:49", "req_id": "82cee88a", "stage": "STATE", "message": "THINKING -> EXECUTING | execute_commands"}
+{"ts": "21:42:49", "req_id": "82cee88a", "stage": "STATE", "message": "EXECUTING -> THINKING | planning"}
+{"ts": "21:42:50", "req_id": "82cee88a", "stage": "STATE", "message": "THINKING -> LISTENING | mic_started"}
+{"ts": "21:42:51", "req_id": "24c2e41e", "stage": "STATE", "message": "LISTENING -> TRANSCRIBING | speech_ended"}
+{"ts": "21:42:55", "req_id": "24c2e41e", "stage": "CMD", "message": "heard=\"click on window key\" commands=['open start menu']", "duration_ms": 3045}
+{"ts": "21:42:55", "req_id": "24c2e41e", "stage": "STATE", "message": "TRANSCRIBING -> EXECUTING | execute_commands"}
+{"ts": "21:42:55", "req_id": "24c2e41e", "stage": "STATE", "message": "EXECUTING -> THINKING | planning"}
+{"ts": "21:42:55", "req_id": "24c2e41e", "stage": "STATE", "message": "THINKING -> LISTENING | mic_started"}
+{"ts": "21:42:56", "req_id": "24c2e41e", "stage": "STATE", "message": "LISTENING -> THINKING | planning"}
+{"ts": "21:42:57", "req_id": "f4269020", "stage": "STATE", "message": "THINKING -> TRANSCRIBING | speech_ended"}
+{"ts": "21:42:58", "req_id": "f4269020", "stage": "STATE", "message": "TRANSCRIBING -> THINKING | planning"}
+{"ts": "21:43:00", "req_id": "f4269020", "stage": "PLAN_ERROR", "message": "Planning timed out. The remaining goal was not executed and no automatic fallback was started."}
+{"ts": "21:43:00", "req_id": "f4269020", "stage": "STATE", "message": "THINKING -> IDLE | plan_error"}
+{"ts": "21:43:01", "req_id": "f4269020", "stage": "PLAN_ERROR", "message": "Planning timed out. The remaining goal was not executed and no automatic fallback was started."}
+{"ts": "21:43:11", "req_id": "f4269020", "stage": "VOICE_ERR", "message": "The read operation timed out"}
+{"ts": "21:43:12", "req_id": "f4269020", "stage": "PLAN_ERROR", "message": "Planning timed out. The remaining goal was not executed and no automatic fallback was started."}
+{"ts": "21:43:12", "req_id": "f4269020", "stage": "STATE", "message": "IDLE -> LISTENING | mic_started"}
+{"ts": "21:43:18", "req_id": "e9abc11f", "stage": "STATE", "message": "LISTENING -> TRANSCRIBING | speech_ended"}
+{"ts": "21:43:23", "req_id": "e9abc11f", "stage": "STATE", "message": "TRANSCRIBING -> LISTENING | mic_started"}
+{"ts": "21:43:28", "req_id": "ad817a5e", "stage": "STATE", "message": "LISTENING -> TRANSCRIBING | speech_ended"}
+{"ts": "21:43:30", "req_id": "ad817a5e", "stage": "CMD", "message": "heard=\"open start menu\" commands=['open start menu']", "duration_ms": 1817}
+{"ts": "21:43:30", "req_id": "ad817a5e", "stage": "STATE", "message": "TRANSCRIBING -> EXECUTING | execute_commands"}
+{"ts": "21:43:30", "req_id": "ad817a5e", "stage": "STATE", "message": "EXECUTING -> THINKING | planning"}
+{"ts": "21:43:30", "req_id": "ad817a5e", "stage": "STATE", "message": "THINKING -> LISTENING | mic_started"}
+{"ts": "21:43:31", "req_id": "ad817a5e", "stage": "STATE", "message": "LISTENING -> THINKING | planning"}
+{"ts": "21:43:33", "req_id": "ad817a5e", "stage": "PLAN_ERROR", "message": "Planner service is rate-limited (429). The remaining goal was not executed and no automatic fallback was started."}
+{"ts": "21:43:33", "req_id": "ad817a5e", "stage": "STATE", "message": "THINKING -> IDLE | plan_error"}
+{"ts": "21:43:34", "req_id": "021a0608", "stage": "STATE", "message": "IDLE -> TRANSCRIBING | speech_ended"}
+{"ts": "21:43:35", "req_id": "021a0608", "stage": "VOICE_ERR", "message": "Gemini rate limit reached (HTTP 429). Wait briefly and retry."}
+{"ts": "21:43:36", "req_id": "021a0608", "stage": "STATE", "message": "TRANSCRIBING -> LISTENING | mic_started"}
+{"ts": "21:43:39", "req_id": "a2701820", "stage": "STATE", "message": "LISTENING -> TRANSCRIBING | speech_ended"}
+{"ts": "21:43:40", "req_id": "a2701820", "stage": "VOICE_ERR", "message": "Gemini rate limit reached (HTTP 429). Wait briefly and retry."}
+{"ts": "21:43:41", "req_id": "a2701820", "stage": "STATE", "message": "TRANSCRIBING -> LISTENING | mic_started"}
