@@ -1,0 +1,4 @@
+# NOVA Runtime Dependencies (Python 3.14 Windows x64)
+# Backend/core modules use Python standard library + Win32 ctypes only.
+# PySide6 is approved for the Midnight Aurora Qt Quick / QML frontend.
+PySide6==6.12.1

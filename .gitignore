@@ -1,0 +1,37 @@
+# Python bytecode & caches
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Runtime data, logs, crashes, local databases & temp files
+runtime/
+runs/
+*.log
+*.jsonl
+*.sqlite
+*.sqlite-journal
+*.tmp
+
+# User preferences & saved profile metadata (never commit credentials or personal state)
+app/nova_prefs.json
+app/alice_prefs.json
+app/nova_profiles.json
+*.key
+*.pem
+.env
+
+# Build & packaging artifacts
+dist/
+build/
+*.spec
+*.egg-info/
+
+# OS / IDE clutter
+.DS_Store
+Thumbs.db

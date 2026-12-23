@@ -121,4 +121,15 @@ C:\Python314\python.exe "d:\ai projects\sky dive\tests\test_nova_regressions.py"
 - Silent startup issue? Check `runs\startup.log` (fatal errors also pop a Windows dialog).
 - Native crash? Check `runs\crash.log` (`faulthandler` dump) and Windows Event Viewer (Application Error).
 - Voice stalled? Click **Diagnostics → Reset Voice Engine**.
-- For bugs, architecture rules, and development history, see [AGENTS.md](AGENTS.md), [MEMORY.md](MEMORY.md), and [BUGS.md](BUGS.md).
+- For bugs, architecture rules, and development history, see [AGENTS.md](AGENTS.md), [agent/MEMORY.md](agent/MEMORY.md), and [agent/BUGS.md](agent/BUGS.md).
+
+## 6. Modular Architecture & Entry Point
+
+- **`main.py`** — Centralized entry point (`python main.py` for Midnight Aurora Qt/QML, `--ui tk` for Tkinter rollback, `--check` for safe import/config verification).
+- **`backend/`** — Domain packages (zero UI imports): `core` (`paths.py`, `logging_setup.py`), `intelligence`, `providers`, `voice`, `vision`, `automation`, `memory`, `security`, `system`.
+- **`frontend/`** — Presentation facade launching `app/nova_qt.py` (Midnight Aurora QML) or `app/nova_app.py` (Tkinter rollback).
+- **`integrations/browser/`** — Chrome/Edge MV3 extension & CDP bridge facade (`browser_ext/` preserved in place so existing Chrome registration stays valid).
+- **`config/defaults.json`** — Version-controlled default settings (schema `1`, zero secrets).
+- **`scripts/`** — `run_tests.py` (single command running all 3 test suites), `diagnostics.py` (sanitized summary).
+- **`agent/`** — Development continuity docs (`MEMORY.md`, `BUGS.md`) separated strictly from runtime SQLite memory.
+- **`requirements.txt` / `pyproject.toml` / `.gitignore`** — Clean packaging metadata and repo hygiene.

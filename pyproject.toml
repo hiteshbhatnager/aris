@@ -1,0 +1,12 @@
+[project]
+name = "nova-desktop-assistant"
+version = "2.1.0"
+description = "NOVA — Intelligence in motion. Native Windows AI desktop assistant."
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "PySide6==6.12.1",
+]
+
+[project.scripts]
+nova = "main:main"

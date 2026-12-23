@@ -5,8 +5,8 @@ Read this file **first** before modifying any code in `d:\ai projects\sky dive\`
 ## 1. Required Onboarding Reading Order
 1. `AGENTS.md` (this file)
 2. `README.md` (architecture, real files, external repos, launch instructions)
-3. `MEMORY.md` (decisions, user preferences, project history, failed approaches)
-4. `BUGS.md` (active & resolved bugs — prevents re-introducing regressions)
+3. `agent/MEMORY.md` (development memory — separate from runtime SQLite conversation memory!)
+4. `agent/BUGS.md` (active & resolved bugs — prevents re-introducing regressions)
 5. Inspect the actual target source files in `app/` before editing. When code disagrees with docs, trust the code and update the docs.
 
 ## 2. Project Objective & Non-Negotiable Rules
