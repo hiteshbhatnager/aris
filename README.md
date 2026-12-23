@@ -1,7 +1,7 @@
 # NOVA — Intelligence in motion.
 
 **Version:** `2.1.0` (`APP_VERSION = "2.1.0"` in `app/nova_engine.py`)  
-**Platform:** Windows 11 (64-bit) · Python `3.14.6` (zero extra pip runtime dependencies)
+**Platform:** Windows 11 (64-bit) · Python `3.14.6` · UI: **Midnight Aurora** (`PySide6 6.12.1` / Qt Quick QML) + legacy Tkinter rollback (`app/nova_app.py`)
 
 NOVA is a lightweight, native Windows AI desktop assistant inspired by OpenAI Skydive. It combines hands-free English/Hindi/Hinglish voice control, visual mouse automation, live desktop observation, structured task memory, native WinRT media control, and on-demand Freefall screen vision.
 
