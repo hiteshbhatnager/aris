@@ -41,6 +41,8 @@ if str(_APP_DIR) not in sys.path:
     sys.path.insert(0, str(_APP_DIR))
 
 import nova_backend as nb
+import nova_credentials as ncred
+import nova_providers as nprov
 from nova_engine import (
     APP_DISPLAY_NAME,
     APP_NAME,
@@ -607,6 +609,26 @@ class NovaApp:
         self._force_exit = False
         self._hidden_to_tray = False
         self.tray: NovaSystemTray | None = None
+
+        # Universal BYOK provider profiles & dynamic model discovery state
+        self.profile_mgr = nprov.ProfileManager()
+        self._byok_cancel: threading.Event | None = None
+        self._byok_req_seq = 0
+        self._byok_discovered: list[nprov.ModelInfo] = []
+        self._byok_key_visible = False
+        self.byok_provider_var = tk.StringVar(value="Google Gemini")
+        self.byok_profile_var = tk.StringVar(value="(New profile)")
+        self.byok_profile_name_var = tk.StringVar(value="")
+        self.byok_base_url_var = tk.StringVar(value=nprov.PROVIDER_SPECS["gemini"].default_base_url)
+        self.byok_key_var = tk.StringVar(value="")
+        self.byok_model_filter_var = tk.StringVar(value="")
+        self.byok_model_var = tk.StringVar(value="")
+        self.byok_manual_model_var = tk.BooleanVar(value=False)
+        self.byok_role_var = tk.StringVar(value="Main Intelligence")
+        self.byok_status_var = tk.StringVar(value="Not configured")
+        self.byok_caps_var = tk.StringVar(value="Capabilities: Unknown (discover a model to inspect)")
+        self.byok_fallback_enabled_var = tk.BooleanVar(value=bool(self.profile_mgr.fallback_enabled))
+        self.byok_fallback_profile_var = tk.StringVar(value="")
 
         # Audio devices
         self.mic_devices = nb.list_wavein_devices()
@@ -1396,6 +1418,101 @@ class NovaApp:
         cb_s.grid(row=1, column=1, sticky="ew", padx=(0, 14))
         cb_s.bind("<<ComboboxSelected>>", lambda _e: self._save_current_prefs())
 
+        divider(s1)
+        tk.Label(s1, text="BYOK — Universal Provider & Dynamic Model Discovery", font=(FONT_FAMILY, 9, "bold"), fg=ACCENT_BLUE, bg=BG_CARD, anchor="w").pack(fill=tk.X, pady=(0, 4))
+        tk.Label(
+            s1,
+            text="API keys are stored securely in Windows Credential Manager (never in nova_prefs.json or SQLite). "
+                 "Valid keys do not guarantee free quota — check provider pricing before enabling fallback.",
+            font=(FONT_FAMILY, 8), fg=TEXT_MUTED, bg=BG_CARD, anchor="w", wraplength=540, justify=tk.LEFT,
+        ).pack(fill=tk.X, pady=(0, 8))
+
+        bp = tk.Frame(s1, bg=BG_CARD)
+        bp.pack(fill=tk.X, pady=(0, 6))
+        bp.columnconfigure(1, weight=1)
+        self._byok_provider_names = [sp.name for sp in nprov.PROVIDER_SPECS.values()]
+        self._byok_name_to_id = {sp.name: sp.id for sp in nprov.PROVIDER_SPECS.values()}
+        self._byok_id_to_name = {sp.id: sp.name for sp in nprov.PROVIDER_SPECS.values()}
+        self._byok_role_name_to_id = {lbl: rid for rid, lbl in nprov.MODEL_ROLES}
+
+        tk.Label(bp, text="Saved Profile", font=(FONT_FAMILY, 9), fg=TEXT_MUTED, bg=BG_CARD, width=15, anchor="w").grid(row=0, column=0, sticky="w", pady=(0, 6))
+        self.byok_profile_combo = ttk.Combobox(bp, textvariable=self.byok_profile_var, values=self._byok_profile_display_list(), state="readonly", width=26, font=(FONT_FAMILY, 9))
+        self.byok_profile_combo.grid(row=0, column=1, sticky="ew", padx=(0, 8), pady=(0, 6))
+        self.byok_profile_combo.bind("<<ComboboxSelected>>", lambda _e: self._on_byok_profile_selected())
+        tk.Button(bp, text="New", font=(FONT_FAMILY, 8), bg=BG_SECONDARY, fg=TEXT_MUTED, relief=tk.FLAT, padx=10, pady=3, cursor="hand2", highlightthickness=1, highlightbackground=BORDER_SUBTLE, command=self._on_byok_new_profile).grid(row=0, column=2, sticky="e", pady=(0, 6))
+
+        tk.Label(bp, text="AI Provider", font=(FONT_FAMILY, 9), fg=TEXT_MUTED, bg=BG_CARD, width=15, anchor="w").grid(row=1, column=0, sticky="w", pady=(0, 6))
+        self.byok_provider_combo = ttk.Combobox(bp, textvariable=self.byok_provider_var, values=self._byok_provider_names, width=26, font=(FONT_FAMILY, 9))
+        self.byok_provider_combo.grid(row=1, column=1, columnspan=2, sticky="ew", pady=(0, 6))
+        self.byok_provider_combo.bind("<<ComboboxSelected>>", lambda _e: self._on_byok_provider_changed())
+
+        tk.Label(bp, text="Profile Name", font=(FONT_FAMILY, 9), fg=TEXT_MUTED, bg=BG_CARD, width=15, anchor="w").grid(row=2, column=0, sticky="w", pady=(0, 6))
+        tk.Entry(bp, textvariable=self.byok_profile_name_var, bg=BG_SECONDARY, fg=TEXT_PRIMARY, insertbackground=ACCENT_BLUE, relief=tk.FLAT, font=(FONT_FAMILY, 9), highlightthickness=1, highlightbackground=BORDER_SUBTLE).grid(row=2, column=1, columnspan=2, sticky="ew", pady=(0, 6), ipady=3)
+
+        tk.Label(bp, text="API Base URL", font=(FONT_FAMILY, 9), fg=TEXT_MUTED, bg=BG_CARD, width=15, anchor="w").grid(row=3, column=0, sticky="w", pady=(0, 6))
+        self.byok_url_entry = tk.Entry(bp, textvariable=self.byok_base_url_var, bg=BG_SECONDARY, fg=TEXT_PRIMARY, insertbackground=ACCENT_BLUE, relief=tk.FLAT, font=(FONT_FAMILY, 9), highlightthickness=1, highlightbackground=BORDER_SUBTLE)
+        self.byok_url_entry.grid(row=3, column=1, columnspan=2, sticky="ew", pady=(0, 6), ipady=3)
+
+        tk.Label(bp, text="API Key", font=(FONT_FAMILY, 9), fg=TEXT_MUTED, bg=BG_CARD, width=15, anchor="w").grid(row=4, column=0, sticky="w", pady=(0, 6))
+        self.byok_key_entry = tk.Entry(bp, textvariable=self.byok_key_var, show="•", bg=BG_SECONDARY, fg=TEXT_PRIMARY, insertbackground=ACCENT_BLUE, relief=tk.FLAT, font=(FONT_FAMILY, 9), highlightthickness=1, highlightbackground=BORDER_SUBTLE)
+        self.byok_key_entry.grid(row=4, column=1, sticky="ew", padx=(0, 8), pady=(0, 6), ipady=3)
+        self.byok_show_key_btn = tk.Button(bp, text="Show", font=(FONT_FAMILY, 8), bg=BG_SECONDARY, fg=TEXT_PRIMARY, relief=tk.FLAT, padx=10, pady=3, cursor="hand2", highlightthickness=1, highlightbackground=BORDER_SUBTLE, command=self._toggle_byok_key_visibility)
+        self.byok_show_key_btn.grid(row=4, column=2, sticky="e", pady=(0, 6))
+
+        b_btns = tk.Frame(s1, bg=BG_CARD)
+        b_btns.pack(fill=tk.X, pady=(2, 6))
+        tk.Button(b_btns, text="Verify Key & Fetch Models", font=(FONT_FAMILY, 8, "bold"), bg=PRIMARY_BLUE, fg="#FFFFFF", activebackground=ACCENT_BLUE, activeforeground="#FFFFFF", relief=tk.FLAT, padx=11, pady=4, cursor="hand2", command=self._byok_verify_and_fetch).pack(side=tk.LEFT, padx=(0, 6))
+        tk.Button(b_btns, text="Refresh Models", font=(FONT_FAMILY, 8), bg=BG_SECONDARY, fg=TEXT_PRIMARY, relief=tk.FLAT, padx=10, pady=4, cursor="hand2", highlightthickness=1, highlightbackground=BORDER_SUBTLE, command=self._byok_verify_and_fetch).pack(side=tk.LEFT, padx=(0, 6))
+        tk.Button(b_btns, text="Cancel", font=(FONT_FAMILY, 8), bg=BG_SECONDARY, fg=TEXT_MUTED, relief=tk.FLAT, padx=9, pady=4, cursor="hand2", highlightthickness=1, highlightbackground=BORDER_SUBTLE, command=self._byok_cancel_request).pack(side=tk.LEFT, padx=(0, 6))
+        tk.Button(b_btns, text="Remove Key", font=(FONT_FAMILY, 8), bg=ERROR_BG, fg=ERROR, relief=tk.FLAT, padx=10, pady=4, cursor="hand2", highlightthickness=1, highlightbackground=ERROR, command=self._byok_remove_key).pack(side=tk.RIGHT)
+
+        self.byok_status_lbl = tk.Label(s1, textvariable=self.byok_status_var, font=(FONT_FAMILY, 8, "bold"), fg=TEXT_MUTED, bg=BG_CARD, anchor="w", wraplength=540, justify=tk.LEFT)
+        self.byok_status_lbl.pack(fill=tk.X, pady=(0, 6))
+
+        bm = tk.Frame(s1, bg=BG_CARD)
+        bm.pack(fill=tk.X, pady=(0, 4))
+        bm.columnconfigure(1, weight=1)
+        tk.Label(bm, text="Search Models", font=(FONT_FAMILY, 9), fg=TEXT_MUTED, bg=BG_CARD, width=15, anchor="w").grid(row=0, column=0, sticky="w", pady=(0, 6))
+        f_ent = tk.Entry(bm, textvariable=self.byok_model_filter_var, bg=BG_SECONDARY, fg=TEXT_PRIMARY, insertbackground=ACCENT_BLUE, relief=tk.FLAT, font=(FONT_FAMILY, 9), highlightthickness=1, highlightbackground=BORDER_SUBTLE)
+        f_ent.grid(row=0, column=1, columnspan=2, sticky="ew", pady=(0, 6), ipady=3)
+        self.byok_model_filter_var.trace_add("write", lambda *_a: self._byok_apply_model_filter())
+
+        tk.Label(bm, text="Model", font=(FONT_FAMILY, 9), fg=TEXT_MUTED, bg=BG_CARD, width=15, anchor="w").grid(row=1, column=0, sticky="w", pady=(0, 6))
+        self.byok_model_combo = ttk.Combobox(bm, textvariable=self.byok_model_var, values=[], state="disabled", width=26, font=(FONT_FAMILY, 9))
+        self.byok_model_combo.grid(row=1, column=1, sticky="ew", padx=(0, 8), pady=(0, 6))
+        self.byok_model_combo.bind("<<ComboboxSelected>>", lambda _e: self._byok_update_capabilities_label())
+        tk.Button(bm, text="Test Model", font=(FONT_FAMILY, 8), bg=BG_SECONDARY, fg=ACCENT_BLUE, relief=tk.FLAT, padx=10, pady=3, cursor="hand2", highlightthickness=1, highlightbackground=BORDER_SUBTLE, command=self._byok_test_selected_model).grid(row=1, column=2, sticky="e", pady=(0, 6))
+
+        tk.Checkbutton(
+            s1, text="Allow manual model ID entry (for providers without a listing API)",
+            variable=self.byok_manual_model_var, command=self._byok_sync_model_widget_state,
+            bg=BG_CARD, fg=TEXT_MUTED, selectcolor=BG_SECONDARY, activebackground=BG_CARD,
+            activeforeground=ACCENT_BLUE, font=(FONT_FAMILY, 8), anchor="w", padx=0, bd=0, highlightthickness=0,
+        ).pack(fill=tk.X, pady=(0, 4))
+
+        tk.Label(s1, textvariable=self.byok_caps_var, font=(FONT_FAMILY, 8), fg=TEXT_DIM, bg=BG_CARD, anchor="w", wraplength=540, justify=tk.LEFT).pack(fill=tk.X, pady=(0, 8))
+
+        br = tk.Frame(s1, bg=BG_CARD)
+        br.pack(fill=tk.X, pady=(0, 6))
+        tk.Label(br, text="Assign Role", font=(FONT_FAMILY, 9), fg=TEXT_MUTED, bg=BG_CARD, width=15, anchor="w").pack(side=tk.LEFT)
+        ttk.Combobox(br, textvariable=self.byok_role_var, values=[lbl for _, lbl in nprov.MODEL_ROLES], state="readonly", width=20, font=(FONT_FAMILY, 9)).pack(side=tk.LEFT, padx=(0, 8))
+        tk.Button(br, text="Save & Activate Model", font=(FONT_FAMILY, 8, "bold"), bg=SUCCESS_BG, fg=SUCCESS, relief=tk.FLAT, padx=11, pady=4, cursor="hand2", highlightthickness=1, highlightbackground=SUCCESS, command=self._byok_save_and_activate).pack(side=tk.LEFT)
+
+        bf = tk.Frame(s1, bg=BG_CARD)
+        bf.pack(fill=tk.X, pady=(6, 0))
+        tk.Checkbutton(
+            bf, text="Enable optional fallback provider (off by default — shares context & may incur charges)",
+            variable=self.byok_fallback_enabled_var, command=self._byok_save_fallback,
+            bg=BG_CARD, fg=TEXT_MUTED, selectcolor=BG_SECONDARY, activebackground=BG_CARD,
+            activeforeground=ACCENT_BLUE, font=(FONT_FAMILY, 8), anchor="w", padx=0, bd=0, highlightthickness=0,
+        ).pack(fill=tk.X)
+        bfr = tk.Frame(s1, bg=BG_CARD)
+        bfr.pack(fill=tk.X, pady=(3, 0))
+        tk.Label(bfr, text="Fallback Profile", font=(FONT_FAMILY, 8), fg=TEXT_MUTED, bg=BG_CARD, width=15, anchor="w").pack(side=tk.LEFT)
+        self.byok_fallback_combo = ttk.Combobox(bfr, textvariable=self.byok_fallback_profile_var, values=self._byok_saved_profile_ids(), state="readonly", width=26, font=(FONT_FAMILY, 8))
+        self.byok_fallback_combo.pack(side=tk.LEFT)
+        self.byok_fallback_combo.bind("<<ComboboxSelected>>", lambda _e: self._byok_save_fallback())
+
         s2 = section("Voice & Microphone", "Cloud wake-word mode (opt-in): audio clips above speech threshold are sent to Gemini STT.")
         r2 = tk.Frame(s2, bg=BG_CARD)
         r2.pack(fill=tk.X, pady=(0, 6))
@@ -1461,6 +1578,285 @@ class NovaApp:
         check_row(s5, "Disable microphone automatically while hidden in tray", self.disable_mic_hidden_var)
         divider(s5)
         tk.Button(s5, text="Exit NOVA completely", font=(FONT_FAMILY, 8, "bold"), bg=ERROR_BG, fg=ERROR, relief=tk.FLAT, padx=12, pady=5, cursor="hand2", highlightthickness=1, highlightbackground=ERROR, command=self._exit_app).pack(anchor="w")
+
+    # ── BYOK Universal Provider & Dynamic Model Discovery Handlers ──
+
+    def _byok_profile_display_list(self) -> list[str]:
+        items = ["(New profile)"]
+        for pid, p in self.profile_mgr.profiles.items():
+            items.append(f"{p.name} [{pid}]")
+        return items
+
+    def _byok_saved_profile_ids(self) -> list[str]:
+        return [f"{p.name} [{pid}]" for pid, p in self.profile_mgr.profiles.items()]
+
+    def _byok_selected_profile_id(self) -> str | None:
+        raw = (self.byok_profile_var.get() or "").strip()
+        if raw.endswith("]") and "[" in raw:
+            pid = raw.rsplit("[", 1)[-1][:-1].strip()
+            if pid in self.profile_mgr.profiles:
+                return pid
+        return None
+
+    def _byok_current_provider_id(self) -> str:
+        name = (self.byok_provider_var.get() or "").strip()
+        return self._byok_name_to_id.get(name, "gemini")
+
+    def _byok_refresh_profile_combos(self) -> None:
+        if hasattr(self, "byok_profile_combo"):
+            self.byok_profile_combo.configure(values=self._byok_profile_display_list())
+        if hasattr(self, "byok_fallback_combo"):
+            self.byok_fallback_combo.configure(values=self._byok_saved_profile_ids())
+
+    def _on_byok_new_profile(self) -> None:
+        self.byok_profile_var.set("(New profile)")
+        self.byok_profile_name_var.set("")
+        self.byok_key_var.set("")
+        self.byok_model_var.set("")
+        self.byok_manual_model_var.set(False)
+        self._byok_discovered = []
+        self._on_byok_provider_changed()
+        self._byok_set_status(nprov.CONN_NOT_CONFIGURED, "Enter API key and verify to discover models.")
+
+    def _on_byok_profile_selected(self) -> None:
+        pid = self._byok_selected_profile_id()
+        if not pid:
+            self._on_byok_new_profile()
+            return
+        prof = self.profile_mgr.profiles[pid]
+        self.byok_provider_var.set(self._byok_id_to_name.get(prof.provider_id, prof.provider_id))
+        self.byok_profile_name_var.set(prof.name)
+        self.byok_base_url_var.set(prof.base_url)
+        # Never populate plaintext saved credentials into the Entry widget by default!
+        self.byok_key_var.set("")
+        has_saved = ncred.has_credential(pid)
+        self.byok_manual_model_var.set(prof.manual_model_enabled)
+        self._byok_discovered = [nprov.ModelInfo(id=m, display_name=m) for m in prof.discovered_models]
+        self._byok_apply_model_filter()
+        self.byok_model_var.set(prof.selected_model)
+        self._byok_sync_model_widget_state()
+        self._byok_update_capabilities_label()
+        note = "Stored credential loaded securely (hidden)." if has_saved else "No saved credential — enter key or use env var."
+        self._byok_set_status(prof.connection_state, note)
+
+    def _on_byok_provider_changed(self) -> None:
+        pid = self._byok_current_provider_id()
+        spec = nprov.PROVIDER_SPECS.get(pid)
+        if spec:
+            self.byok_base_url_var.set(spec.default_base_url)
+            if not spec.models_endpoint:
+                self.byok_manual_model_var.set(True)
+                self._byok_set_status(nprov.CONN_UNSUPPORTED, spec.notes or "Manual model ID required.")
+            elif spec.is_local:
+                self._byok_set_status(nprov.CONN_NOT_CONFIGURED, "Local server — click Verify Key & Fetch Models.")
+            else:
+                self._byok_set_status(nprov.CONN_NOT_CONFIGURED, f"Enter key for {spec.name} and click Verify Key & Fetch Models.")
+        self._byok_discovered = []
+        self.byok_model_var.set("")
+        self._byok_apply_model_filter()
+        self._byok_sync_model_widget_state()
+
+    def _toggle_byok_key_visibility(self) -> None:
+        self._byok_key_visible = not self._byok_key_visible
+        if hasattr(self, "byok_key_entry"):
+            self.byok_key_entry.configure(show="" if self._byok_key_visible else "•")
+        if hasattr(self, "byok_show_key_btn"):
+            self.byok_show_key_btn.configure(text="Hide" if self._byok_key_visible else "Show")
+
+    def _byok_set_status(self, state: str, detail: str = "") -> None:
+        label = nprov.CONN_STATE_LABELS.get(state, state)
+        text = f"{label} — {detail}" if detail else label
+        self.byok_status_var.set(nprov.scrub_text(text))
+        if hasattr(self, "byok_status_lbl") and self.byok_status_lbl.winfo_exists():
+            color = (
+                SUCCESS if state in (nprov.CONN_VERIFIED, nprov.CONN_DISCOVERED, nprov.CONN_ACCEPTED)
+                else ERROR if state in (nprov.CONN_INVALID_KEY, nprov.CONN_FORBIDDEN, nprov.CONN_QUOTA, nprov.CONN_BILLING, nprov.CONN_UNAVAILABLE, nprov.CONN_NETWORK, nprov.CONN_UNSUPPORTED)
+                else ACCENT_BLUE if state in (nprov.CONN_VERIFYING, nprov.CONN_FETCHING)
+                else TEXT_MUTED
+            )
+            self.byok_status_lbl.configure(fg=color)
+
+    def _byok_sync_model_widget_state(self) -> None:
+        if not hasattr(self, "byok_model_combo"):
+            return
+        if self.byok_manual_model_var.get():
+            self.byok_model_combo.configure(state="normal")
+        elif self._byok_discovered:
+            self.byok_model_combo.configure(state="readonly")
+        else:
+            self.byok_model_combo.configure(state="disabled")
+
+    def _byok_apply_model_filter(self) -> None:
+        if not hasattr(self, "byok_model_combo"):
+            return
+        needle = (self.byok_model_filter_var.get() or "").strip().lower()
+        ids = [m.id for m in self._byok_discovered if not needle or needle in m.id.lower() or needle in m.display_name.lower()]
+        self.byok_model_combo.configure(values=ids)
+        self._byok_sync_model_widget_state()
+
+    def _byok_update_capabilities_label(self) -> None:
+        mid = (self.byok_model_var.get() or "").strip()
+        info = next((m for m in self._byok_discovered if m.id == mid), None)
+        if info is None:
+            self.byok_caps_var.set("Capabilities: Unknown (not verified)")
+            return
+        badge = "Access verified" if info.access_verified else "Discovered (access unverified)"
+        self.byok_caps_var.set(f"{badge}  ·  {info.capabilities.summary_text()}")
+
+    def _byok_cancel_request(self) -> None:
+        if self._byok_cancel is not None:
+            self._byok_cancel.set()
+            self._byok_set_status(nprov.CONN_NOT_CONFIGURED, "Verification cancelled.")
+
+    def _byok_effective_key(self, provider_id: str, base_url: str) -> str:
+        typed = (self.byok_key_var.get() or "").strip()
+        if typed:
+            return typed
+        pid = self._byok_selected_profile_id()
+        if pid:
+            stored = ncred.load_credential(pid, provider_id, base_url)
+            if stored:
+                return stored
+        spec = nprov.PROVIDER_SPECS.get(provider_id)
+        if spec and spec.env_var:
+            return (os.environ.get(spec.env_var) or "").strip()
+        return ""
+
+    def _byok_verify_and_fetch(self) -> None:
+        provider_id = self._byok_current_provider_id()
+        base_url = (self.byok_base_url_var.get() or "").strip()
+        api_key = self._byok_effective_key(provider_id, base_url)
+        ok, err = nprov.validate_base_url(base_url)
+        if not ok:
+            self._byok_set_status(nprov.CONN_UNSUPPORTED, err)
+            return
+        if self._byok_cancel is not None:
+            self._byok_cancel.set()
+        cancel_ev = threading.Event()
+        self._byok_cancel = cancel_ev
+        self._byok_req_seq += 1
+        seq = self._byok_req_seq
+        self._byok_set_status(nprov.CONN_VERIFYING, "Contacting official provider API…")
+
+        def worker() -> None:
+            try:
+                adapter = nprov.create_adapter(provider_id, base_url=base_url, api_key=api_key)
+                adapter.cancel_event = cancel_ev
+                state, models, msg = adapter.verify_credentials()
+            except Exception as exc:
+                state, models, msg = nprov.CONN_NETWORK, [], nprov.scrub_text(str(exc))
+            if not cancel_ev.is_set():
+                self.log_queue.put(("provider_event", {
+                    "action": "verify_done", "seq": seq, "state": state,
+                    "models": models, "message": msg, "provider_id": provider_id,
+                }))
+
+        threading.Thread(target=worker, daemon=True, name="nova-byok-discover").start()
+
+    def _byok_test_selected_model(self) -> None:
+        model_id = (self.byok_model_var.get() or "").strip()
+        if not model_id:
+            self._byok_set_status(nprov.CONN_NOT_CONFIGURED, "Select or enter a model ID first.")
+            return
+        provider_id = self._byok_current_provider_id()
+        base_url = (self.byok_base_url_var.get() or "").strip()
+        api_key = self._byok_effective_key(provider_id, base_url)
+        if self._byok_cancel is not None:
+            self._byok_cancel.set()
+        cancel_ev = threading.Event()
+        self._byok_cancel = cancel_ev
+        self._byok_req_seq += 1
+        seq = self._byok_req_seq
+        self._byok_set_status(nprov.CONN_VERIFYING, f"Testing inference access for '{model_id}'…")
+
+        def worker() -> None:
+            try:
+                adapter = nprov.create_adapter(provider_id, base_url=base_url, api_key=api_key)
+                adapter.cancel_event = cancel_ev
+                state, msg = adapter.test_model(model_id)
+            except Exception as exc:
+                state, msg = nprov.CONN_NETWORK, nprov.scrub_text(str(exc))
+            if not cancel_ev.is_set():
+                self.log_queue.put(("provider_event", {
+                    "action": "test_done", "seq": seq, "state": state,
+                    "model_id": model_id, "message": msg,
+                }))
+
+        threading.Thread(target=worker, daemon=True, name="nova-byok-test").start()
+
+    def _handle_byok_event(self, data: dict) -> None:
+        if int(data.get("seq", -1)) != self._byok_req_seq:
+            return
+        act = str(data.get("action") or "")
+        state = str(data.get("state") or nprov.CONN_NETWORK)
+        msg = str(data.get("message") or "")
+        if act == "verify_done":
+            models = list(data.get("models") or [])
+            self._byok_discovered = models
+            self._byok_apply_model_filter()
+            if models and not self.byok_model_var.get():
+                self.byok_model_var.set(models[0].id)
+            self._byok_update_capabilities_label()
+            self._byok_set_status(state, msg)
+        elif act == "test_done":
+            mid = str(data.get("model_id") or "")
+            if state == nprov.CONN_VERIFIED:
+                for m in self._byok_discovered:
+                    if m.id == mid:
+                        m.access_verified = True
+                self._byok_update_capabilities_label()
+            self._byok_set_status(state, msg)
+
+    def _byok_save_and_activate(self) -> None:
+        provider_id = self._byok_current_provider_id()
+        base_url = (self.byok_base_url_var.get() or "").strip()
+        model_id = (self.byok_model_var.get() or "").strip()
+        name = (self.byok_profile_name_var.get() or "").strip() or nprov.PROVIDER_SPECS[provider_id].name
+        typed_key = (self.byok_key_var.get() or "").strip()
+        pid = self._byok_selected_profile_id()
+        if not model_id:
+            self._byok_set_status(nprov.CONN_NOT_CONFIGURED, "Select or enter a model ID before saving.")
+            return
+        try:
+            prof = self.profile_mgr.upsert_profile(
+                name=name,
+                provider_id=provider_id,
+                base_url=base_url,
+                selected_model=model_id,
+                api_key=typed_key if typed_key else None,
+                profile_id=pid,
+                discovered_models=[m.id for m in self._byok_discovered],
+                manual_model_enabled=self.byok_manual_model_var.get(),
+            )
+        except Exception as exc:
+            self._byok_set_status(nprov.CONN_UNSUPPORTED, nprov.scrub_text(str(exc)))
+            return
+        role_id = self._byok_role_name_to_id.get(self.byok_role_var.get(), "intelligence")
+        self.profile_mgr.assign_role(role_id, prof.profile_id)
+        # Clear plaintext key from Entry immediately after storing in Credential Manager!
+        self.byok_key_var.set("")
+        self._byok_refresh_profile_combos()
+        self.byok_profile_var.set(f"{prof.name} [{prof.profile_id}]")
+        self._byok_set_status(prof.connection_state, f"Saved '{prof.name}' & activated {model_id} for {self.byok_role_var.get()}.")
+
+    def _byok_remove_key(self) -> None:
+        pid = self._byok_selected_profile_id()
+        self.byok_key_var.set("")
+        if not pid:
+            self._byok_set_status(nprov.CONN_NOT_CONFIGURED, "Cleared unsaved API key input.")
+            return
+        self.profile_mgr.remove_credential(pid)
+        self._byok_set_status(nprov.CONN_NOT_CONFIGURED, "Stored API key deleted from Windows Credential Manager.")
+
+    def _byok_save_fallback(self) -> None:
+        enabled = bool(self.byok_fallback_enabled_var.get())
+        raw = (self.byok_fallback_profile_var.get() or "").strip()
+        pid = raw.rsplit("[", 1)[-1][:-1].strip() if (raw.endswith("]") and "[" in raw) else ""
+        try:
+            self.profile_mgr.set_fallback(enabled, pid)
+        except Exception as exc:
+            self.byok_fallback_enabled_var.set(False)
+            self._byok_set_status(nprov.CONN_NOT_CONFIGURED, str(exc))
 
     # ── Helpers, TTS & Logging ──
 
@@ -2685,6 +3081,9 @@ class NovaApp:
                 self._set_status("ready", f"Heard: “{display}”")
                 if self.wake_mode:
                     self._schedule_wake_restart(200)
+            return
+        if kind == "provider_event":
+            self._handle_byok_event(payload if isinstance(payload, dict) else {})
             return
         if kind == "tray_action":
             self._handle_tray_action(str(payload or ""))
