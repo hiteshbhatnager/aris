@@ -11,7 +11,7 @@ Read this file **first** before modifying any code in `d:\ai projects\sky dive\`
 
 ## 2. Project Objective & Non-Negotiable Rules
 - Official app name: **NOVA** (`"Intelligence in motion."`). Do **not** revert to Alice, Ares, or Jarvis.
-- Keep NOVA **lightweight, zero-extra-dep (Python 3.14 stdlib + Win32 + free-tier Gemini + Freefall)** unless the user explicitly approves a new dependency or paid service.
+- Backend/core modules remain **lightweight and stdlib-first** (`nova_engine`, `nova_backend`, `nova_browser`, `nova_credentials`, `nova_providers`, `nova_safety`, `nova_screen`, `nova_voice_stream`). **`PySide6==6.12.1`** is explicitly approved for the **Midnight Aurora** Qt Quick / QML presentation layer (`app/nova_qt.py` + `app/ui/`). Do **not** add paid services without explicit user approval.
 - **Never** hardcode individual user sentences, song names, or website-specific hacks to mask reasoning bugs. Build reusable tools and let Gemini reason over full context + live desktop observation.
 - **Never** leave `return` statements inside `_drain_queue()`'s polling loop or bypass `try/finally` timer rescheduling.
 - **Never** call `self.hero_logo` or `self.sidebar_apps_lbl` without checking `is not None and winfo_exists()`.

@@ -51,10 +51,10 @@ Item {
                 }
             }
 
-            // Telemetry grid
+            // Responsive telemetry grid (2 columns on compact windows, 3 on wider — prevents clipping!)
             GridLayout {
                 Layout.fillWidth: true
-                columns: 3
+                columns: root.width < 700 ? 2 : 3
                 rowSpacing: Theme.s2
                 columnSpacing: Theme.s2
 
@@ -64,7 +64,7 @@ Item {
                         required property var modelData
                         Layout.fillWidth: true
                         padX: 14
-                        padY: 12
+                        padY: 11
 
                         ColumnLayout {
                             width: parent.width
@@ -82,7 +82,7 @@ Item {
                                 color: Theme.textPrimary
                                 font.family: Theme.monoFamily
                                 font.pixelSize: Theme.textSm
-                                elide: Text.ElideRight
+                                wrapMode: Text.WrapAnywhere
                             }
                         }
                     }

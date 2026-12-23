@@ -34,6 +34,9 @@ from nova_engine import (
     validate_tool_call,
 )
 import nova_providers as nprov
+import nova_safety as nsafety
+import nova_screen as nscreen
+import nova_voice_stream as nvs
 
 
 class NovaController(QObject):
@@ -68,6 +71,9 @@ class NovaController(QObject):
         self.tts.set_rate(int(self.prefs.get("tts_rate", 1)))
         self.fsm = VoiceStateMachine(on_transition=self._on_fsm_transition)
         self.profile_mgr = nprov.ProfileManager()
+        self.safety = nsafety.ActionSafetyEvaluator()
+        self.takeover = nsafety.UserTakeoverGuard()
+        self.observer = nscreen.AdaptiveScreenObserver()
 
         # Thread-safe event queue drained strictly on Qt's main thread via QTimer
         self._queue: queue.Queue[tuple[str, Any]] = queue.Queue()
@@ -443,9 +449,15 @@ class NovaController(QObject):
         self._append_message("user", "You", cmd)
         self.memory.add("user", cmd, source="text")
 
-        # Conservative approval guard preserved
+        # Conservative structured action-level + lexical approval guard preserved
         if bool(self.prefs.get("confirm_destructive", True)):
             reason = nb.is_destructive_command(cmd)
+            if not reason:
+                t_name, t_args = classify_command_to_tool(cmd)
+                snap = self.observer.observe(include_ui=False)
+                dec = self.safety.evaluate(t_name, t_args, active_window=snap.active_title)
+                if dec.requires_confirmation and dec.risk != "blocked":
+                    reason = dec.reason
             if reason:
                 self._approval_pending = {"cmd": cmd}
                 self._approval_reason = reason
@@ -647,18 +659,51 @@ class NovaController(QObject):
         uptime_s = int(time.monotonic() - self._started_at)
         mins, secs = divmod(uptime_s, 60)
         br = nbrowser.get_bridge_status() if hasattr(nbrowser, "get_bridge_status") else "Standby"
+        ram_str = self._current_process_ram_mb()
+        vt = nvs.select_voice_transport(self._byok_provider_specs[self._byok_provider_idx].id)
         self._diag_tiles = [
             {"label": "UPTIME", "value": f"{mins}m {secs}s"},
             {"label": "VERSION", "value": APP_VERSION},
+            {"label": "PROCESS RAM", "value": ram_str},
             {"label": "VOICE FSM", "value": self.fsm.state.value},
+            {"label": "VOICE MODE", "value": vt.mode},
             {"label": "SESSION GEN", "value": str(self.fsm.session_gen)},
             {"label": "AI MODEL", "value": self.activeModelSummary},
             {"label": "BROWSER BRIDGE", "value": str(br)},
             {"label": "MIC STATE", "value": self.micStatusText},
-            {"label": "LAST ERROR", "value": self._last_error[:32]},
-            {"label": "QUEUE SIZE", "value": str(self._queue.qsize())},
         ]
         self.diagChanged.emit()
+
+    @staticmethod
+    def _current_process_ram_mb() -> str:
+        if os.name != "nt":
+            return "N/A"
+        try:
+            import ctypes
+            from ctypes import wintypes
+
+            class _PMC(ctypes.Structure):
+                _fields_ = [
+                    ("cb", wintypes.DWORD),
+                    ("PageFaultCount", wintypes.DWORD),
+                    ("PeakWorkingSetSize", ctypes.c_size_t),
+                    ("WorkingSetSize", ctypes.c_size_t),
+                    ("QuotaPeakPagedPoolUsage", ctypes.c_size_t),
+                    ("QuotaPagedPoolUsage", ctypes.c_size_t),
+                    ("QuotaPeakNonPagedPoolUsage", ctypes.c_size_t),
+                    ("QuotaNonPagedPoolUsage", ctypes.c_size_t),
+                    ("PagefileUsage", ctypes.c_size_t),
+                    ("PeakPagefileUsage", ctypes.c_size_t),
+                ]
+
+            pmc = _PMC()
+            pmc.cb = ctypes.sizeof(_PMC)
+            h = ctypes.windll.kernel32.GetCurrentProcess()
+            if ctypes.windll.psapi.GetProcessMemoryInfo(h, ctypes.byref(pmc), pmc.cb):
+                return f"{pmc.WorkingSetSize / (1024 * 1024):.1f} MB"
+        except Exception:
+            pass
+        return "N/A"
 
     @Slot()
     def resetVoiceEngine(self) -> None:
