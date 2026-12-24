@@ -133,3 +133,18 @@ C:\Python314\python.exe "d:\ai projects\sky dive\tests\test_nova_regressions.py"
 - **`scripts/`** — `run_tests.py` (single command running all 3 test suites), `diagnostics.py` (sanitized summary).
 - **`agent/`** — Development continuity docs (`MEMORY.md`, `BUGS.md`) separated strictly from runtime SQLite memory.
 - **`requirements.txt` / `pyproject.toml` / `.gitignore`** — Clean packaging metadata and repo hygiene.
+
+## 7. Open-Source Packaging, License & Releases
+
+- **License:** MIT (`LICENSE`). Third-party notices are in `packaging/THIRD_PARTY_LICENSES.txt` (PySide6/Qt `6.12.1` is dynamically linked under **LGPLv3**; keep one-directory builds so Qt DLLs remain replaceable).
+- **Build artifacts (via `packaging/build_release.py` or GitHub Actions `.github/workflows/release.yml` on `v*` tags):**
+  - `dist/NOVA/NOVA.exe` (PyInstaller one-directory build via `packaging/nova.spec`)
+  - `dist/NOVA-Setup-v2.1.0-x64.exe` (current-user Inno Setup 6 installer via `packaging/nova_installer.iss`, preserves `%LOCALAPPDATA%\NOVA\`, no admin required)
+  - `dist/NOVA-Portable-v2.1.0-x64.zip`
+  - `dist/SHA256SUMS.txt`
+- **Local build prerequisites (optional):** `pip install pyinstaller` and install **Inno Setup 6** (`ISCC.exe`), then run:
+  ```powershell
+  python packaging/build_release.py
+  ```
+- **First-launch onboarding:** No developer API key is required or bundled. Open **AI Models**, select a provider, enter your own API key (stored in Windows Credential Manager), click **Verify Key & Fetch Models**, select a discovered model, and click **Save & Activate**.
+- **Contributing:** Run `python main.py --check` and `python scripts/run_tests.py` before opening a PR. Never commit API keys, logs, preferences, or SQLite memory.

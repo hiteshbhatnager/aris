@@ -194,9 +194,87 @@ def run_autonomous_loop_and_voice_tests() -> None:
     assert_eq("LOOP_paused_on_takeover", (res_to.status, executed), ("paused_takeover", ["scroll"]))
 
 
+def run_packaging_and_startup_safety_tests() -> None:
+    import importlib
+    import os
+    import subprocess
+    import tempfile
+
+    root = Path(__file__).resolve().parent.parent
+    # 1) Runtime dir override cleanly isolates paths across backend & app modules
+    with tempfile.TemporaryDirectory() as td:
+        env = os.environ.copy()
+        env["NOVA_RUNTIME_DIR"] = td
+        env["NOVA_NO_ERROR_DIALOG"] = "1"
+        code = (
+            "import json, sys; from pathlib import Path; "
+            f"sys.path.insert(0, {str(root)!r}); sys.path.insert(0, {str(root / 'app')!r}); "
+            "from backend.core import paths; "
+            "import nova_backend as nb, nova_providers as np, nova_browser as nbr; "
+            "out = {"
+            "'paths_prefs': str(paths.PREFS_PATH), "
+            "'nb_runs': str(nb.RUNS_DIR), "
+            "'nb_prefs': str(nb.PREFS_PATH), "
+            "'np_profiles': str(np.PROFILES_PATH), "
+            "'nbr_state': str(nbr._EXT_STATE_PATH)"
+            "}; print(json.dumps(out))"
+        )
+        res = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, env=env, check=True)
+        import json
+        out = json.loads(res.stdout.strip())
+        for k, v in out.items():
+            assert_true(f"ISOLATED_{k}", Path(td) in Path(v).parents or Path(v) == Path(td), v)
+
+        # 2) Fatal error reporter scrubs secrets and logs sanitized crash report
+        sys.path.insert(0, str(root))
+        main_mod = importlib.import_module("main")
+        from backend.core.logging_setup import configure_logging
+        from backend.core.paths import ensure_runtime_dirs
+        dirs = ensure_runtime_dirs(Path(td))
+        loggers = configure_logging(dirs["runtime"])
+        try:
+            raise RuntimeError("Boom key=AIzaSySuperSecret9876543210")
+        except RuntimeError as exc:
+            main_mod._report_fatal_error(
+                "Crash key=sk-secret9999999999999999",
+                exc,
+                loggers,
+                dirs,
+                show_dialog=False,
+            )
+        for lg in loggers.values():
+            for h in list(lg.handlers):
+                h.flush()
+                h.close()
+            lg.handlers.clear()
+        crash_txt = (dirs["crashes"] / "crash.log").read_text(encoding="utf-8")
+        startup_txt = (dirs["logs"] / "startup.log").read_text(encoding="utf-8")
+        assert_true("CRASH_LOG_WRITTEN", "NOVA FATAL STARTUP REPORT" in crash_txt)
+        assert_true("CRASH_LOG_SCRUBBED", "AIzaSy" not in crash_txt and "sk-secret" not in crash_txt and "[REDACTED_KEY]" in crash_txt)
+        assert_true("STARTUP_LOG_SCRUBBED", "AIzaSy" not in startup_txt and "sk-secret" not in startup_txt)
+
+    # 3) nova_qt preflight raises explicit error if frozen qwindows.dll is missing
+    import logging
+    import nova_qt
+    orig_frozen, orig_root = nova_qt._IS_FROZEN, nova_qt._FROZEN_ROOT
+    try:
+        nova_qt._IS_FROZEN = True
+        nova_qt._FROZEN_ROOT = Path(root / "__nonexistent_meipass__")
+        raised = False
+        try:
+            nova_qt._verify_runtime_assets(logging.getLogger("nova.test"))
+        except FileNotFoundError:
+            raised = True
+        assert_true("PREFLIGHT_MISSING_QWINDOWS_RAISES", raised)
+    finally:
+        nova_qt._IS_FROZEN = orig_frozen
+        nova_qt._FROZEN_ROOT = orig_root
+
+
 if __name__ == "__main__":
     run_safety_tests()
     run_takeover_tests()
     run_screen_observer_tests()
     run_autonomous_loop_and_voice_tests()
+    run_packaging_and_startup_safety_tests()
     print("\nALL NOVA PHASES I-L CORE TESTS PASSED!")

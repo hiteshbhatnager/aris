@@ -1,4 +1,4 @@
-﻿import QtQuick
+import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 import "."
@@ -232,6 +232,9 @@ ApplicationWindow {
         if (!mainWin.ctrl.forceExit && mainWin.ctrl.getPrefBool("close_to_tray", true)) {
             close.accepted = false
             mainWin.hide()
+        } else if (!mainWin.ctrl.forceExit) {
+            close.accepted = false
+            mainWin.ctrl.exitApp()
         }
     }
 }

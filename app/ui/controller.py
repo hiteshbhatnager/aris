@@ -109,11 +109,11 @@ class NovaController(QObject):
         self._approval_pending: dict[str, Any] | None = None
         self._approval_reason = ""
 
-        # Mic list (read-only enumeration; never opens mic on startup!)
+        # Mic list (read-only WinMM enumeration immediately; slow PowerShell mute probe runs in background)
         self._mic_devices: list[tuple[int, str]] = []
         self._mic_labels: list[str] = []
         self._selected_mic_idx = 0
-        self._refresh_mics_internal()
+        self._refresh_mics_internal(async_muted=True)
 
         # BYOK UI state
         self._byok_provider_specs = list(nprov.PROVIDER_SPECS.values())
@@ -148,6 +148,13 @@ class NovaController(QObject):
         except Exception:
             pass
 
+    def _refresh_muted_mics_bg(self) -> None:
+        try:
+            muted = nb.get_muted_mic_prefixes()
+            self._queue.put(("mics_muted", muted))
+        except Exception:
+            pass
+
     def _on_fsm_transition(self, prev: VoiceState, nxt: VoiceState, reason: str, rid: str) -> None:
         self.logger.log("STATE", f"{prev.value} -> {nxt.value}" + (f" | {reason}" if reason else ""), req_id=rid)
 
@@ -166,6 +173,9 @@ class NovaController(QObject):
         if kind == "apps_indexed":
             self._apps_indexed = int(payload or 0)
             self.stateChanged.emit()
+        elif kind == "mics_muted":
+            self._apply_muted_mics(set(payload or ()))
+            self.micsChanged.emit()
         elif kind == "cmd_result":
             cmd = str(payload.get("cmd") or "")
             msg = str(payload.get("msg") or "")
@@ -608,16 +618,22 @@ class NovaController(QObject):
         nb.set_startup_enabled(bool(enabled))
         self.prefsChanged.emit()
 
-    def _refresh_mics_internal(self) -> None:
+    def _apply_muted_mics(self, muted: set[str]) -> None:
+        self._mic_labels = [
+            f"[{did}] {name}{' (Muted)' if any(name.lower().startswith(p) for p in muted if p) else ''}"
+            for did, name in self._mic_devices
+        ]
+        best = nb.choose_best_mic(self._mic_devices, muted)
+        self._selected_mic_idx = next((i for i, (d, _) in enumerate(self._mic_devices) if d == best), 0)
+
+    def _refresh_mics_internal(self, async_muted: bool = False) -> None:
         try:
             self._mic_devices = nb.list_wavein_devices()
-            muted = nb.get_muted_mic_prefixes()
-            self._mic_labels = [
-                f"[{did}] {name}{' (Muted)' if any(name.lower().startswith(p) for p in muted if p) else ''}"
-                for did, name in self._mic_devices
-            ]
-            best = nb.choose_best_mic(self._mic_devices, muted)
-            self._selected_mic_idx = next((i for i, (d, _) in enumerate(self._mic_devices) if d == best), 0)
+            self._apply_muted_mics(set())
+            if async_muted:
+                threading.Thread(target=self._refresh_muted_mics_bg, daemon=True, name="nova-qt-micmute").start()
+            else:
+                self._apply_muted_mics(nb.get_muted_mic_prefixes())
         except Exception:
             self._mic_devices = []
             self._mic_labels = []
@@ -625,7 +641,7 @@ class NovaController(QObject):
 
     @Slot()
     def refreshMics(self) -> None:
-        self._refresh_mics_internal()
+        self._refresh_mics_internal(async_muted=True)
         self.micsChanged.emit()
 
     @Slot(int)

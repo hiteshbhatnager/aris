@@ -24,6 +24,7 @@ import os
 from pathlib import Path
 import random
 import re
+import sys
 import threading
 import time
 from typing import Any
@@ -34,8 +35,16 @@ import uuid
 
 import nova_credentials as ncred
 
+_IS_FROZEN = bool(getattr(sys, "frozen", False))
+_ENV_RUNTIME_DIR = (os.environ.get("NOVA_RUNTIME_DIR") or "").strip()
 APP_DIR = Path(__file__).resolve().parent
-PROFILES_PATH = APP_DIR / "nova_profiles.json"
+if _ENV_RUNTIME_DIR:
+    PROFILES_PATH = Path(_ENV_RUNTIME_DIR) / "settings" / "nova_profiles.json"
+elif _IS_FROZEN:
+    _la = os.environ.get("LOCALAPPDATA") if os.name == "nt" else None
+    PROFILES_PATH = ((Path(_la) / "NOVA") if _la else (Path.home() / ".nova")) / "settings" / "nova_profiles.json"
+else:
+    PROFILES_PATH = APP_DIR / "nova_profiles.json"
 
 MODEL_ROLES: tuple[tuple[str, str], ...] = (
     ("intelligence", "Main Intelligence"),

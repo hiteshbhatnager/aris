@@ -15,6 +15,7 @@ import json
 import os
 import socket
 import struct
+import sys
 import time
 import urllib.error
 import urllib.parse
@@ -27,9 +28,20 @@ CDP_PORTS = (9222, 9223)
 _PROBE_TIMEOUT_S = 0.18
 _REQ_TIMEOUT_S = 1.5
 _WS_GUID = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11"
-_EXT_STATE_PATH = Path(__file__).resolve().parent.parent / "runs" / "browser_bridge_state.json"
-_EXT_CMD_PATH = Path(__file__).resolve().parent.parent / "runs" / "browser_bridge_cmd.json"
-_EXT_RESULT_PATH = Path(__file__).resolve().parent.parent / "runs" / "browser_bridge_result.json"
+def _resolve_runs_dir() -> Path:
+    env_dir = (os.environ.get("NOVA_RUNTIME_DIR") or "").strip()
+    if env_dir:
+        return Path(env_dir) / "runs"
+    if getattr(sys, "frozen", False):
+        la = os.environ.get("LOCALAPPDATA") if os.name == "nt" else None
+        return ((Path(la) / "NOVA") if la else (Path.home() / ".nova")) / "runs"
+    return Path(__file__).resolve().parent.parent / "runs"
+
+
+_RUNS_DIR = _resolve_runs_dir()
+_EXT_STATE_PATH = _RUNS_DIR / "browser_bridge_state.json"
+_EXT_CMD_PATH = _RUNS_DIR / "browser_bridge_cmd.json"
+_EXT_RESULT_PATH = _RUNS_DIR / "browser_bridge_result.json"
 _EXT_MAX_AGE_S = 15.0
 
 

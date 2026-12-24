@@ -1,4 +1,4 @@
-﻿import QtQuick
+import QtQuick
 import QtQuick.Layouts
 import "."
 import "components"
@@ -6,6 +6,7 @@ import "components"
 Window {
     id: win
     required property var ctrl
+    title: "NOVA Floating"
     width: 420
     height: 86
     minimumWidth: 360

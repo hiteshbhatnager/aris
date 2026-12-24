@@ -1,0 +1,26 @@
+NOVA — Third-Party Licenses & Notices
+======================================
+
+NOVA's own first-party source code is licensed under the MIT License (see LICENSE).
+Third-party components retain their respective licenses:
+
+1. Python (3.11+ / 3.14.6)
+   License: Python Software Foundation License Version 2 (PSF-2.0)
+   Official: https://www.python.org/
+
+2. PySide6 / Qt for Python (6.12.1) & shiboken6 (6.12.1)
+   License: LGPLv3 (dynamically linked via Qt DLLs in one-directory builds) / GPLv3 / Commercial
+   Official: https://github.com/pyside/pyside-setup
+   Note: Users must remain able to replace dynamically linked Qt libraries as required by LGPLv3.
+   Keep one-directory distribution (avoid static linking).
+
+3. Lucide Icons (SVG icon geometry inspiration / assets in app/ui/icons/)
+   License: ISC License
+   Official: https://github.com/lucide-icons/lucide
+
+4. Freefall v0.3.0 (OPTIONAL external dependency — NOT bundled inside NOVA releases)
+   Official: https://github.com/walidboulanouar/freefall
+   Note: Users install Freefall separately if they wish to use the optional Freefall visual CLI fallback.
+
+5. Google Gemini / OpenAI / Anthropic / Other BYOK AI Providers
+   Accessed strictly over HTTPS using the user's own API keys and subject to each provider's terms and pricing.

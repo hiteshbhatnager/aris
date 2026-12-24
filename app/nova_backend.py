@@ -14,6 +14,7 @@ import re
 import socket
 import struct
 import subprocess
+import sys
 import threading
 import time
 import tomllib
@@ -39,12 +40,34 @@ from nova_engine import (
 if os.name == "nt":
     import winreg
 
-APP_DIR = Path(__file__).resolve().parent
-WORKSPACE_DIR = APP_DIR.parent
-LOGO_DIR = WORKSPACE_DIR / "logo"
-RUNS_DIR = WORKSPACE_DIR / "runs"
-PREFS_PATH = APP_DIR / "nova_prefs.json"
-LEGACY_PREFS_PATH = APP_DIR / "alice_prefs.json"
+IS_FROZEN = bool(getattr(sys, "frozen", False))
+_ENV_RUNTIME_DIR = (os.environ.get("NOVA_RUNTIME_DIR") or "").strip()
+
+if IS_FROZEN:
+    _MEIPASS_ROOT = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent))
+    APP_DIR = (_MEIPASS_ROOT / "app") if (_MEIPASS_ROOT / "app").is_dir() else _MEIPASS_ROOT
+    WORKSPACE_DIR = Path(sys.executable).resolve().parent
+    LOGO_DIR = (_MEIPASS_ROOT / "logo") if (_MEIPASS_ROOT / "logo").is_dir() else (WORKSPACE_DIR / "logo")
+else:
+    APP_DIR = Path(__file__).resolve().parent
+    WORKSPACE_DIR = APP_DIR.parent
+    LOGO_DIR = WORKSPACE_DIR / "logo"
+
+if _ENV_RUNTIME_DIR:
+    _DATA_ROOT = Path(_ENV_RUNTIME_DIR)
+    RUNS_DIR = _DATA_ROOT / "runs"
+    PREFS_PATH = _DATA_ROOT / "settings" / "nova_prefs.json"
+    LEGACY_PREFS_PATH = _DATA_ROOT / "settings" / "alice_prefs.json"
+elif IS_FROZEN:
+    _local_app = os.environ.get("LOCALAPPDATA") if os.name == "nt" else None
+    _DATA_ROOT = (Path(_local_app) / "NOVA") if _local_app else (Path.home() / ".nova")
+    RUNS_DIR = _DATA_ROOT / "runs"
+    PREFS_PATH = _DATA_ROOT / "settings" / "nova_prefs.json"
+    LEGACY_PREFS_PATH = _DATA_ROOT / "settings" / "alice_prefs.json"
+else:
+    RUNS_DIR = WORKSPACE_DIR / "runs"
+    PREFS_PATH = APP_DIR / "nova_prefs.json"
+    LEGACY_PREFS_PATH = APP_DIR / "alice_prefs.json"
 CONFIG_PATH = Path.home() / ".config" / "freefall" / "config.toml"
 FREEFALL_PYTHON = Path(r"C:\Program Files\Freefall\brain\python\python.exe")
 
@@ -315,6 +338,7 @@ def load_prefs() -> dict:
 def save_prefs(prefs: dict) -> None:
     try:
         safe = {k: prefs.get(k, DEFAULT_PREFS[k]) for k in DEFAULT_PREFS}
+        PREFS_PATH.parent.mkdir(parents=True, exist_ok=True)
         PREFS_PATH.write_text(json.dumps(safe, indent=2), encoding="utf-8")
     except Exception:
         pass
@@ -342,11 +366,20 @@ def set_startup_enabled(enabled: bool) -> bool:
         ico = LOGO_DIR / "nova.ico"
         env = os.environ.copy()
         env["NOVA_LNK_PATH"] = str(lnk)
-        env["NOVA_TARGET"] = r"C:\Python314\pythonw.exe"
-        env["NOVA_ARGS"] = f'"{APP_DIR / "nova_app.py"}"'
-        env["NOVA_WORKDIR"] = str(WORKSPACE_DIR)
+        if IS_FROZEN:
+            exe_path = Path(sys.executable).resolve()
+            env["NOVA_TARGET"] = str(exe_path)
+            env["NOVA_ARGS"] = ""
+            env["NOVA_WORKDIR"] = str(exe_path.parent)
+            env["NOVA_ICON"] = f"{exe_path},0"
+        else:
+            py_exe = Path(sys.executable).resolve()
+            pyw_exe = py_exe.with_name("pythonw.exe")
+            env["NOVA_TARGET"] = str(pyw_exe if pyw_exe.is_file() else py_exe)
+            env["NOVA_ARGS"] = f'"{WORKSPACE_DIR / "main.py"}"'
+            env["NOVA_WORKDIR"] = str(WORKSPACE_DIR)
+            env["NOVA_ICON"] = f"{ico},0" if ico.is_file() else f"{env['NOVA_TARGET']},0"
         env["NOVA_DESC"] = f"{APP_NAME} — {APP_TAGLINE}"
-        env["NOVA_ICON"] = f"{ico},0"
         ps = (
             "$ws = New-Object -ComObject WScript.Shell; "
             "$s = $ws.CreateShortcut($env:NOVA_LNK_PATH); "

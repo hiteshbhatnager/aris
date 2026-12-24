@@ -10,6 +10,7 @@ Implements the official length-prefixed JSON protocol on binary stdin/stdout:
 from __future__ import annotations
 
 import json
+import os
 import struct
 import sys
 import time
@@ -18,7 +19,14 @@ from typing import Any
 
 MAX_MSG_BYTES = 1_048_576  # 1 MB hard cap
 APP_DIR = Path(__file__).resolve().parent
-RUNS_DIR = APP_DIR.parent / "runs"
+_ENV_RUNTIME_DIR = (os.environ.get("NOVA_RUNTIME_DIR") or "").strip()
+if _ENV_RUNTIME_DIR:
+    RUNS_DIR = Path(_ENV_RUNTIME_DIR) / "runs"
+elif (APP_DIR.parent / "main.py").is_file():
+    RUNS_DIR = APP_DIR.parent / "runs"
+else:
+    _la = os.environ.get("LOCALAPPDATA") if os.name == "nt" else None
+    RUNS_DIR = ((Path(_la) / "NOVA") if _la else (Path.home() / ".nova")) / "runs"
 STATE_PATH = RUNS_DIR / "browser_bridge_state.json"
 CMD_PATH = RUNS_DIR / "browser_bridge_cmd.json"
 RESULT_PATH = RUNS_DIR / "browser_bridge_result.json"

@@ -9,8 +9,10 @@ from __future__ import annotations
 
 import os
 from pathlib import Path
+import sys
 
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
+IS_FROZEN = bool(getattr(sys, "frozen", False))
+PROJECT_ROOT = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parents[2])) if IS_FROZEN else Path(__file__).resolve().parents[2]
 APP_DIR = PROJECT_ROOT / "app"
 FRONTEND_DIR = PROJECT_ROOT / "frontend"
 BACKEND_DIR = PROJECT_ROOT / "backend"
@@ -31,17 +33,21 @@ FREEFALL_PYTHON = Path(r"C:\Program Files\Freefall\brain\python\python.exe")
 
 
 def get_runtime_dir(installed_mode: bool = False) -> Path:
-    """Resolve runtime directory (project-local runtime/ in dev, %LOCALAPPDATA%\\NOVA when installed)."""
+    """Resolve runtime directory (project-local runtime/ in dev, %LOCALAPPDATA%\\NOVA when frozen/installed)."""
     env_override = (os.environ.get("NOVA_RUNTIME_DIR") or "").strip()
     if env_override:
         return Path(env_override)
-    if installed_mode and os.name == "nt":
+    if (installed_mode or IS_FROZEN) and os.name == "nt":
         local_app = os.environ.get("LOCALAPPDATA")
         if local_app:
             return Path(local_app) / "NOVA"
+        return Path.home() / "AppData" / "Local" / "NOVA"
+    if IS_FROZEN:
+        return Path.home() / ".nova"
     return PROJECT_ROOT / "runtime"
 
 
+IS_ISOLATED_RUNTIME = IS_FROZEN or bool((os.environ.get("NOVA_RUNTIME_DIR") or "").strip())
 RUNTIME_DIR = get_runtime_dir()
 LOGS_DIR = RUNTIME_DIR / "logs"
 CRASH_DIR = RUNTIME_DIR / "crashes"
@@ -51,10 +57,16 @@ CACHE_DIR = RUNTIME_DIR / "cache"
 SESSIONS_DIR = RUNTIME_DIR / "sessions"
 TEMP_DIR = RUNTIME_DIR / "temp"
 
-# Existing live paths preserved for backwards compatibility
-PREFS_PATH = APP_DIR / "nova_prefs.json"
-PROFILES_PATH = APP_DIR / "nova_profiles.json"
-MEMORY_DB_PATH = LEGACY_RUNS_DIR / "nova_memory.sqlite"
+# Existing live dev paths preserved for source-mode backwards compatibility;
+# frozen/installed mode always isolates user data inside %LOCALAPPDATA%\NOVA.
+if IS_ISOLATED_RUNTIME:
+    PREFS_PATH = SETTINGS_DIR / "nova_prefs.json"
+    PROFILES_PATH = SETTINGS_DIR / "nova_profiles.json"
+    MEMORY_DB_PATH = RUNTIME_DIR / "runs" / "nova_memory.sqlite"
+else:
+    PREFS_PATH = APP_DIR / "nova_prefs.json"
+    PROFILES_PATH = APP_DIR / "nova_profiles.json"
+    MEMORY_DB_PATH = LEGACY_RUNS_DIR / "nova_memory.sqlite"
 
 
 def ensure_runtime_dirs(base: Path | None = None) -> dict[str, Path]:
@@ -62,6 +74,7 @@ def ensure_runtime_dirs(base: Path | None = None) -> dict[str, Path]:
     root = base or get_runtime_dir()
     dirs = {
         "runtime": root,
+        "runs": root / "runs",
         "logs": root / "logs",
         "crashes": root / "crashes",
         "memory": root / "memory",
