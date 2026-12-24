@@ -139,12 +139,47 @@ def main() -> int:
     _stop_wake_listener = threading.Event()
     try:
         main_qml = _verify_runtime_assets(startup_log)
-        from PySide6.QtCore import QCoreApplication, QTimer, QUrl
+        from PySide6.QtCore import QAbstractNativeEventFilter, QCoreApplication, QTimer, QUrl
         from PySide6.QtGui import QIcon
         from PySide6.QtQml import QQmlApplicationEngine
         from PySide6.QtQuickControls2 import QQuickStyle
         from PySide6.QtWidgets import QApplication
         from ui.controller import NovaController
+
+        class _GlobalHotkeyFilter(QAbstractNativeEventFilter):
+            HOTKEY_ID = 0x4E56
+            WM_HOTKEY = 0x0312
+
+            def __init__(self, cb) -> None:
+                super().__init__()
+                self._cb = cb
+                self._registered = False
+
+            def register(self) -> None:
+                if os.name == "nt":
+                    try:
+                        self._registered = bool(ctypes.windll.user32.RegisterHotKey(None, self.HOTKEY_ID, 0x4006, 0x20))
+                    except Exception:
+                        self._registered = False
+
+            def unregister(self) -> None:
+                if os.name == "nt" and self._registered:
+                    try:
+                        ctypes.windll.user32.UnregisterHotKey(None, self.HOTKEY_ID)
+                    except Exception:
+                        pass
+                    self._registered = False
+
+            def nativeEventFilter(self, eventType, message):
+                if eventType in (b"windows_generic_MSG", b"windows_dispatcher_MSG"):
+                    try:
+                        msg = ctypes.cast(int(message), ctypes.POINTER(wintypes.MSG)).contents
+                        if msg.message == self.WM_HOTKEY and msg.wParam == self.HOTKEY_ID:
+                            self._cb()
+                            return True, 0
+                    except Exception:
+                        pass
+                return False, 0
 
         QQuickStyle.setStyle("Basic")
         app = QApplication(sys.argv)
@@ -155,6 +190,9 @@ def main() -> int:
             app.setWindowIcon(QIcon(str(ico_path)))
 
         ctrl = NovaController()
+        hotkey_filter = _GlobalHotkeyFilter(ctrl.toggleVoice)
+        hotkey_filter.register()
+        app.installNativeEventFilter(hotkey_filter)
         engine = QQmlApplicationEngine()
         qml_warnings: list[str] = []
 
@@ -251,6 +289,7 @@ def main() -> int:
 
         def _cleanup() -> None:
             _stop_wake_listener.set()
+            hotkey_filter.unregister()
             if k32 is not None and _activate_evt:
                 k32.SetEvent(_activate_evt)
             if tray is not None:

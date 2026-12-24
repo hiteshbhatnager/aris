@@ -11,13 +11,14 @@ Read this file **first** before modifying any code in `d:\ai projects\sky dive\`
 
 ## 2. Project Objective & Non-Negotiable Rules
 - Official app name: **NOVA** (`"Intelligence in motion."`). Do **not** revert to Alice, Ares, or Jarvis.
-- Backend/core modules remain **lightweight and stdlib-first** (`nova_engine`, `nova_backend`, `nova_browser`, `nova_credentials`, `nova_providers`, `nova_safety`, `nova_screen`, `nova_voice_stream`). **`PySide6==6.12.1`** is explicitly approved for the **Midnight Aurora** Qt Quick / QML presentation layer (`app/nova_qt.py` + `app/ui/`). Do **not** add paid services without explicit user approval.
-- **Never** hardcode individual user sentences, song names, or website-specific hacks to mask reasoning bugs. Build reusable tools and let Gemini reason over full context + live desktop observation.
+- Backend/core modules remain **lightweight and stdlib-first** (`nova_engine`, `nova_backend`, `nova_browser`, `nova_credentials`, `nova_providers`, `nova_ai_router`, `nova_safety`, `nova_screen`, `nova_voice_stream`). **`PySide6==6.12.1`** is explicitly approved for the **Midnight Aurora** Qt Quick / QML presentation layer (`app/nova_qt.py` + `app/ui/`). Do **not** add paid services without explicit user approval.
+- **Never** hardcode individual user sentences, song names, or website-specific hacks to mask reasoning bugs. Build reusable tools and let NOVA reason over full context + live desktop observation.
 - **Never** leave `return` statements inside `_drain_queue()`'s polling loop or bypass `try/finally` timer rescheduling.
 - **Never** call `self.hero_logo` or `self.sidebar_apps_lbl` without checking `is not None and winfo_exists()`.
 - **Never** drop a `WaveInRecorder` reference without calling `.abort()` — WinMM DMA writes into `self.buf` and GC use-after-free causes native `0xc0000005` crashes.
 - **Never** interpolate user speech, AI output, or window titles directly into PowerShell scripts. Always pass via environment variables (`$env:NOVA_*`).
-- **Never** pass `GEMINI_API_KEY` in URL query strings (`?key=`) or write/log any key material anywhere. Use `x-goog-api-key` HTTP header.
+- **Never** pass `GEMINI_API_KEY` or any API key in URL query strings (`?key=`) or write/log any key material anywhere (`nova_profiles.json`, `nova_usage.json`, `runs/nova_memory.sqlite`, logs). Use provider auth headers + Windows Credential Manager (`nova_credentials.py`).
+- **Never** probe multiple unrelated providers over HTTP to guess an API key's origin: always use local key-format detection (`detect_provider_from_key`), ask minimal inline user confirmation when ambiguous (`sk-...` / bare tokens), exclude local/custom/experimental endpoints (`SUPPORTED_PROVIDER_IDS`), filter incompatible models (`filter_compatible_models`), validate structured tool calling (`nova_probe_echo`), enforce free-first selection (`allow_paid_models=False` default), and never fabricate provider dollar credits/limits (`QuotaAndUsageManager`).
 - **Never** let `tests/test_nova_regressions.py` overwrite live `app/nova_prefs.json` — keep `nb.save_prefs` stubbed in tests.
 - **Never** add continuous idle `after()` redraw timers to `AnimatedNovaLogo` or `AudioWaveform` (idle CPU must stay `< 2%` of 1 core).
 - **Never** create new Markdown report files in the project root. Maintain **only**: `README.md`, `AGENTS.md`, `MEMORY.md`, `BUGS.md`.

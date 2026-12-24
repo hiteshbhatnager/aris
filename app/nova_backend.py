@@ -76,17 +76,10 @@ DEFAULT_STT_MODEL = "gemini-3.1-flash-lite"
 
 PROVIDER_OPTIONS = [
     "gemini:gemini-3.1-flash-lite",
-    "gemini:gemini-2.5-flash",
-    "fake:demo",
-    "openrouter:anthropic/claude-haiku-5.5",
-    "openai:gpt-5-mini",
-    "ollama:llava",
 ]
 
 STT_MODEL_OPTIONS = [
     "gemini-3.1-flash-lite",
-    "gemini-2.5-flash",
-    "gemini-2.0-flash",
 ]
 
 # Audio settings (configurable NOVA defaults — fast balanced endpoint)
@@ -304,10 +297,12 @@ DEFAULT_PREFS: dict = {
     "persistent_preferences": False,
     "confirm_destructive": True,
     "show_floating": True,
-    "show_overlay": True,
+    "show_overlay": False,
     "always_on_top": False,
     "sidebar_collapsed": False,
     "floating_opacity": 0.95,
+    "floating_x": -1,
+    "floating_y": -1,
     "animations_enabled": True,
     "minimize_to_tray": True,
     "close_to_tray": True,
@@ -1012,10 +1007,16 @@ def try_fast_local_command(
     dur = CURSOR_SPEED_S.get(cursor_speed, 0.16)
     visual = (automation_mode != "fast")
 
-    # Multi-step play on YouTube (MUST come before generic search/play!)
+    # Multi-step play on YouTube (MUST come before compound skip & generic search/play!)
     m_pyt = re.match(r"^(?:please\s+)?play\s+youtube\s+(?:for\s+)?(.+)$", raw, re.IGNORECASE)
     if m_pyt:
         return open_youtube_and_play(m_pyt.group(1).strip(), visual=visual, cursor_speed=cursor_speed, highlight=highlight, reuse_tab=reuse_tab)
+
+    # Compound multi-step commands must go to the AI reasoning planner rather than greedy single-regex matches
+    if not re.match(r"^(?:please\s+)?(?:type|write)\s+", raw, re.IGNORECASE) and re.search(
+        r"\b(?:and\s+then|then|and|aur|phir|after\s+that)\b", t
+    ):
+        return None
     m_ps = re.match(r"^(?:please\s+)?search\s+(?:on\s+)?spotify\s+(?:for\s+)?(.+)$", raw, re.IGNORECASE)
     if m_ps:
         q = m_ps.group(1).strip()
@@ -2116,24 +2117,114 @@ def activate_window_hwnd(hwnd: int) -> bool:
         return False
 
 
-def _build_gemini_tool_declarations() -> list[dict]:
-    """Generate official Gemini function_declarations directly from TOOL_REGISTRY."""
+def build_nova_tool_declarations() -> list[dict[str, Any]]:
+    """Generate clean OpenAPI/JSON-Schema declarations directly from TOOL_REGISTRY."""
     from nova_engine import ALLOWED_TOOL_NAMES, TOOL_REGISTRY
-    decls = []
-    for name in sorted(ALLOWED_TOOL_NAMES):
+    _action_hints = {
+        "scroll": "Direction: scroll down | scroll up | scroll to top | scroll to bottom",
+        "window_action": "Window command: minimize | maximize | minimize all | show desktop | close window | switch window",
+        "tab_action": "Tab command: new tab | close tab | next tab | previous tab | refresh page",
+        "media_action": "Media command: pause | resume | stop | next track | previous track | mute | volume up | volume down",
+        "system_info": "System query: system info | battery | ram usage | memory usage | my ip",
+    }
+    decls: list[dict[str, Any]] = []
+    for name in sorted(ALLOWED_TOOL_NAMES - {"vision_task", "speak_only"}):
         spec = TOOL_REGISTRY[name]
-        props: dict = {}
+        props: dict[str, Any] = {}
         req: list[str] = []
         if spec.required_arg:
             props[spec.required_arg] = {"type": "STRING", "description": f"{spec.required_arg} for {name}"}
             req.append(spec.required_arg)
         else:
-            props["action"] = {"type": "STRING", "description": f"Action argument for {name}"}
-        schema: dict = {"type": "OBJECT", "properties": props}
-        if req:
-            schema["required"] = req
+            props["action"] = {"type": "STRING", "description": _action_hints.get(name, f"Action argument for {name}")}
+            req.append("action")
+        schema: dict[str, Any] = {"type": "OBJECT", "properties": props, "required": req}
         decls.append({"name": name, "description": spec.description, "parameters": schema})
     return decls
+
+
+
+def execute_registered_tool(
+    tool_name: str,
+    args: dict[str, Any] | None = None,
+    *,
+    automation_mode: str = "visual",
+    cursor_speed: str = "fast",
+    highlight: bool = True,
+    reuse_tab: bool = True,
+) -> tuple[bool, str]:
+    """Validate and execute one NOVA TOOL_REGISTRY tool against the live OS/browser layer."""
+    from nova_engine import validate_tool_call
+    ok, err = validate_tool_call(tool_name, args or {})
+    if not ok:
+        return False, err
+    a = args or {}
+    t = tool_name.strip()
+    try:
+        if t in ("focus_tab", "activate_window"):
+            msg = focus_existing_tab_or_window(str(a.get("target") or ""))
+            reset_uia_cache()
+            return ("couldn't find" not in msg.lower()), msg
+        if t == "open_app":
+            msg = try_fast_local_command(f"open {a.get('target', '')}", automation_mode=automation_mode, cursor_speed=cursor_speed, highlight=highlight, reuse_tab=reuse_tab)
+            reset_uia_cache()
+            return (msg is not None), (msg or f"Could not find app {a.get('target', '')!r}.")
+        if t == "close_app":
+            msg = close_any_windows_app(str(a.get("target") or ""))
+            reset_uia_cache()
+            return (msg is not None and "isn't open" not in msg.lower()), (msg or f"App {a.get('target', '')!r} is not open.")
+        if t == "open_url":
+            open_url(str(a.get("target") or ""))
+            reset_uia_cache()
+            return True, f"Opened {a.get('target', '')}."
+        if t == "search_youtube":
+            q = str(a.get("query") or "")
+            if q.lower().startswith("search"):
+                msg = try_fast_local_command(q, automation_mode=automation_mode, cursor_speed=cursor_speed, highlight=highlight, reuse_tab=reuse_tab)
+            else:
+                reused, _ = navigate_in_existing_tab_or_open(f"https://www.youtube.com/results?search_query={urllib.parse.quote_plus(q)}", site="youtube", reuse_tab=reuse_tab)
+                msg = f'Searched YouTube{" (same tab)" if reused else ""} for "{q}".'
+            reset_uia_cache()
+            return True, str(msg or f'Searched YouTube for "{q}".')
+        if t == "play_youtube":
+            q = str(a.get("query") or "")
+            q_clean = re.sub(r"^(?:please\s+)?play\s+youtube\s+(?:for\s+)?", "", q, flags=re.IGNORECASE).strip() or q
+            msg = open_youtube_and_play(q_clean, visual=(automation_mode != "fast"), cursor_speed=cursor_speed, highlight=highlight, reuse_tab=reuse_tab)
+            reset_uia_cache()
+            return True, msg
+        if t == "search_spotify":
+            q = str(a.get("query") or "")
+            q_clean = re.sub(r"^(?:please\s+)?search\s+(?:on\s+)?spotify\s+(?:for\s+)?", "", q, flags=re.IGNORECASE).strip() or q
+            navigate_in_existing_tab_or_open(f"https://open.spotify.com/search/{urllib.parse.quote(q_clean)}", site="spotify", reuse_tab=reuse_tab)
+            reset_uia_cache()
+            return True, f'Searched Spotify for "{q_clean}".'
+        if t == "search_google":
+            q = str(a.get("query") or "")
+            q_clean = re.sub(r"^(?:please\s+)?search(?:\s+(?:on\s+)?google)?\s+(?:for\s+)?", "", q, flags=re.IGNORECASE).strip() or q
+            navigate_in_existing_tab_or_open(f"https://www.google.com/search?q={urllib.parse.quote_plus(q_clean)}", site="google", reuse_tab=reuse_tab)
+            reset_uia_cache()
+            return True, f'Searched Google for "{q_clean}".'
+        if t == "type_text":
+            msg = try_fast_local_command(f"type {a.get('text', '')}", automation_mode=automation_mode, cursor_speed=cursor_speed, highlight=highlight, reuse_tab=reuse_tab)
+            return bool(msg), (msg or "Typed text.")
+        if t == "system_info":
+            return True, get_system_info_summary(str(a.get("action") or "system info"))
+        if t == "media_action":
+            act = str(a.get("action") or "").strip().lower()
+            for kw in ("pause", "resume", "stop", "next", "previous"):
+                if act.startswith(kw):
+                    site = "youtube" if "youtube" in act else ("spotify" if "spotify" in act else "")
+                    return True, control_windows_media(kw, site)
+            msg = try_fast_local_command(act, automation_mode=automation_mode, cursor_speed=cursor_speed, highlight=highlight, reuse_tab=reuse_tab)
+            return bool(msg), (msg or f"Media action failed: {act}")
+        if t in ("scroll", "window_action", "tab_action"):
+            act = str(a.get("action") or a.get("direction") or "").strip()
+            msg = try_fast_local_command(act, automation_mode=automation_mode, cursor_speed=cursor_speed, highlight=highlight, reuse_tab=reuse_tab)
+            reset_uia_cache()
+            return bool(msg), (msg or f"Unsupported {t}: {act}")
+        return False, f"Tool {t!r} cannot be executed automatically."
+    except Exception as exc:
+        return False, f"{t} failed: {exc}"
 
 
 def call_gemini_function_calling(
@@ -2153,7 +2244,7 @@ def call_gemini_function_calling(
     payload = {
         "systemInstruction": {"parts": [{"text": system_text}]},
         "contents": [{"parts": [{"text": f"Environment: {unified_ctx_summary}\nUser: {user_goal}"}]}],
-        "tools": [{"functionDeclarations": _build_gemini_tool_declarations()}],
+        "tools": [{"functionDeclarations": build_nova_tool_declarations()}],
         "generationConfig": {"temperature": 0.1, "maxOutputTokens": 200},
     }
     data = _post_gemini_json(model, api_key, payload, timeout_s=12.0)

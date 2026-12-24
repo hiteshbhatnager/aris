@@ -22,7 +22,7 @@
   "task_context_memory": true,
   "confirm_destructive": true,
   "show_floating": true,
-  "show_overlay": true,
+  "show_overlay": false,
   "always_on_top": false,
   "sidebar_collapsed": false,
   "floating_opacity": 0.95,

@@ -12,7 +12,7 @@ ApplicationWindow {
     height: 640
     minimumWidth: 820
     minimumHeight: 540
-    visible: true
+    visible: !mainWin.ctrl.startMinimized
     title: "NOVA"
     color: Theme.bgMain
     flags: Qt.Window | Qt.FramelessWindowHint | Qt.WindowMinimizeButtonHint | Qt.WindowMaximizeButtonHint
@@ -225,6 +225,10 @@ ApplicationWindow {
     }
 
     FloatingWindow {
+        ctrl: mainWin.ctrl
+    }
+
+    SubtitleWindow {
         ctrl: mainWin.ctrl
     }
 

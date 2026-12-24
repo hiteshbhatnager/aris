@@ -15,7 +15,11 @@ NOVA is a lightweight, native Windows AI desktop assistant inspired by OpenAI Sk
 - Direct WinMM PCM16 microphone recording (`WaveInRecorder`) with 64-bit `ctypes` prototypes, GC pinning, full return-code checks, and automatic muted-mic skipping
 - Native Windows single-instance mutex (`CreateMutexW`) + local window activation (`signal_existing_instance()` via `PostMessageW`) preventing duplicate launches
 - Native Windows system tray icon (`app/nova_tray.py`, `Shell_NotifyIconW`) with dynamic status tooltips, full context menu, Explorer `TaskbarCreated` restart recovery, background minimize/close-to-tray settings, optional disable-mic-while-hidden, and clean `Exit NOVA`
-- Universal BYOK AI provider integration (`app/nova_providers.py` + `app/nova_credentials.py`): 17 documented providers (Gemini native, Anthropic native, OpenAI-compatible/local/custom), dynamic model discovery with pagination, Windows Credential Manager + DPAPI secure key storage (bound to provider + endpoint), independent model roles (`intelligence`, `automation`, `stt`, `vision`), multiple saved profiles (`app/nova_profiles.json`, metadata only), exponential backoff + jitter + `Retry-After`, and opt-in fallback (disabled by default)
+- Fully automatic API-key-only AI Models & Intelligent Task Routing (`app/nova_ai_router.py`, `app/nova_providers.py`, `app/ui/controller.py`, `app/ui/qml/pages/AIModelsPage.qml`, `app/nova_credentials.py`):
+  - **Simplified default UI:** API key input, Show/Hide button, **Connect Automatically**, **Add Another API Key**, **Remove Connected Key**, Connection status, and read-only Detected Provider / Task Routing / Quota & Usage summary (no manual provider/model/endpoint/role dropdowns).
+  - **Zero-network key detection (`detect_provider_from_key`):** detects `AIza` / `AQ.` (`gemini`), `sk-ant-` (`anthropic`), `sk-or-` (`openrouter`), `gsk_` (`groq`), `xai-` (`xai`), `sk-proj-` / `sk-svcacct-` / `sk-None-` (`openai`) locally without network calls; requests inline confirmation ONLY when ambiguous (`sk-...` / bare tokens) before contacting a single provider endpoint.
+  - **Protocol-complete multi-turn tool execution:** `GeminiNativeAdapter`, `AnthropicNativeAdapter`, and `OpenAICompatibleAdapter` (`gemini`, `openai`, `anthropic`, `deepseek`, `groq`, `xai`, `mistral`, `openrouter`) implement paginated discovery, incompatible-model filtering, `nova_probe_echo` tool-call probing, multi-turn `execute_tool_loop()`, `analyze_image()`, and provider-aware STT (`transcribe_with_router`). *(Live API end-to-end verified on Google Gemini; protocol/unit mocked on the remaining 7 providers.)*
+  - **Intelligent task-based routing & Free-First policy (`IntelligentModelRouter` + `QuotaAndUsageManager`):** routes `conversation`, `automation`, `screen_vision`, `stt`, and `planning` across multiple connected keys, captures official `Retry-After` / `x-ratelimit-*` / `anthropic-ratelimit-*` response headers alongside clearly labeled local request/token estimates (`settings/nova_usage.json`, never fabricating credits), switches safely on pre-action `429`/`503`/`402`, blocks paid/unknown-tier switches unless explicitly authorized (`allow_paid_models=False` default), and auto-migrates/heals legacy CredMan keys cleanly.
 - Native Windows `UIAutomationClient` reader (`observe_ui_elements()`, password-redacted, lazy persistent PowerShell worker `_PersistentUIAWorker`: **`196.4 ms` fresh**, `0.020 ms` cached, auto-invalidated after actions, clean shutdown)
 - Adaptive speech endpointing (`0.8 s` base silence, `+0.25 s` for longer sentences `>= 2.2 s`, `20 s` follow-up window, `10 s` initial timeout)
 - Cloud STT & intent reasoning via Gemini `gemini-3.1-flash-lite` REST API (`x-goog-api-key` header) with live desktop observation (`obs_summary`) and Hinglish/Hindi/English auto-detection
@@ -27,13 +31,13 @@ NOVA is a lightweight, native Windows AI desktop assistant inspired by OpenAI Sk
 - 30-min structured `TaskContext` persisted in local SQLite (`runs/nova_memory.sqlite`)
 - `ExecutionLoopGuard` (4 s rapid-duplicate blocker + 2-retry no-progress cap)
 - 236+ installed Windows app index (Start Menu `.lnk` + Store/UWP via `Get-StartApps`), native Win32 system info (battery, RAM, local IP), and env-var-safe PowerShell app closer/TTS
-- Global hotkey (`Ctrl + Shift + Space`), compact draggable `FloatingAssistant` (`420×96`), Diagnostics view, `runs/startup.log`, `runs/crash.log` (`faulthandler`), and Windows fatal error dialog
+- Global hotkey (`Ctrl + Shift + Space`), compact non-focus-stealing `FloatingWindow` (`48×48` idle circular mic → `140×44` active capsule w/ live RMS waveform + drag-position persistence), Diagnostics view, `logs/startup.log`, `crashes/crash.log` (`faulthandler`), and Windows fatal error dialog
 
 **Partially Implemented / Deferred:**
 - Wake-word detection is **cloud-backed opt-in** (not offline local wake-word; `faster-whisper`/`openwakeword` deferred on Python 3.14 Windows)
 - Normal Chrome/Edge profile extension (`browser_ext/`) requires manual 2-step load + `register_host.py <EXTENSION_ID>` (isolated headless Chrome CDP is verified)
 - Voice Agent Mode TTS room-acoustics echo guard (`0.95 s`) needs physical user test (`BUG-L3`)
-- Standalone `.exe` / Inno Setup installer packaging is evaluated & deferred (neither PyInstaller nor Inno Setup is installed; approval required before adding packaging dependencies)
+- Standalone Windows installer (`NOVA-Setup-v2.1.0-x64.exe`, `114.01 MB` via PyInstaller `6.22.3` + Inno Setup `6.7.3`) & portable ZIP (`NOVA-Portable-v2.1.0-x64.zip`, `175.04 MB`) built and verified against installed Desktop/Start Menu shortcuts and live launch (`BUG-A22`, `BUG-A25`)
 
 ---
 
@@ -61,8 +65,9 @@ Voice (WinMM PCM16, Intel Array)
 |---|---:|---|---|
 | `app/nova_app.py` | 2,522 | Main UI, `NovaApp`, `FloatingAssistant`, `ScreenOverlay`, `AudioWaveform`, single-instance mutex + activation, tray integration, `_drain_queue`, `_execute_commands` (`validate_action_consistency`), `_run_freefall_cli`, `main` | `tkinter`, `ctypes`, `faulthandler`, `nova_*` |
 | `app/nova_tray.py` | ~360 | Native Windows system tray (`NovaSystemTray`, `Shell_NotifyIconW`, 64-bit ctypes, pinned `WNDPROC`, `TaskbarCreated` recovery, `signal_existing_instance()`) | stdlib (`ctypes`, `threading`) |
-| `app/nova_credentials.py` | ~220 | Secure per-user credential store (Windows Credential Manager `CredWriteW`/`CredReadW`/`CredDeleteW` + DPAPI `CryptProtectData`/`CryptUnprotectData`), provider+endpoint binding, masking | stdlib (`ctypes`) |
-| `app/nova_providers.py` | ~520 | 17-provider adapter registry (Gemini native, Anthropic native, OpenAI-compatible, Ollama, Custom), dynamic paginated model discovery, redirect auth-stripping, backoff/jitter/`Retry-After`, roles, profiles, opt-in fallback | stdlib (`urllib`, `json`, `threading`) |
+| `app/nova_credentials.py` | ~325 | Secure per-user credential store (Windows Credential Manager `CredWriteW`/`CredReadW`/`CredDeleteW`/`CredEnumerateW` metadata-only + DPAPI), provider+endpoint binding, masking | stdlib (`ctypes`) |
+| `app/nova_providers.py` | ~1,960 | 8 UI-supported protocol-verified adapters (`gemini`, `openai`, `anthropic`, `deepseek`, `groq`, `xai`, `mistral`, `openrouter`) + internal adapters, paginated discovery, `http_json_request` header capture, incompatible-model filter (`filter_compatible_models`), simulated tool probe (`nova_probe_echo`), multi-turn `execute_tool_loop()`, `transcribe_audio()`, `analyze_image()`, `ProfileManager` (migration + free-first flag) | stdlib (`urllib`, `json`, `threading`) |
+| `app/nova_ai_router.py` | ~1,040 | Zero-network `detect_provider_from_key()`, `QuotaAndUsageManager` (`nova_usage.json` headers + local estimates), `IntelligentModelRouter` (`conversation`, `automation`, `screen_vision`, `stt`, `planning`), `connect_api_key_automatically()`, `execute_task_with_router()`, `transcribe_with_router()` | stdlib (`nova_*`) |
 | `app/nova_safety.py` | ~220 | Structured `ActionSafetyEvaluator` (evaluates tool+args+window+target), `is_credential_window()`, `is_prompt_injection_suspect()`, `UserTakeoverGuard` (physical mouse/keyboard priority vs injected input) | stdlib (`ctypes`, `threading`) |
 | `app/nova_screen.py` | ~140 | `AdaptiveScreenObserver` combining active window, browser summary & UIA with local SHA-256 change detection, pause/resume & credential-window exclusion | stdlib (`hashlib`, `nova_*`) |
 | `app/nova_voice_stream.py` | ~130 | Honest `select_voice_transport()` (free REST fallback by default vs opt-in paid streaming stubs) + `AutonomousLoopRunner` (verified bounded loop w/ takeover & safety checks) | stdlib (`nova_*`) |
@@ -100,26 +105,26 @@ Voice (WinMM PCM16, Intel Array)
 
 ## 5. Installation, Configuration & Launch
 
-**Prerequisites:**
-- Windows 11 + Python `3.14.x` at `C:\Python314\pythonw.exe`
-- Windows User environment variable: `GEMINI_API_KEY` (never committed or saved in project files)
+**Prerequisites (source mode only; Windows installer bundles Python & PySide6):**
+- Windows 11 + Python `3.14.x` (`C:\Python314\python.exe`) with `PySide6==6.12.1`
+- Optional BYOK API key configured in **AI Models** (stored securely via Windows Credential Manager / DPAPI) or Windows User environment variable (`GEMINI_API_KEY`)
 - Optional: Freefall v0.3.0 installed at `C:\Program Files\Freefall\`
 
 **Launch:**
-- Double-click **Nova** on Desktop (`C:\Users\HP\OneDrive\Desktop\Nova.lnk`, quoted args `"d:\ai projects\sky dive\app\nova_app.py"`)
-- Or terminal:
+- **Installed app:** Double-click **NOVA** on Desktop (`%USERPROFILE%\OneDrive\Desktop\NOVA.lnk`) or Start Menu (`NOVA`) -> `%LOCALAPPDATA%\Programs\NOVA\NOVA.exe`
+- **From source:**
   ```powershell
-  C:\Python314\pythonw.exe "d:\ai projects\sky dive\app\nova_app.py"
+  C:\Python314\pythonw.exe "d:\ai projects\sky dive\main.py"
   ```
 
 **Run Regression Tests:**
 ```powershell
-C:\Python314\python.exe "d:\ai projects\sky dive\tests\test_nova_regressions.py"
+C:\Python314\python.exe "d:\ai projects\sky dive\scripts\run_tests.py"
 ```
 
 **Troubleshooting:**
-- Silent startup issue? Check `runs\startup.log` (fatal errors also pop a Windows dialog).
-- Native crash? Check `runs\crash.log` (`faulthandler` dump) and Windows Event Viewer (Application Error).
+- Silent startup issue? Check `%LOCALAPPDATA%\NOVA\logs\startup.log` (installed/frozen mode) or `runtime\logs\startup.log` (source mode); fatal errors write a scrubbed report to `crashes\crash.log` and show a Windows `NOVA — Startup Error` dialog.
+- Native crash? Check `%LOCALAPPDATA%\NOVA\crashes\crash.log` (`faulthandler` dump) and Windows Event Viewer (Application Error).
 - Voice stalled? Click **Diagnostics → Reset Voice Engine**.
 - For bugs, architecture rules, and development history, see [AGENTS.md](AGENTS.md), [agent/MEMORY.md](agent/MEMORY.md), and [agent/BUGS.md](agent/BUGS.md).
 
@@ -146,5 +151,5 @@ C:\Python314\python.exe "d:\ai projects\sky dive\tests\test_nova_regressions.py"
   ```powershell
   python packaging/build_release.py
   ```
-- **First-launch onboarding:** No developer API key is required or bundled. Open **AI Models**, select a provider, enter your own API key (stored in Windows Credential Manager), click **Verify Key & Fetch Models**, select a discovered model, and click **Save & Activate**.
+- **First-launch onboarding:** No developer API key is required or bundled. Open **AI Models**, paste your API key (e.g. Gemini `AIza…`/`AQ.…`, OpenAI, Anthropic, Groq, OpenRouter, DeepSeek, Mistral, or xAI), confirm the provider only if the prefix is shared/ambiguous (`sk-…`), and click **Connect Automatically**. Keys are stored securely in Windows Credential Manager (never in JSON, logs, or SQLite).
 - **Contributing:** Run `python main.py --check` and `python scripts/run_tests.py` before opening a PR. Never commit API keys, logs, preferences, or SQLite memory.

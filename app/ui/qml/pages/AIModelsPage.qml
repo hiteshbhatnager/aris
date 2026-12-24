@@ -24,14 +24,14 @@ Item {
                 Layout.fillWidth: true
                 spacing: 2
                 Text {
-                    text: "AI Models & Providers (BYOK)"
+                    text: "AI Models"
                     color: Theme.textPrimary
                     font.family: Theme.fontFamily
                     font.pixelSize: Theme.textMd
                     font.weight: Font.DemiBold
                 }
                 Text {
-                    text: "Connect your own API key securely via Windows Credential Manager. Models are discovered dynamically from each provider's official API."
+                    text: "Paste an API key. NOVA detects the provider locally, validates compatible tool-calling models, and routes tasks automatically (free tier first)."
                     color: Theme.textSecondary
                     font.family: Theme.fontFamily
                     font.pixelSize: Theme.textXs
@@ -40,7 +40,7 @@ Item {
                 }
             }
 
-            // Provider & credentials card
+            // Simplified API-key-only connection card (no mandatory provider/model/endpoint pickers)
             Card {
                 Layout.fillWidth: true
                 padX: 18
@@ -50,64 +50,96 @@ Item {
                     width: parent.width
                     spacing: Theme.s3
 
-                    GridLayout {
+                    RowLayout {
                         Layout.fillWidth: true
-                        columns: 2
-                        rowSpacing: Theme.s3
-                        columnSpacing: Theme.s3
-
-                        Text { text: "Saved Profile"; color: Theme.textSecondary; font.family: Theme.fontFamily; font.pixelSize: Theme.textSm; Layout.preferredWidth: 130 }
-                        RowLayout {
+                        spacing: Theme.s2
+                        NovaTextField {
+                            id: keyField
                             Layout.fillWidth: true
+                            placeholderText: root.ctrl.byokHasSavedKey
+                                ? "Stored securely in Windows Credential Manager (paste new key to replace or add)"
+                                : "Paste API key (AIza…, AQ.…, sk-ant-…, sk-or-…, gsk_…, sk-…, xai-…)"
+                            echoMode: root.showKey ? TextInput.Normal : TextInput.Password
+                            text: root.ctrl.byokApiKeyInput
+                            enabled: !root.ctrl.byokBusy
+                            onTextEdited: root.ctrl.byokApiKeyInput = text
+                            Keys.onReturnPressed: if (!root.ctrl.byokBusy) root.ctrl.connectAutomatically()
+                        }
+                        ActionButton {
+                            text: root.showKey ? "Hide" : "Show"
+                            iconSource: Theme.iconsUrl + "eye.svg"
+                            onClicked: root.showKey = !root.showKey
+                        }
+                    }
+
+                    // Minimal inline provider confirmation (shown ONLY for ambiguous key formats before any HTTP request)
+                    Rectangle {
+                        visible: root.ctrl.byokNeedsProviderConfirm
+                        Layout.fillWidth: true
+                        implicitHeight: confirmCol.implicitHeight + 16
+                        radius: Theme.rSm
+                        color: Theme.surfaceElevated
+                        border.color: Theme.accent
+                        border.width: 1
+
+                        ColumnLayout {
+                            id: confirmCol
+                            anchors.fill: parent
+                            anchors.margins: 8
                             spacing: Theme.s2
-                            NovaComboBox {
+                            Text {
                                 Layout.fillWidth: true
-                                model: root.ctrl.byokProfileLabels
-                                currentIndex: root.ctrl.byokProfileIndex
-                                onActivated: function(idx) { root.ctrl.selectByokProfile(idx) }
+                                text: "Confirm provider for this ambiguous key before NOVA sends any request:"
+                                color: Theme.textPrimary
+                                font.family: Theme.fontFamily
+                                font.pixelSize: Theme.textXs
+                                font.weight: Font.Medium
+                                wrapMode: Text.Wrap
                             }
-                            ActionButton { text: "New"; onClicked: root.ctrl.newByokProfile() }
-                        }
-
-                        Text { text: "AI Provider"; color: Theme.textSecondary; font.family: Theme.fontFamily; font.pixelSize: Theme.textSm }
-                        NovaComboBox {
-                            Layout.fillWidth: true
-                            model: root.ctrl.byokProviderNames
-                            currentIndex: root.ctrl.byokProviderIndex
-                            onActivated: function(idx) { root.ctrl.selectByokProvider(idx) }
-                        }
-
-                        Text { text: "Profile Name"; color: Theme.textSecondary; font.family: Theme.fontFamily; font.pixelSize: Theme.textSm }
-                        NovaTextField {
-                            Layout.fillWidth: true
-                            placeholderText: "e.g. Personal Gemini"
-                            text: root.ctrl.byokProfileName
-                            onTextEdited: root.ctrl.byokProfileName = text
-                        }
-
-                        Text { text: "API Base URL"; color: Theme.textSecondary; font.family: Theme.fontFamily; font.pixelSize: Theme.textSm }
-                        NovaTextField {
-                            Layout.fillWidth: true
-                            placeholderText: "https://api.example.com/v1"
-                            text: root.ctrl.byokBaseUrl
-                            onTextEdited: root.ctrl.byokBaseUrl = text
-                        }
-
-                        Text { text: "API Key"; color: Theme.textSecondary; font.family: Theme.fontFamily; font.pixelSize: Theme.textSm }
-                        RowLayout {
-                            Layout.fillWidth: true
-                            spacing: Theme.s2
-                            NovaTextField {
-                                id: keyField
+                            Flow {
                                 Layout.fillWidth: true
-                                placeholderText: "Stored securely — never saved to JSON"
-                                echoMode: root.showKey ? TextInput.Normal : TextInput.Password
-                                text: root.ctrl.byokApiKeyInput
-                                onTextEdited: root.ctrl.byokApiKeyInput = text
+                                spacing: Theme.s2
+                                Repeater {
+                                    model: root.ctrl.byokConfirmCandidateNames
+                                    ActionButton {
+                                        text: modelData
+                                        variant: index === root.ctrl.byokConfirmSelectedIndex ? "primary" : "secondary"
+                                        enabled: !root.ctrl.byokBusy
+                                        onClicked: root.ctrl.selectConfirmProvider(index)
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // Explicit authorization prompt when free-tier status cannot be established
+                    Rectangle {
+                        visible: root.ctrl.byokNeedsPaidConsent
+                        Layout.fillWidth: true
+                        implicitHeight: paidCol.implicitHeight + 16
+                        radius: Theme.rSm
+                        color: Theme.surfaceElevated
+                        border.color: Theme.warning
+                        border.width: 1
+
+                        RowLayout {
+                            id: paidCol
+                            anchors.fill: parent
+                            anchors.margins: 8
+                            spacing: Theme.s3
+                            Text {
+                                Layout.fillWidth: true
+                                text: "Free-tier status could not be confirmed for these models. Connecting may incur provider charges."
+                                color: Theme.textPrimary
+                                font.family: Theme.fontFamily
+                                font.pixelSize: Theme.textXs
+                                wrapMode: Text.Wrap
                             }
                             ActionButton {
-                                text: root.showKey ? "Hide" : "Show"
-                                onClicked: root.showKey = !root.showKey
+                                text: "Allow Paid Models & Connect"
+                                variant: "primary"
+                                enabled: !root.ctrl.byokBusy
+                                onClicked: root.ctrl.authorizePaidAndConnect()
                             }
                         }
                     }
@@ -115,25 +147,57 @@ Item {
                     Flow {
                         Layout.fillWidth: true
                         spacing: Theme.s2
-                        ActionButton { text: "Verify Key & Fetch Models"; variant: "primary"; iconSource: Theme.iconsUrl + "key.svg"; onClicked: root.ctrl.verifyAndFetchModels() }
-                        ActionButton { text: "Refresh Models"; iconSource: Theme.iconsUrl + "refresh.svg"; onClicked: root.ctrl.verifyAndFetchModels() }
-                        ActionButton { text: "Cancel"; onClicked: root.ctrl.cancelByokRequest() }
-                        ActionButton { text: "Remove Key"; variant: "danger"; onClicked: root.ctrl.removeByokKey() }
+                        ActionButton {
+                            text: root.ctrl.byokBusy ? "Connecting…" : "Connect Automatically"
+                            variant: "primary"
+                            iconSource: Theme.iconsUrl + "key.svg"
+                            enabled: !root.ctrl.byokBusy
+                            onClicked: root.ctrl.connectAutomatically()
+                        }
+                        ActionButton {
+                            text: "Add Another API Key"
+                            variant: "secondary"
+                            iconSource: Theme.iconsUrl + "plus.svg"
+                            enabled: !root.ctrl.byokBusy
+                            onClicked: {
+                                root.ctrl.startAddAnotherKey()
+                                keyField.forceActiveFocus()
+                            }
+                        }
+                        ActionButton {
+                            text: "Remove Connected Key"
+                            variant: "danger"
+                            iconSource: Theme.iconsUrl + "trash.svg"
+                            enabled: !root.ctrl.byokBusy && (root.ctrl.byokHasConnectedKeys || root.ctrl.byokHasSavedKey)
+                            onClicked: root.ctrl.removeConnectedKey()
+                        }
                     }
 
-                    Text {
+                    Rectangle { Layout.fillWidth: true; height: 1; color: Theme.border }
+
+                    RowLayout {
                         Layout.fillWidth: true
-                        text: root.ctrl.byokStatusText
-                        color: root.ctrl.byokStatusColor
-                        font.family: Theme.fontFamily
-                        font.pixelSize: Theme.textXs
-                        font.weight: Font.Medium
-                        wrapMode: Text.Wrap
+                        spacing: 8
+                        Rectangle {
+                            width: 8
+                            height: 8
+                            radius: 4
+                            color: root.ctrl.byokStatusColor
+                        }
+                        Text {
+                            Layout.fillWidth: true
+                            text: root.ctrl.byokStatusText
+                            color: root.ctrl.byokStatusColor
+                            font.family: Theme.fontFamily
+                            font.pixelSize: Theme.textXs
+                            font.weight: Font.Medium
+                            wrapMode: Text.Wrap
+                        }
                     }
                 }
             }
 
-            // Dynamic model discovery & role assignment card
+            // Read-only Automatically Detected Provider, Selected Task Models & Quota/Usage Details
             Card {
                 Layout.fillWidth: true
                 padX: 18
@@ -143,61 +207,46 @@ Item {
                     width: parent.width
                     spacing: Theme.s3
 
-                    GridLayout {
+                    Text {
                         Layout.fillWidth: true
-                        columns: 2
-                        rowSpacing: Theme.s3
-                        columnSpacing: Theme.s3
+                        text: root.ctrl.byokDetectedProviderText
+                        color: Theme.textPrimary
+                        font.family: Theme.fontFamily
+                        font.pixelSize: Theme.textSm
+                        font.weight: Font.DemiBold
+                        wrapMode: Text.Wrap
+                    }
 
-                        Text { text: "Search Models"; color: Theme.textSecondary; font.family: Theme.fontFamily; font.pixelSize: Theme.textSm; Layout.preferredWidth: 130 }
-                        NovaTextField {
-                            Layout.fillWidth: true
-                            placeholderText: "Filter discovered models…"
-                            text: root.ctrl.byokModelFilter
-                            onTextEdited: root.ctrl.setByokModelFilter(text)
-                        }
-
-                        Text { text: "Model"; color: Theme.textSecondary; font.family: Theme.fontFamily; font.pixelSize: Theme.textSm }
-                        RowLayout {
-                            Layout.fillWidth: true
-                            spacing: Theme.s2
-                            NovaComboBox {
-                                Layout.fillWidth: true
-                                enabled: root.ctrl.byokDiscoveredModels.length > 0 || root.ctrl.byokManualModel
-                                editable: root.ctrl.byokManualModel
-                                model: root.ctrl.byokDiscoveredModels
-                                onActivated: function(idx) { root.ctrl.selectByokModel(idx) }
-                                onEditTextChanged: if (root.ctrl.byokManualModel) root.ctrl.byokSelectedModel = editText
+                    // Read-only connected keys list (click to focus usage or remove specific key)
+                    Flow {
+                        visible: root.ctrl.byokConnectedKeys.length > 0
+                        Layout.fillWidth: true
+                        spacing: Theme.s2
+                        Repeater {
+                            model: root.ctrl.byokConnectedKeys
+                            ActionButton {
+                                text: modelData.provider + " · " + modelData.model
+                                variant: modelData.selected ? "primary" : "secondary"
+                                iconSource: Theme.iconsUrl + "cpu.svg"
+                                onClicked: root.ctrl.selectConnectedKey(modelData.profile_id)
                             }
-                            ActionButton { text: "Test Model"; onClicked: root.ctrl.testByokModel() }
-                        }
-
-                        Text { text: "Assign Role"; color: Theme.textSecondary; font.family: Theme.fontFamily; font.pixelSize: Theme.textSm }
-                        RowLayout {
-                            Layout.fillWidth: true
-                            spacing: Theme.s2
-                            NovaComboBox {
-                                Layout.fillWidth: true
-                                model: ["Main Intelligence", "Computer Automation", "Speech Recognition", "Vision"]
-                                currentIndex: root.ctrl.byokRoleIndex
-                                onActivated: function(idx) { root.ctrl.byokRoleIndex = idx }
-                            }
-                            ActionButton { text: "Save & Activate"; variant: "primary"; onClicked: root.ctrl.saveAndActivateByok() }
                         }
                     }
 
-                    ToggleSwitch {
-                        Layout.fillWidth: true
-                        checked: root.ctrl.byokManualModel
-                        label: "Allow manual model ID entry"
-                        description: "Use only for providers without a public model-listing API (e.g. Perplexity)."
-                        onToggled: function(c) { root.ctrl.byokManualModel = c }
+                    Rectangle { Layout.fillWidth: true; height: 1; color: Theme.border }
+
+                    Text {
+                        text: "Automatic Task Selection (Read-Only)"
+                        color: Theme.textSecondary
+                        font.family: Theme.fontFamily
+                        font.pixelSize: Theme.textXs
+                        font.weight: Font.DemiBold
                     }
 
                     Text {
                         Layout.fillWidth: true
-                        text: root.ctrl.byokCapabilitiesText
-                        color: Theme.textDim
+                        text: root.ctrl.byokActiveModelsText
+                        color: Theme.textPrimary
                         font.family: Theme.monoFamily
                         font.pixelSize: Theme.textXs
                         wrapMode: Text.Wrap
@@ -205,12 +254,21 @@ Item {
 
                     Rectangle { Layout.fillWidth: true; height: 1; color: Theme.border }
 
-                    ToggleSwitch {
+                    Text {
+                        text: "Quota & Usage (Read-Only)"
+                        color: Theme.textSecondary
+                        font.family: Theme.fontFamily
+                        font.pixelSize: Theme.textXs
+                        font.weight: Font.DemiBold
+                    }
+
+                    Text {
                         Layout.fillWidth: true
-                        checked: root.ctrl.byokFallbackEnabled
-                        label: "Enable optional fallback provider"
-                        description: "Off by default. Fallback shares task context and may incur provider charges."
-                        onToggled: function(c) { root.ctrl.setByokFallbackEnabled(c) }
+                        text: root.ctrl.byokUsageText
+                        color: Theme.textDim
+                        font.family: Theme.monoFamily
+                        font.pixelSize: Theme.textXs
+                        wrapMode: Text.Wrap
                     }
                 }
             }

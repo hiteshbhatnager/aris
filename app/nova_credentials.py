@@ -274,3 +274,52 @@ def has_credential(profile_id: str) -> bool:
         return False
     dll.CredFree(cred_ptr)
     return True
+
+
+def list_stored_profile_metadata() -> list[tuple[str, dict[str, str]]]:
+    """List saved NOVA profile IDs and bound metadata WITHOUT ever returning secret keys."""
+    with _mem_lock:
+        if _mem_mode:
+            out: list[tuple[str, dict[str, str]]] = []
+            for target, entry in _mem_store.items():
+                if not target.startswith(TARGET_PREFIX):
+                    continue
+                pid = target[len(TARGET_PREFIX):]
+                try:
+                    meta = json.loads(entry.get("meta") or "{}")
+                except Exception:
+                    meta = {}
+                if isinstance(meta, dict):
+                    out.append((pid, {str(k): str(v) for k, v in meta.items()}))
+            return out
+
+    if os.name != "nt":
+        return []
+
+    dll = ctypes.windll.advapi32
+    dll.CredEnumerateW.argtypes = [wintypes.LPCWSTR, wintypes.DWORD, ctypes.POINTER(wintypes.DWORD), ctypes.POINTER(ctypes.POINTER(ctypes.POINTER(_CREDENTIALW)))]
+    dll.CredEnumerateW.restype = wintypes.BOOL
+    dll.CredFree.argtypes = [ctypes.c_void_p]
+    dll.CredFree.restype = None
+
+    count = wintypes.DWORD(0)
+    creds_ptr = ctypes.POINTER(ctypes.POINTER(_CREDENTIALW))()
+    if not dll.CredEnumerateW(f"{TARGET_PREFIX}*", 0, ctypes.byref(count), ctypes.byref(creds_ptr)):
+        return []
+    out: list[tuple[str, dict[str, str]]] = []
+    try:
+        for idx in range(int(count.value)):
+            c = creds_ptr[idx].contents
+            tname = str(c.TargetName or "")
+            if not tname.startswith(TARGET_PREFIX):
+                continue
+            pid = tname[len(TARGET_PREFIX):]
+            try:
+                meta = json.loads(c.Comment or "{}")
+            except Exception:
+                meta = {}
+            if isinstance(meta, dict):
+                out.append((pid, {str(k): str(v) for k, v in meta.items()}))
+        return out
+    finally:
+        dll.CredFree(creds_ptr)

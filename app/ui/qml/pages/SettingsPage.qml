@@ -189,6 +189,12 @@ Item {
                         }
                         ToggleSwitch {
                             Layout.fillWidth: true
+                            label: "Show optional subtitles separately"
+                            checked: root.ctrl.showSubtitleOverlay
+                            onToggled: function(c) { root.ctrl.setPref("show_overlay", c) }
+                        }
+                        ToggleSwitch {
+                            Layout.fillWidth: true
                             label: "Keep main window always on top"
                             checked: root.ctrl.getPrefBool("always_on_top", false)
                             onToggled: function(c) { root.ctrl.setPref("always_on_top", c) }
