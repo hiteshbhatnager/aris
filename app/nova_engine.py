@@ -33,7 +33,7 @@ WAKE_WORD_DISPLAY_LIST = ("Nova", "Hey Nova", "Hello Nova", "OK Nova", "नो�
 # Strict activation prefix matcher (never accepts unrelated words, never strips mid-command 'Nova')
 _WAKE_PREFIX_RE = re.compile(
     r"^\s*(?:hey|hi|ok|okay|hello|yo|arey|sun|suno|हे|है|सुनो)?[\s,.:!?-]*"
-    r"(?:nova|noova|nowa|नोवा)"
+    r"(?:nova|noova|nowa|नोवा)(?:[\s,.:!?-]+ji)?"
     r"(?:[\s,.:!?-]+(.*)|$)",
     re.IGNORECASE,
 )
@@ -651,6 +651,7 @@ TOOL_REGISTRY: dict[str, ToolSpec] = {
     "window_action": ToolSpec("window_action", "Minimize, maximize, switch, or close window", "low"),
     "tab_action": ToolSpec("tab_action", "Open, close, switch, refresh, or reopen tab", "low"),
     "type_text": ToolSpec("type_text", "Type Unicode text into active control", "medium", "text"),
+    "press_key": ToolSpec("press_key", "Press a keyboard key or shortcut combination (e.g. 'win', 'win+s', 'ctrl+c', 'alt+tab', 'enter', 'escape', 'up')", "low", "keys"),
     "media_action": ToolSpec("media_action", "Play/pause, mute, volume up/down", "low"),
     "system_info": ToolSpec("system_info", "Read battery, RAM, CPU, or network status", "low"),
     "shell_command": ToolSpec("shell_command", "Arbitrary shell execution (blocked)", "high", "command"),
@@ -680,6 +681,11 @@ def classify_command_to_tool(command: str) -> tuple[str, dict[str, str]]:
     if re.match(r"^(?:please\s+)?(?:focus\s+tab|switch\s+to\s+tab|go\s+to\s+open\s+tab|activate)\s+", t):
         tgt = re.sub(r"^(?:please\s+)?(?:focus\s+tab|switch\s+to\s+tab|go\s+to\s+open\s+tab|activate)\s+", "", t).strip()
         return "focus_tab", {"target": tgt}
+    if re.fullmatch(r"(?:please\s+)?(?:open|show|press|hit|toggle|khole|kholo)\s+(?:the\s+)?(?:start\s+menu|windows\s+(?:key|menu)|win\s+key)|start\s+menu\s+(?:kholo|khol\s+do)", t):
+        return "press_key", {"keys": "win"}
+    m_pk = re.match(r"^(?:please\s+)?(?:press|hit|tap|push)\s+(?:the\s+)?(.+?)(?:\s+key|\s+button|\s+shortcut)?$", t)
+    if m_pk:
+        return "press_key", {"keys": m_pk.group(1).strip()}
     m_open = re.match(r"^(?:please\s+)?(?:open|launch|start|go\s+to)\s+(.+)$", t)
     if m_open:
         return "open_app", {"target": m_open.group(1).strip()}

@@ -52,7 +52,14 @@ Window {
         }
     }
 
-    Component.onCompleted: clampAndPosition()
+    onXChanged: win.ctrl.updateFloatingBounds(win.x, win.y, win.width, win.height)
+    onYChanged: win.ctrl.updateFloatingBounds(win.x, win.y, win.width, win.height)
+    onWidthChanged: win.ctrl.updateFloatingBounds(win.x, win.y, win.width, win.height)
+    onHeightChanged: win.ctrl.updateFloatingBounds(win.x, win.y, win.width, win.height)
+    Component.onCompleted: {
+        clampAndPosition()
+        win.ctrl.updateFloatingBounds(win.x, win.y, win.width, win.height)
+    }
 
     Rectangle {
         id: capsule

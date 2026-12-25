@@ -214,6 +214,18 @@ def main() -> int:
             raise RuntimeError(detail)
 
         main_win = engine.rootObjects()[0]
+
+        # Load overlay/floating windows independently (NO transientParent to main_win) so
+        # minimizing or hiding NOVA's main window on Windows NEVER hides the compact widget.
+        for aux_name in ("FloatingWindow.qml", "SubtitleWindow.qml", "NovaCursorWindow.qml"):
+            aux_path = _UI_DIR / "qml" / aux_name
+            if aux_path.is_file():
+                engine.setInitialProperties({"ctrl": ctrl})
+                engine.load(QUrl.fromLocalFile(str(aux_path)))
+        for _w in app.topLevelWindows():
+            if _w is not main_win and _w.transientParent() is not None:
+                _w.setTransientParent(None)
+
         ctrl.showMainRequested.connect(lambda: _bring_window_to_front(main_win))
         ctrl.hideMainRequested.connect(main_win.hide)
         ctrl.exitRequested.connect(app.quit)

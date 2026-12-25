@@ -10,6 +10,7 @@ import os
 import sys
 import tempfile
 import threading
+import time
 import urllib.error
 import urllib.request
 from email.message import Message
@@ -536,13 +537,13 @@ def run_quota_routing_and_controller_tests() -> None:
 
             # Qt NovaController + simplified QML page check (isolated runtime dir, zero real audio/network)
             sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "app"))
-            from PySide6.QtCore import QCoreApplication
+            from PySide6.QtWidgets import QApplication
             import nova_backend as nb
             import ui.controller as nctrl
 
             orig_prefs, orig_runs, orig_prof, orig_use = nb.save_prefs, nb.RUNS_DIR, nprov.PROFILES_PATH, nrouter.USAGE_PATH
             orig_mics, orig_mute = nb.list_wavein_devices, nb.get_muted_mic_prefixes
-            app_qt = QCoreApplication.instance() or QCoreApplication([])
+            app_qt = QApplication.instance() or QApplication([])
             try:
                 nb.save_prefs = lambda _p: None
                 nb.RUNS_DIR = td_p / "runs"
@@ -567,9 +568,61 @@ def run_quota_routing_and_controller_tests() -> None:
                 assert_true("QML_has_add_another", "Add Another API Key" in qml_txt)
                 assert_true("QML_has_remove_key", "Remove Connected Key" in qml_txt)
                 assert_true("QML_no_manual_provider_combo", "Supported Provider" not in qml_txt)
-                assert_true("FLT_exact_dims", "width: isActive ? 140 : 48" in flt_txt and "height: isActive ? 44 : 48" in flt_txt)
+                assert_eq("FLT_exact_dims", "width: isActive ? 140 : 48" in flt_txt and "height: isActive ? 44 : 48" in flt_txt, True)
                 assert_true("FLT_no_logo_or_title", "nova_mark" not in flt_txt and "NOVA" not in flt_txt.replace('title: "NOVA Floating"', ""))
-                assert_true("SUB_separate_window", "showSubtitleOverlay" in sub_txt and "WindowTransparentForInput" in sub_txt)
+                main_qml_txt = (Path(__file__).resolve().parent.parent / "app" / "ui" / "qml" / "Main.qml").read_text(encoding="utf-8")
+                assert_true("MAIN_no_child_floating", "FloatingWindow {" not in main_qml_txt and "NovaCursorWindow {" not in main_qml_txt)
+
+                # Win32 visibility & under-widget SubtitleWindow regression:
+                # minimizing/hiding main window MUST keep independent FloatingWindow & SubtitleWindow visible!
+                import ctypes
+                from PySide6.QtCore import QTimer, QUrl
+                from PySide6.QtQml import QQmlApplicationEngine
+                from PySide6.QtWidgets import QApplication
+                qapp = QApplication.instance() or QApplication([])
+                qeng = QQmlApplicationEngine()
+                qeng.setInitialProperties({"ctrl": ctrl})
+                qeng.load(QUrl.fromLocalFile(str(Path(__file__).resolve().parent.parent / "app" / "ui" / "qml" / "Main.qml")))
+                qeng.setInitialProperties({"ctrl": ctrl})
+                qeng.load(QUrl.fromLocalFile(str(Path(__file__).resolve().parent.parent / "app" / "ui" / "qml" / "FloatingWindow.qml")))
+                qeng.setInitialProperties({"ctrl": ctrl})
+                qeng.load(QUrl.fromLocalFile(str(Path(__file__).resolve().parent.parent / "app" / "ui" / "qml" / "SubtitleWindow.qml")))
+                top_map = {w.title(): w for w in qapp.topLevelWindows() if w.title() in ("NOVA", "NOVA Floating", "NOVA Subtitles")}
+                mw, fw, sw = top_map["NOVA"], top_map["NOVA Floating"], top_map["NOVA Subtitles"]
+                assert_eq("FLT_no_transient_parent", fw.transientParent(), None)
+                assert_eq("SUB_no_transient_parent", sw.transientParent(), None)
+                state_res = {"ok": False, "sub_hidden_idle": False, "sub_shown_transcribe": False, "sub_under_widget": False, "sub_cleared_stop": False}
+                def _verify_min():
+                    try:
+                        mw.showMinimized()
+                        qapp.processEvents()
+                        vis_min = bool(ctypes.windll.user32.IsWindowVisible(int(fw.winId()))) if os.name == "nt" else fw.isVisible()
+                        mw.hide()
+                        qapp.processEvents()
+                        vis_hide = bool(ctypes.windll.user32.IsWindowVisible(int(fw.winId()))) if os.name == "nt" else fw.isVisible()
+                        state_res["ok"] = (vis_min and vis_hide)
+                        state_res["sub_hidden_idle"] = (not sw.isVisible())
+                        ctrl._set_widget_caption("Transcribing…")
+                        qapp.processEvents()
+                        state_res["sub_shown_transcribe"] = bool(sw.isVisible() and ctrl.widgetCaption == "Transcribing…")
+                        # SubtitleWindow sits cleanly right below (or flipped above near bottom edge) FloatingWindow
+                        state_res["sub_under_widget"] = bool(
+                            sw.y() >= fw.y() + fw.height() or (sw.y() + sw.height() <= fw.y())
+                        )
+                        ctrl.stopAll()
+                        qapp.processEvents()
+                        state_res["sub_cleared_stop"] = bool((not sw.isVisible()) and ctrl.widgetCaption == "")
+                    finally:
+                        mw.close(); fw.close(); sw.close()
+                        qapp.quit()
+                QTimer.singleShot(180, _verify_min)
+                qapp.exec()
+                assert_eq("FLT_stays_visible_when_main_minimized_or_hidden", state_res["ok"], True)
+                assert_eq("SUB_hidden_when_idle", state_res["sub_hidden_idle"], True)
+                assert_eq("SUB_visible_on_transcribing", state_res["sub_shown_transcribe"], True)
+                assert_eq("SUB_positioned_adjacent_to_widget", state_res["sub_under_widget"], True)
+                assert_eq("SUB_cleared_on_stop", state_res["sub_cleared_stop"], True)
+                assert_true("SUB_separate_window", "showSubtitleOverlay" in sub_txt and "WindowTransparentForInput" in sub_txt and "widgetCaption" in sub_txt)
                 assert_eq("COMPOUND_bypasses_fast_local", nb.try_fast_local_command("open youtube and check battery"), None)
                 assert_eq("DEFAULT_subtitle_overlay_off", ctrl.showSubtitleOverlay, False)
                 assert_true("NO_OLD_LOCAL_HANDLER_MSG", "no direct local handler" not in Path(nctrl.__file__).read_text(encoding="utf-8").lower())
@@ -652,6 +705,173 @@ def run_quota_routing_and_controller_tests() -> None:
                     # Manual stop shuts down continuous session cleanly
                     ctrl.toggleVoice()
                     assert_eq("VOICE_manual_stop_ends_session", (ctrl._voice_session_active, ctrl.micActive, ctrl.fsm.state), (False, False, ne.VoiceState.IDLE))
+
+                    # Strict wake-word gating (require_wake=True default):
+                    # 1) Speech without "Hey NOVA" / "NOVA" is ignored cleanly without running commands or polluting memory
+                    ctrl.toggleVoice()
+                    assert_eq("WAKE_default_required", ctrl.getPrefBool("require_wake", True), True)
+                    with patch.object(ctrl, "_run_command_bg", side_effect=AssertionError("Must ignore speech without Hey NOVA!")):
+                        ctrl._mic_active = False
+                        ctrl._is_busy = False
+                        ctrl._handle_event("voice_stt_done", {"gen": ctrl.fsm.session_gen, "heard": "open YouTube right now", "commands": ["open YouTube"], "reply": ""})
+                    assert_eq("WAKE_no_prefix_ignored_busy", ctrl.isBusy, False)
+                    assert_eq("WAKE_no_prefix_logged_ignored", ctrl._activity[0]["status"], "ignored")
+                    ctrl._on_resume_timer()
+                    assert_eq("WAKE_ignored_keeps_listening", ctrl.micActive, True)
+
+                    # 2) Bare "Hey NOVA" arms briefly for the next utterance, runs it once, then disarms!
+                    ctrl._mic_active = False
+                    ctrl._is_busy = False
+                    ctrl._handle_event("voice_stt_done", {"gen": ctrl.fsm.session_gen, "heard": "Hey NOVA", "commands": [], "reply": ""})
+                    assert_true("WAKE_bare_arms_window", ctrl._wake_armed_until > time.monotonic())
+                    ctrl._on_resume_timer()
+                    assert_eq("WAKE_bare_resumes_mic", ctrl.micActive, True)
+                    with patch.object(nb, "try_fast_local_command", return_value="Opened TestApp") as m_arm_run:
+                        ctrl._mic_active = False
+                        ctrl._is_busy = False
+                        ctrl._handle_event("voice_stt_done", {"gen": ctrl.fsm.session_gen, "heard": "open TestApp", "commands": ["open TestApp"], "reply": ""})
+                        deadline = time.monotonic() + 1.5
+                        while time.monotonic() < deadline and not m_arm_run.called:
+                            ctrl._drain_queue(); QApplication.processEvents(); time.sleep(0.02)
+                        ctrl._drain_queue()
+                        assert_eq("WAKE_armed_executes_followup", m_arm_run.called, True)
+                    assert_eq("WAKE_armed_consumed_after_cmd", ctrl._wake_armed_until, 0.0)
+                    ctrl.toggleVoice()
+
+                    # Duplicate stutter collapse + rapid echo suppression + repeatable scroll preserved
+                    assert_eq("DEDUPE_same_turn_open_youtube", ctrl._normalize_command_steps(["open YouTube", "open YouTube"], ""), ["open YouTube"])
+                    assert_eq("DEDUPE_preserves_scroll_repeat", ctrl._normalize_command_steps(["scroll down", "scroll down"], ""), ["scroll down", "scroll down"])
+
+                    # Multi-step fast commands run cleanly without redundant 2nd LLM round-trip
+                    seen_fast = []
+                    def _fake_fast(cmd_txt, **kw):
+                        seen_fast.append(cmd_txt)
+                        return f"Ran {cmd_txt}"
+                    ctrl.toggleVoice()
+                    g_multi = ctrl.fsm.session_gen
+                    ctrl._mic_active = False
+                    ctrl._is_busy = False
+                    with patch.object(nb, "try_fast_local_command", side_effect=_fake_fast), \
+                         patch.object(nrouter, "execute_task_with_router", side_effect=AssertionError("Must not call 2nd LLM for fast steps!")):
+                        ctrl._handle_event("voice_stt_done", {"gen": g_multi, "heard": "Hey NOVA, open YouTube and scroll down", "commands": ["open YouTube", "open YouTube", "scroll down"], "reply": ""})
+                        deadline = time.monotonic() + 2.0
+                        while time.monotonic() < deadline and (ctrl.isBusy or len(seen_fast) < 2):
+                            ctrl._drain_queue()
+                            QApplication.processEvents()
+                            time.sleep(0.02)
+                        ctrl._drain_queue()
+                    assert_eq("MULTI_fast_deduped_and_ran_both", seen_fast, ["open YouTube", "scroll down"])
+                    assert_eq("CAPTION_reflects_last_step", ctrl.widgetCaption, "scroll down")
+
+                    # Rapid repeat of "open YouTube" within dedupe window is safely skipped without sticking
+                    with patch.object(ctrl, "_run_command_bg", side_effect=AssertionError("Must skip rapid echo duplicate!")):
+                        ctrl._handle_event("voice_stt_done", {"gen": ctrl.fsm.session_gen, "heard": "Hey NOVA, open YouTube", "commands": ["open YouTube"], "reply": ""})
+                    assert_eq("ECHO_skip_not_busy", ctrl.isBusy, False)
+                    ctrl._on_resume_timer()
+                    assert_eq("ECHO_skip_resumes_mic", ctrl.micActive, True)
+
+                    # Busy watchdog timeout cleanly recovers stuck execution & resumes listening
+                    ctrl._mic_active = False
+                    ctrl._is_busy = True
+                    ctrl._byok_exec_cancel = threading.Event()
+                    cancel_ref = ctrl._byok_exec_cancel
+                    ctrl._busy_watchdog_gen = ctrl.fsm.session_gen
+                    ctrl._on_busy_watchdog_timeout()
+                    assert_eq("WATCHDOG_cancels_and_unlocks", (cancel_ref.is_set(), ctrl.isBusy, ctrl.widgetCaption), (True, False, ""))
+                    ctrl._on_resume_timer()
+                    assert_eq("WATCHDOG_resumes_listening", ctrl.micActive, True)
+
+                    # Shell command block on voice session must NOT leave _is_busy stuck True
+                    ctrl._mic_active = False
+                    ctrl._is_busy = True
+                    ctrl._handle_event("voice_stt_done", {"gen": ctrl.fsm.session_gen, "heard": "NOVA powershell whoami", "commands": ["powershell whoami"], "reply": ""})
+                    assert_eq("SHELL_block_unlocks_busy", ctrl.isBusy, False)
+
+                    # Full keyboard control: press_key declared, Start menu & hotkeys send real VK codes
+                    tool_names = {d["name"] for d in nb.build_nova_tool_declarations()}
+                    assert_true("TOOL_has_press_key", "press_key" in tool_names)
+                    sent_vks = []
+                    with patch.object(nb, "win32_send_vks", side_effect=lambda vks: sent_vks.append(list(vks))):
+                        res_start = nb.try_fast_local_command("open Start menu", automation_mode="fast")
+                        assert_true("KEY_open_start_menu", res_start is not None and "start menu" in res_start.lower())
+                        res_hotkey = nb.try_fast_local_command("press Alt+Tab", automation_mode="fast")
+                        assert_true("KEY_hotkey_alt_tab", res_hotkey is not None and "pressed" in res_hotkey.lower())
+                        ok_tool, msg_tool = nb.execute_registered_tool("press_key", {"keys": "win+r"})
+                        assert_eq("KEY_tool_press_win_r", ok_tool, True)
+                    assert_eq("KEY_sent_vk_sequences", sent_vks, [[0x5B], [0x12, 0x09], [0x5B, ord("R")]])
+
+                    # Native Start Menu / Store apps (Instagram & WhatsApp) beat browser URLs unless browser requested
+                    orig_loaded = nb._APP_INDEX_LOADED
+                    orig_sm = dict(nb._START_MENU_APPS)
+                    orig_uwp = dict(nb._UWP_APPS)
+                    try:
+                        nb._APP_INDEX_LOADED = True
+                        nb._START_MENU_APPS.clear()
+                        nb._UWP_APPS.clear()
+                        nb._UWP_APPS.update({
+                            "instagram": "Facebook.InstagramBeta_8xx8rvfyw5nnt!App",
+                            "whatsapp": "5319275A.WhatsAppDesktop_cv1g1gvanyjgm!App",
+                        })
+                        launched = []
+                        fake_wins = [{"hwnd": 111, "title": "Instagram - Google Chrome", "process": "chrome", "is_minimized": False, "rect": (0, 0, 800, 600), "position": "main"}]
+                        with patch.object(nb, "observe_desktop_state", return_value={"visible_windows": fake_wins}), \
+                             patch.object(nb.subprocess, "Popen", side_effect=lambda cmd, **kw: launched.append(list(cmd))), \
+                             patch.object(nb, "open_url", side_effect=AssertionError("Must not open browser URL when Store app requested!")), \
+                             patch.object(nb, "navigate_in_existing_tab_or_open", side_effect=AssertionError("Must not reuse browser tab for Start Menu app!")):
+                            r_ig = nb.try_fast_local_command("open Instagram from the Start menu, not in the browser", automation_mode="fast")
+                            r_wa = nb.try_fast_local_command("open WhatsApp from the Start menu", automation_mode="fast")
+                            r_wa2 = nb.try_fast_local_command("open WhatsApp", automation_mode="fast")
+                        assert_true("START_IG_launched_uwp", r_ig is not None and "instagram" in r_ig.lower())
+                        assert_true("START_WA_launched_uwp", r_wa is not None and "whatsapp" in r_wa.lower() and r_wa2 is not None)
+                        assert_eq("START_popen_args", launched, [
+                            ["explorer.exe", r"shell:AppsFolder\Facebook.InstagramBeta_8xx8rvfyw5nnt!App"],
+                            ["explorer.exe", r"shell:AppsFolder\5319275A.WhatsAppDesktop_cv1g1gvanyjgm!App"],
+                            ["explorer.exe", r"shell:AppsFolder\5319275A.WhatsAppDesktop_cv1g1gvanyjgm!App"],
+                        ])
+                        # Browser-explicit request still opens web URL cleanly
+                        with patch.object(nb, "navigate_in_existing_tab_or_open", return_value=(False, "new")) as m_nav:
+                            r_ig_web = nb.try_fast_local_command("open Instagram in Chrome", automation_mode="fast", reuse_tab=True)
+                            assert_true("BROWSER_explicit_ig", r_ig_web is not None and m_nav.called)
+                        # Non-indexed Start menu explicit request uses Win+type+Enter fallback (never browser)
+                        sm_keys, sm_typed = [], []
+                        with patch.object(nb, "win32_send_vks", side_effect=lambda vks: sm_keys.append(list(vks))), \
+                             patch.object(nb, "win32_type_unicode", side_effect=lambda tx: sm_typed.append(tx)), \
+                             patch.object(nb, "open_url", side_effect=AssertionError("Must not fallback to browser!")):
+                            r_sm_fb = nb.try_fast_local_command("open MyCustomApp from the Start menu, not in the browser", automation_mode="fast")
+                            assert_true("START_MENU_search_fallback_ok", r_sm_fb is not None and "start menu" in r_sm_fb.lower())
+                            assert_eq("START_MENU_fallback_keys_and_type", (sm_keys, sm_typed), ([[0x5B], [0x0D]], ["mycustomapp"]))
+                    finally:
+                        nb._START_MENU_APPS.clear(); nb._START_MENU_APPS.update(orig_sm)
+                        nb._UWP_APPS.clear(); nb._UWP_APPS.update(orig_uwp)
+                        nb._APP_INDEX_LOADED = orig_loaded
+
+                    # VAD speech_dur tracking stops swiftly (~0.58s silence) even after quiet lead-in
+                    ctrl._vad_cal_peaks = [100, 100, 100]
+                    ctrl._vad_threshold = 210
+                    ctrl._vad_started_at = time.monotonic() - 3.0
+                    ctrl._vad_last_voice_at = time.monotonic() - 0.1
+                    ctrl._vad_speech_first_at = 0.0
+                    ctrl._vad_heard_speech = False
+                    ctrl._mic_active = True
+                    ctrl._vad_gen = ctrl.fsm.session_gen
+                    nb.WaveInRecorder.poll_recent_peak = lambda self: 1800
+                    ctrl._poll_vad()
+                    first_ts = ctrl._vad_speech_first_at
+                    assert_true("VAD_tracks_first_speech_ts", ctrl._vad_heard_speech and first_ts > 0.0)
+                    ctrl._vad_speech_first_at = time.monotonic() - 0.85
+                    ctrl._vad_last_voice_at = time.monotonic() - 0.62
+                    nb.WaveInRecorder.poll_recent_peak = lambda self: 90
+                    with patch.object(ctrl, "_finish_voice_capture") as m_fin:
+                        ctrl._poll_vad()
+                        assert_eq("VAD_stops_under_650ms_silence", m_fin.called, True)
+
+                    # browser reconnect calls existing list_tabs without AttributeError
+                    import nova_browser as nbrowser
+                    with patch.object(nbrowser, "list_tabs", return_value=[]) as m_tabs:
+                        ctrl.reconnectBrowser()
+                        assert_true("RECONNECT_calls_list_tabs", m_tabs.called)
+
+                    ctrl.stopAll()
                 finally:
                     nb.WaveInRecorder = orig_rec_cls
                 ctrl.stopAll()

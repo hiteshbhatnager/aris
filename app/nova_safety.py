@@ -98,7 +98,20 @@ class ActionSafetyEvaluator:
         if t == "shell_command":
             return SafetyDecision(True, "blocked", "Arbitrary shell execution is blocked.", "shell")
 
-        if is_credential_window(win) and t in ("type_text", "vision_task", "click", "ui_click"):
+        if t == "press_key":
+            raw_keys = re.sub(r"[\s_-]+", "+", str(a.get("keys") or a.get("action") or "").strip().lower()).strip("+")
+            norm_tokens = [tok for tok in raw_keys.split("+") if tok]
+            key_sig = "+".join(norm_tokens)
+            if "ctrl+alt+del" in key_sig or "ctrl+alt+delete" in key_sig or "control+alt+del" in key_sig:
+                return SafetyDecision(True, "blocked", f"Shortcut '{raw_keys}' is blocked for system stability.", "shell")
+            if key_sig in ("win+l", "windows+l", "shift+del", "shift+delete", "ctrl+shift+del", "ctrl+shift+delete"):
+                return SafetyDecision(
+                    True, "high",
+                    f"Shortcut '{raw_keys}' locks or permanently clears data — confirm before running.",
+                    "sensitive_setting",
+                )
+
+        if is_credential_window(win) and t in ("type_text", "press_key", "vision_task", "click", "ui_click"):
             return SafetyDecision(
                 True, "high",
                 f"Active window '{win[:40]}' may contain credentials — confirm before interacting.",
