@@ -1,7 +1,7 @@
 # NOVA — Intelligence in motion.
 
 **Version:** `2.1.0` (`APP_VERSION = "2.1.0"` in `app/nova_engine.py`)  
-**Platform:** Windows 11 (64-bit) · Python `3.14.6` · UI: **Midnight Aurora** (`PySide6 6.12.1` / Qt Quick QML) + legacy Tkinter rollback (`app/nova_app.py`)
+**Platform:** Windows 11 (64-bit) · Python `3.14.6` · UI: **Midnight Aurora** (`PySide6 6.12.1` / Qt Quick QML)
 
 NOVA is a lightweight, native Windows AI desktop assistant inspired by OpenAI Skydive. It combines hands-free English/Hindi/Hinglish voice control, visual mouse automation, live desktop observation, structured task memory, native WinRT media control, and on-demand Freefall screen vision.
 
@@ -10,11 +10,11 @@ NOVA is a lightweight, native Windows AI desktop assistant inspired by OpenAI Sk
 ## 1. Implemented vs Partial Features
 
 **Implemented & Working:**
-- Single-timer, exception-isolated Tkinter event queue (`_drain_queue` + `_process_single_event` + watchdog heartbeat)
-- Dual interaction modes (top-bar switch): **Subtitle Mode** (default) and **Voice Agent Mode** (TTS + echo guard + auto follow-up)
-- Direct WinMM PCM16 microphone recording (`WaveInRecorder`) with 64-bit `ctypes` prototypes, GC pinning, full return-code checks, and automatic muted-mic skipping
-- Native Windows single-instance mutex (`CreateMutexW`) + local window activation (`signal_existing_instance()` via `PostMessageW`) preventing duplicate launches
-- Native Windows system tray icon (`app/nova_tray.py`, `Shell_NotifyIconW`) with dynamic status tooltips, full context menu, Explorer `TaskbarCreated` restart recovery, background minimize/close-to-tray settings, optional disable-mic-while-hidden, and clean `Exit NOVA`
+- Midnight Aurora Qt Quick / QML desktop UI (`app/nova_qt.py`, `app/ui/controller.py`, `app/ui/qml/`) with Qt event-queue polling, watchdog recovery, and zero-dependency stdlib backend (`nova_engine`, `nova_backend`, `nova_ai_router`, `nova_providers`, `nova_safety`, `nova_screen`, `nova_voice_stream`)
+- Dual interaction modes (top-bar switch): **Subtitle Mode** (default) and **Voice Agent Mode** (TTS + echo guard + auto follow-up), plus compact independent top-level `FloatingWindow` (`48×48` idle circular mic → `140×44` live waveform capsule) & under-widget `SubtitleWindow` (`"Transcribing…"` / running command)
+- Direct WinMM PCM16 microphone recording (`WaveInRecorder`) with 64-bit `ctypes` prototypes, GC pinning, full return-code checks, continuous listening w/ silent buffer rotation, and strict `"Hey NOVA"` / `"NOVA"` wake-word gate (`require_wake`)
+- Native Windows single-instance mutex (`CreateMutexW` + `Local\NOVA_Qt_ActivateWindowEvent`) & Qt `QSystemTrayIcon` system tray preventing duplicate launches and preserving floating controls across minimize/hide
+- Full keyboard control (`press_key` via Win32 `SendInput`, Start menu + hotkeys), native Store/UWP + Start Menu app launch ahead of browser fallback (`Instagram`, `WhatsApp`), and universal in-app UI clicking & multimodal screen vision (`click_element`, `inspect_screen`, 64-bit-safe GDI PNG capture)
 - Fully automatic API-key-only AI Models & Intelligent Task Routing (`app/nova_ai_router.py`, `app/nova_providers.py`, `app/ui/controller.py`, `app/ui/qml/pages/AIModelsPage.qml`, `app/nova_credentials.py`):
   - **Simplified default UI:** API key input, Show/Hide button, **Connect Automatically**, **Add Another API Key**, **Remove Connected Key**, Connection status, and read-only Detected Provider / Task Routing / Quota & Usage summary (no manual provider/model/endpoint/role dropdowns).
   - **Zero-network key detection (`detect_provider_from_key`):** detects `AIza` / `AQ.` (`gemini`), `sk-ant-` (`anthropic`), `sk-or-` (`openrouter`), `gsk_` (`groq`), `xai-` (`xai`), `sk-proj-` / `sk-svcacct-` / `sk-None-` (`openai`) locally without network calls; requests inline confirmation ONLY when ambiguous (`sk-...` / bare tokens) before contacting a single provider endpoint.
@@ -61,29 +61,24 @@ Voice (WinMM PCM16, Intel Array)
 
 ## 3. Project Structure & Key Files
 
-| Path | Lines | Purpose & Key Symbols | Dependencies |
-|---|---:|---|---|
-| `app/nova_app.py` | 2,522 | Main UI, `NovaApp`, `FloatingAssistant`, `ScreenOverlay`, `AudioWaveform`, single-instance mutex + activation, tray integration, `_drain_queue`, `_execute_commands` (`validate_action_consistency`), `_run_freefall_cli`, `main` | `tkinter`, `ctypes`, `faulthandler`, `nova_*` |
-| `app/nova_tray.py` | ~360 | Native Windows system tray (`NovaSystemTray`, `Shell_NotifyIconW`, 64-bit ctypes, pinned `WNDPROC`, `TaskbarCreated` recovery, `signal_existing_instance()`) | stdlib (`ctypes`, `threading`) |
-| `app/nova_credentials.py` | ~325 | Secure per-user credential store (Windows Credential Manager `CredWriteW`/`CredReadW`/`CredDeleteW`/`CredEnumerateW` metadata-only + DPAPI), provider+endpoint binding, masking | stdlib (`ctypes`) |
-| `app/nova_providers.py` | ~1,960 | 8 UI-supported protocol-verified adapters (`gemini`, `openai`, `anthropic`, `deepseek`, `groq`, `xai`, `mistral`, `openrouter`) + internal adapters, paginated discovery, `http_json_request` header capture, incompatible-model filter (`filter_compatible_models`), simulated tool probe (`nova_probe_echo`), multi-turn `execute_tool_loop()`, `transcribe_audio()`, `analyze_image()`, `ProfileManager` (migration + free-first flag) | stdlib (`urllib`, `json`, `threading`) |
-| `app/nova_ai_router.py` | ~1,040 | Zero-network `detect_provider_from_key()`, `QuotaAndUsageManager` (`nova_usage.json` headers + local estimates), `IntelligentModelRouter` (`conversation`, `automation`, `screen_vision`, `stt`, `planning`), `connect_api_key_automatically()`, `execute_task_with_router()`, `transcribe_with_router()` | stdlib (`nova_*`) |
-| `app/nova_safety.py` | ~220 | Structured `ActionSafetyEvaluator` (evaluates tool+args+window+target), `is_credential_window()`, `is_prompt_injection_suspect()`, `UserTakeoverGuard` (physical mouse/keyboard priority vs injected input) | stdlib (`ctypes`, `threading`) |
-| `app/nova_screen.py` | ~140 | `AdaptiveScreenObserver` combining active window, browser summary & UIA with local SHA-256 change detection, pause/resume & credential-window exclusion | stdlib (`hashlib`, `nova_*`) |
-| `app/nova_voice_stream.py` | ~130 | Honest `select_voice_transport()` (free REST fallback by default vs opt-in paid streaming stubs) + `AutonomousLoopRunner` (verified bounded loop w/ takeover & safety checks) | stdlib (`nova_*`) |
-| `app/nova_qt.py` + `app/ui/` | — | **Midnight Aurora** `PySide6 6.12.1` / Qt Quick QML desktop shell (6 pages, 10 components, 24 Lucide SVGs, `FloatingWindow`, `QSystemTrayIcon`, `NovaController` bridge) | `PySide6==6.12.1` |
-| `app/nova_browser.py` | ~290 | Multi-backend browser bridge: (1) MV3 extension snapshot (`runs/browser_bridge_state.json`), (2) localhost CDP (`127.0.0.1:9222/9223`, 8 s negative-probe cache, `PUT /json/new`, 2 MB WS cap) | stdlib (`urllib`, `socket`, `hashlib`, `struct`) |
-| `app/nova_native_host.py` | ~105 | Stdlib Chrome/Edge Native Messaging Host (4-byte length-prefixed JSON, 1 MB cap, writes `runs/browser_bridge_state.json`, zero stdout debug logs) | stdlib (`struct`, `json`, `sys`) |
-| `browser_ext/manifest.json` | 15 | Minimal Manifest V3 extension (`tabs`, `activeTab`, `scripting`, `nativeMessaging`) | Chrome / Edge |
-| `browser_ext/background.js` | ~115 | Plain JS MV3 service worker pushing live tab snapshots & handling validated tab/media commands | Chrome / Edge APIs |
-| `browser_ext/register_host.py` | ~55 | Current-user (`HKCU`) Native Messaging Host manifest installer (no admin required, strict 32-char ID check) | stdlib (`winreg`, `json`) |
-| `app/nova_backend.py` | 1,786 | `WaveInRecorder`, `observe_desktop_state`, `focus_existing_tab_or_window`, `control_windows_media` (WinRT GSMTC), `try_fast_local_command`, `open_youtube_and_play`, `plan_with_gemini`, `transcribe_wav_with_gemini`, `load_prefs`/`save_prefs` | stdlib, `winmm.dll`, `user32.dll`, PowerShell |
-| `app/nova_engine.py` | 808 | Identity constants, wake-word matcher (`extract_after_wake_word`), 15-state `VoiceStateMachine`, `StructuredLogger`, `SQLiteMemoryStore`, `ConversationMemory`, `WindowsTTS`, `TOOL_REGISTRY`, `validate_tool_call`, `validate_action_consistency`, `ExecutionLoopGuard` | stdlib (`sqlite3`, `subprocess`, `threading`) |
-| `app/nova_icons.py` | 295 | Color palette tokens, Win11 DWM styling, Lucide vector icons, CPU-optimized `AnimatedNovaLogo`, `IconButton` | `tkinter`, `dwmapi` |
-| `app/nova_prefs.json` | — | Persisted user settings (never stores API keys) | JSON |
-| `logo/` | — | `nova.ico`, `nova_logo.svg`, `nova_logo_{16,32,48,64,128,256}.png` | Assets |
-| `tests/test_nova_regressions.py` | — | Real Tkinter `root.after()` + `mainloop()` regression suite (43+ assertions) | `tkinter`, `nova_*` |
-| `runs/` | — | `startup.log`, `crash.log`, `diagnostics.jsonl`, `voice_activity.log`, `nova_memory.sqlite`, Freefall session JSONLs | Runtime generated |
+| Path | Purpose & Key Symbols | Dependencies |
+|---|---|---|
+| `main.py` | Centralized entry point (`--check` self-check & Midnight Aurora Qt launch, `faulthandler`, scrubbed fatal logs) | stdlib, `frontend`, `backend` |
+| `app/nova_qt.py` + `app/ui/` | **Midnight Aurora** `PySide6 6.12.1` / Qt Quick QML desktop shell (6 pages, independent `FloatingWindow`/`SubtitleWindow`/`NovaCursorWindow`, `QSystemTrayIcon`, `NovaController` bridge) | `PySide6==6.12.1` |
+| `app/nova_credentials.py` | Secure per-user credential store (Windows Credential Manager `CredWriteW`/`CredReadW`/`CredDeleteW`/`CredEnumerateW` metadata-only + DPAPI), provider+endpoint binding, masking | stdlib (`ctypes`) |
+| `app/nova_providers.py` | 8 UI-supported protocol-verified adapters (`gemini`, `openai`, `anthropic`, `deepseek`, `groq`, `xai`, `mistral`, `openrouter`), paginated discovery, `http_json_request` header capture, `filter_compatible_models`, `nova_probe_echo`, `execute_tool_loop()`, `transcribe_audio()`, `analyze_image()`, `ProfileManager` | stdlib (`urllib`, `json`, `threading`) |
+| `app/nova_ai_router.py` | Zero-network `detect_provider_from_key()`, `QuotaAndUsageManager`, `IntelligentModelRouter`, `connect_api_key_automatically()`, `execute_task_with_router()`, `transcribe_with_router()`, `analyze_screen_with_router()`, `locate_screen_target_with_router()` | stdlib (`nova_*`) |
+| `app/nova_safety.py` | Structured `ActionSafetyEvaluator`, `is_credential_window()`, `is_prompt_injection_suspect()`, `UserTakeoverGuard` | stdlib (`ctypes`, `threading`) |
+| `app/nova_screen.py` | `AdaptiveScreenObserver` combining active window, browser summary & UIA with local SHA-256 change detection & credential exclusion | stdlib (`hashlib`, `nova_*`) |
+| `app/nova_voice_stream.py` | `select_voice_transport()` & `AutonomousLoopRunner` | stdlib (`nova_*`) |
+| `app/nova_browser.py` | Multi-backend browser bridge (MV3 extension snapshot + localhost CDP w/ `PUT /json/new`, 8 s negative-probe cache) | stdlib (`urllib`, `socket`, `hashlib`, `struct`) |
+| `app/nova_native_host.py` | Chrome/Edge Native Messaging Host (length-prefixed JSON, zero stdout debug logs) | stdlib (`struct`, `json`, `sys`) |
+| `browser_ext/` | Manifest V3 extension (`manifest.json`, `background.js`, `register_host.py`) | Chrome / Edge |
+| `app/nova_backend.py` | `WaveInRecorder`, Win32 `SendInput` (`win32_send_vks`/`parse_and_press_keys`), GDI PNG `capture_window_png_b64`, `click_ui_or_screen_element`, `inspect_active_screen`, `observe_desktop_state`, `observe_ui_elements`, `control_windows_media`, `open_any_windows_app`, `try_fast_local_command`, `transcribe_wav_with_gemini` | stdlib, `winmm.dll`, `user32.dll`, `gdi32.dll`, PowerShell |
+| `app/nova_engine.py` | Identity constants, strict wake-word matcher (`extract_after_wake_word`), `VoiceStateMachine`, `StructuredLogger`, `SQLiteMemoryStore`, `ConversationMemory`, `WindowsTTS`, `TOOL_REGISTRY`, `validate_tool_call`, `ExecutionLoopGuard` | stdlib (`sqlite3`, `subprocess`, `threading`) |
+| `logo/` | `nova.ico`, `nova_logo.svg`, `nova_logo_{16,32,48,64,128,256}.png` | Assets |
+| `tests/` | `test_nova_skydive_core.py`, `test_nova_providers.py`, `test_nova_regressions.py` (Qt & backend suites, zero Tkinter) | `PySide6`, `unittest.mock` |
+| `runs/` | Runtime logs, `nova_memory.sqlite`, and diagnostics | Runtime generated |
 
 ---
 
@@ -130,9 +125,9 @@ C:\Python314\python.exe "d:\ai projects\sky dive\scripts\run_tests.py"
 
 ## 6. Modular Architecture & Entry Point
 
-- **`main.py`** — Centralized entry point (`python main.py` for Midnight Aurora Qt/QML, `--ui tk` for Tkinter rollback, `--check` for safe import/config verification).
+- **`main.py`** — Centralized entry point (`python main.py` for Midnight Aurora Qt/QML, `--check` for safe import/config verification).
 - **`backend/`** — Domain packages (zero UI imports): `core` (`paths.py`, `logging_setup.py`), `intelligence`, `providers`, `voice`, `vision`, `automation`, `memory`, `security`, `system`.
-- **`frontend/`** — Presentation facade launching `app/nova_qt.py` (Midnight Aurora QML) or `app/nova_app.py` (Tkinter rollback).
+- **`frontend/`** — Presentation facade launching `app/nova_qt.py` (Midnight Aurora QML).
 - **`integrations/browser/`** — Chrome/Edge MV3 extension & CDP bridge facade (`browser_ext/` preserved in place so existing Chrome registration stays valid).
 - **`config/defaults.json`** — Version-controlled default settings (schema `1`, zero secrets).
 - **`scripts/`** — `run_tests.py` (single command running all 3 test suites), `diagnostics.py` (sanitized summary).

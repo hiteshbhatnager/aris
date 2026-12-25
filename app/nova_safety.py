@@ -111,7 +111,7 @@ class ActionSafetyEvaluator:
                     "sensitive_setting",
                 )
 
-        if is_credential_window(win) and t in ("type_text", "press_key", "vision_task", "click", "ui_click"):
+        if is_credential_window(win) and t in ("type_text", "press_key", "click_element", "inspect_screen", "vision_task", "click", "ui_click"):
             return SafetyDecision(
                 True, "high",
                 f"Active window '{win[:40]}' may contain credentials — confirm before interacting.",

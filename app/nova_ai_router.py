@@ -896,6 +896,8 @@ def execute_task_with_router(
     safety_check: Callable[[str, dict[str, Any]], str | None] | None = None,
     max_steps: int = 4,
     cancel_event: Any = None,
+    image_b64: str = "",
+    mime_type: str = "image/png",
 ) -> dict[str, Any]:
     """Execute a NOVA task using IntelligentModelRouter across connected verified keys (free-first, safe fallback)."""
     router = IntelligentModelRouter()
@@ -949,6 +951,8 @@ def execute_task_with_router(
             side_effect_started = True
             return tool_executor(t_n, t_a)
 
+        caps = cand.profile.model_caps.get(cand.model_id, {}) if isinstance(cand.profile.model_caps, dict) else {}
+        send_img = image_b64 if (image_b64 and caps.get("vision") is not False) else ""
         try:
             res = adapter.execute_tool_loop(
                 cand.model_id,
@@ -958,6 +962,8 @@ def execute_task_with_router(
                 tool_executor=_guarded_exec,
                 safety_check=safety_check,
                 max_steps=max_steps,
+                image_b64=send_img,
+                mime_type=mime_type,
             )
             res["routed_provider"] = cand.profile.provider_id
             res["routed_model"] = cand.model_id
@@ -1053,4 +1059,110 @@ def transcribe_with_router(
     if isinstance(last_err, nprov.ProviderError):
         raise last_err
     raise nprov.ProviderError(nprov.CONN_NETWORK, nprov.scrub_text(str(last_err or "Speech transcription failed.")))
+
+
+def analyze_screen_with_router(
+    image_b64: str,
+    prompt: str,
+    profile_mgr: nprov.ProfileManager,
+    quota_mgr: QuotaAndUsageManager | None = None,
+    *,
+    mime_type: str = "image/png",
+    cancel_event: Any = None,
+) -> str:
+    """Analyze a screenshot via the best eligible connected multimodal vision model."""
+    router = IntelligentModelRouter()
+    usable = profile_mgr.get_usable_profiles(require_verified=True)
+    if not usable:
+        raise nprov.ProviderError(nprov.CONN_NOT_CONFIGURED, "No connected AI API key is active.")
+    cands = router.rank_candidates(
+        TASK_SCREEN_VISION,
+        usable,
+        profile_mgr.resolve_key,
+        quota_mgr=quota_mgr,
+        free_first=profile_mgr.free_first,
+        allow_paid_models=profile_mgr.allow_paid_models,
+    )
+    if not cands:
+        raise nprov.ProviderError(nprov.CONN_NO_COMPATIBLE, "No connected vision model is currently available.")
+    last_err: Exception | None = None
+    for cand in cands[:4]:
+        if cancel_event is not None and cancel_event.is_set():
+            raise nprov.ProviderError(nprov.CONN_NETWORK, "Request cancelled.")
+        key = profile_mgr.resolve_key(cand.profile)
+        adapter = nprov.create_adapter(cand.profile.provider_id, cand.profile.base_url, key)
+        if cancel_event is not None:
+            adapter.cancel_event = cancel_event
+        t0 = time.monotonic()
+        try:
+            txt = adapter.analyze_image(cand.model_id, image_b64, prompt, mime_type=mime_type)
+            if quota_mgr is not None:
+                quota_mgr.record_outcome(
+                    cand.profile.profile_id, cand.profile.provider_id, cand.model_id,
+                    ok=True, latency_ms=(time.monotonic() - t0) * 1000.0,
+                )
+            return txt
+        except nprov.ProviderError as exc:
+            last_err = exc
+            if quota_mgr is not None:
+                quota_mgr.record_outcome(
+                    cand.profile.profile_id, cand.profile.provider_id, cand.model_id,
+                    ok=False, error_state=exc.state, latency_ms=(time.monotonic() - t0) * 1000.0,
+                )
+            if exc.state in (nprov.CONN_QUOTA, nprov.CONN_UNAVAILABLE, nprov.CONN_BILLING, nprov.CONN_UNSUPPORTED):
+                continue
+            raise
+    if isinstance(last_err, nprov.ProviderError):
+        raise last_err
+    raise nprov.ProviderError(nprov.CONN_UNAVAILABLE, "Screen vision failed across eligible models.")
+
+
+def locate_screen_target_with_router(
+    image_b64: str,
+    target_desc: str,
+    window_title: str,
+    profile_mgr: nprov.ProfileManager,
+    quota_mgr: QuotaAndUsageManager | None = None,
+    *,
+    mime_type: str = "image/png",
+    cancel_event: Any = None,
+) -> dict[str, Any]:
+    """Use active multimodal vision model to visually ground a UI control/icon on screen."""
+    prompt = (
+        f"Look carefully at this screenshot of the Windows application window '{window_title or 'Desktop'}'. "
+        f"Find the clickable UI element, icon, button, tab, link, or navigation entry that best fulfills: '{target_desc}'. "
+        "Consider both visible text labels AND recognizable icons without text labels (e.g. chat bubble or paper airplane for Messages/Direct, "
+        "magnifying glass for Search, bell for Notifications, house for Home, gear for Settings, back arrow, menu icon, compose/new icon). "
+        'Return ONLY valid JSON: {"found": true/false, "x": <integer 0..1000 from left edge>, '
+        '"y": <integer 0..1000 from top edge>, "label": "<short visible name or icon meaning>", "reason": "<brief note>"}.'
+    )
+    raw = analyze_screen_with_router(
+        image_b64, prompt, profile_mgr, quota_mgr=quota_mgr, mime_type=mime_type, cancel_event=cancel_event,
+    ).strip()
+    cleaned = raw
+    if "```" in cleaned:
+        m_blk = re.search(r"```(?:json)?\s*(\{.*?\})\s*```", cleaned, re.DOTALL | re.IGNORECASE)
+        if m_blk:
+            cleaned = m_blk.group(1)
+    m_obj = re.search(r"\{.*\}", cleaned, re.DOTALL)
+    if m_obj:
+        cleaned = m_obj.group(0)
+    try:
+        data = json.loads(cleaned)
+        if isinstance(data, dict):
+            found = bool(data.get("found", False))
+            rx = int(round(float(data.get("x", 0))))
+            ry = int(round(float(data.get("y", 0))))
+            if not (0 <= rx <= 1000 and 0 <= ry <= 1000):
+                found = False
+            return {
+                "found": found,
+                "x": max(4, min(996, rx)),
+                "y": max(4, min(996, ry)),
+                "label": str(data.get("label") or target_desc).strip()[:60],
+                "reason": str(data.get("reason") or "").strip()[:120],
+            }
+    except Exception:
+        pass
+    return {"found": False, "x": 0, "y": 0, "label": target_desc, "reason": raw[:120] or "Unparseable vision response"}
 

@@ -1,7 +1,7 @@
 """
 nova_qt.py — NOVA Midnight Aurora Desktop Shell (PySide6 / Qt Quick / QML)
 =========================================================================
-Run directly without disturbing the existing Tkinter rollback path (app/nova_app.py).
+Primary Qt Quick / QML frontend entry module with Win32 single-instance activation.
 """
 
 from __future__ import annotations

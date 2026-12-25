@@ -44,12 +44,20 @@ TRIGGER_KEYWORD_RE = re.compile(
 )
 
 
+_WAKE_BOUNDARY_RE = re.compile(
+    r"(?:^|\b(?:hey|hi|ok|okay|hello|हे|है)\s+)(?:nova|noova|nowa|नोवा)(?:[\s,.:!?-]+ji)?(?:[\s,.:!?-]+(.*)|$)",
+    re.IGNORECASE,
+)
+
+
 def extract_after_wake_word(text: str) -> tuple[bool, str]:
-    """Return (matched, command_after_prefix). Only matches activation prefix."""
+    """Return (matched, command_after_prefix). Matches strict prefix or explicit 'hey Nova' greeting after filler."""
     cleaned = (text or "").strip()
     if not cleaned:
         return False, ""
     m = _WAKE_PREFIX_RE.match(cleaned)
+    if not m:
+        m = _WAKE_BOUNDARY_RE.search(cleaned)
     if not m:
         return False, ""
     rest = (m.group(1) or "").strip(" ,;:.!?")
@@ -652,6 +660,8 @@ TOOL_REGISTRY: dict[str, ToolSpec] = {
     "tab_action": ToolSpec("tab_action", "Open, close, switch, refresh, or reopen tab", "low"),
     "type_text": ToolSpec("type_text", "Type Unicode text into active control", "medium", "text"),
     "press_key": ToolSpec("press_key", "Press a keyboard key or shortcut combination (e.g. 'win', 'win+s', 'ctrl+c', 'alt+tab', 'enter', 'escape', 'up')", "low", "keys"),
+    "click_element": ToolSpec("click_element", "Find and click a button, icon, tab, link, or menu item inside the currently active application window (uses UI controls or screen vision)", "low", "target"),
+    "inspect_screen": ToolSpec("inspect_screen", "Inspect the active window's visible controls and screenshot to understand what buttons, icons, tabs, or text are on screen", "low", "question"),
     "media_action": ToolSpec("media_action", "Play/pause, mute, volume up/down", "low"),
     "system_info": ToolSpec("system_info", "Read battery, RAM, CPU, or network status", "low"),
     "shell_command": ToolSpec("shell_command", "Arbitrary shell execution (blocked)", "high", "command"),
@@ -686,6 +696,11 @@ def classify_command_to_tool(command: str) -> tuple[str, dict[str, str]]:
     m_pk = re.match(r"^(?:please\s+)?(?:press|hit|tap|push)\s+(?:the\s+)?(.+?)(?:\s+key|\s+button|\s+shortcut)?$", t)
     if m_pk:
         return "press_key", {"keys": m_pk.group(1).strip()}
+    m_clk = re.match(r"^(?:please\s+)?(?:click|tap\s+on|select)\s+(?:on\s+)?(?:the\s+)?(.+)$", t)
+    if m_clk:
+        return "click_element", {"target": m_clk.group(1).strip()}
+    if re.search(r"\b(?:what(?:'s| is)\s+on\s+(?:my\s+)?screen|read\s+(?:this|the)\s+screen|describe\s+(?:the\s+)?screen|inspect\s+screen)\b", t):
+        return "inspect_screen", {"question": raw}
     m_open = re.match(r"^(?:please\s+)?(?:open|launch|start|go\s+to)\s+(.+)$", t)
     if m_open:
         return "open_app", {"target": m_open.group(1).strip()}

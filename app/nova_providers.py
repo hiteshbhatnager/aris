@@ -760,6 +760,8 @@ class ProviderAdapter:
         tool_executor,
         safety_check=None,
         max_steps: int = 4,
+        image_b64: str = "",
+        mime_type: str = "image/png",
     ) -> dict[str, Any]:
         """Multi-turn structured tool calling + result feedback loop for NOVA execution."""
         raise ProviderError(CONN_UNSUPPORTED, f"{self.spec.name} multi-turn tool loop is not implemented.")
@@ -913,11 +915,16 @@ class GeminiNativeAdapter(ProviderAdapter):
         tool_executor,
         safety_check=None,
         max_steps: int = 4,
+        image_b64: str = "",
+        mime_type: str = "image/png",
     ) -> dict[str, Any]:
         """Multi-turn Gemini function calling loop that executes safe tools & feeds results back."""
         safe_model = re.sub(r"[^a-zA-Z0-9._-]", "", model_id.strip())
         url = f"{self.base_url}/models/{safe_model}:generateContent"
-        contents: list[dict[str, Any]] = [{"role": "user", "parts": [{"text": user_goal}]}]
+        first_parts: list[dict[str, Any]] = [{"text": user_goal}]
+        if image_b64:
+            first_parts.append({"inline_data": {"mime_type": mime_type, "data": image_b64}})
+        contents: list[dict[str, Any]] = [{"role": "user", "parts": first_parts}]
         history: list[dict[str, Any]] = []
 
         for _ in range(max(1, max_steps)):
@@ -1132,6 +1139,8 @@ class AnthropicNativeAdapter(ProviderAdapter):
         tool_executor,
         safety_check=None,
         max_steps: int = 4,
+        image_b64: str = "",
+        mime_type: str = "image/png",
     ) -> dict[str, Any]:
         """Multi-turn Anthropic tool_use + tool_result execution loop."""
         url = f"{self.base_url}/messages"
@@ -1143,7 +1152,11 @@ class AnthropicNativeAdapter(ProviderAdapter):
             }
             for t in tools
         ]
-        messages: list[dict[str, Any]] = [{"role": "user", "content": user_goal}]
+        first_content: Any = user_goal if not image_b64 else [
+            {"type": "image", "source": {"type": "base64", "media_type": mime_type, "data": image_b64}},
+            {"type": "text", "text": user_goal},
+        ]
+        messages: list[dict[str, Any]] = [{"role": "user", "content": first_content}]
         history: list[dict[str, Any]] = []
 
         for _ in range(max(1, max_steps)):
@@ -1407,13 +1420,19 @@ class OpenAICompatibleAdapter(ProviderAdapter):
         tool_executor,
         safety_check=None,
         max_steps: int = 4,
+        image_b64: str = "",
+        mime_type: str = "image/png",
     ) -> dict[str, Any]:
         """Multi-turn OpenAI-compatible function calling loop with safety & result feedback."""
         url = f"{self.base_url}/chat/completions"
         msgs: list[dict[str, Any]] = []
         if system:
             msgs.append({"role": "system", "content": system})
-        msgs.append({"role": "user", "content": user_goal})
+        first_oai: Any = user_goal if not image_b64 else [
+            {"type": "text", "text": user_goal},
+            {"type": "image_url", "image_url": {"url": f"data:{mime_type};base64,{image_b64}"}},
+        ]
+        msgs.append({"role": "user", "content": first_oai})
         oai_tools = [
             {
                 "type": "function",

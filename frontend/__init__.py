@@ -1,4 +1,4 @@
-"""NOVA Frontend Layer — Midnight Aurora PySide6/QML (default) + Tkinter rollback."""
+"""NOVA Frontend Layer — Midnight Aurora PySide6/QML Desktop UI."""
 
 from pathlib import Path
 import sys
@@ -11,8 +11,3 @@ if _APP_DIR not in sys.path:
 def launch_qt() -> int:
     import nova_qt
     return int(nova_qt.main() or 0)
-
-
-def launch_tk() -> None:
-    import nova_app
-    nova_app.main()

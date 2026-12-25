@@ -62,6 +62,10 @@ def run_safety_tests() -> None:
     assert_eq("SAFETY_press_lock_confirm", d_pk_lock.requires_confirmation, True)
     d_pk_cred = ev.evaluate("press_key", {"keys": "enter"}, active_window="Bitwarden - Vault")
     assert_eq("SAFETY_press_cred_confirm", (d_pk_cred.requires_confirmation, d_pk_cred.category), (True, "credential"))
+    d_ce_cred = ev.evaluate("click_element", {"target": "Messages"}, active_window="Bitwarden - Vault")
+    assert_eq("SAFETY_click_el_cred_confirm", (d_ce_cred.requires_confirmation, d_ce_cred.category), (True, "credential"))
+    d_is_cred = ev.evaluate("inspect_screen", {"question": "read screen"}, active_window="1Password")
+    assert_eq("SAFETY_inspect_screen_cred_confirm", (d_is_cred.requires_confirmation, d_is_cred.category), (True, "credential"))
 
     assert_eq("SAFETY_cred_win_detect", nsafety.is_credential_window("NOVA — AI Models"), True)
     assert_eq("SAFETY_cred_win_normal", nsafety.is_credential_window("Notepad"), False)

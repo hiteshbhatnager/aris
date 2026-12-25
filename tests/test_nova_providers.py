@@ -845,9 +845,15 @@ def run_quota_routing_and_controller_tests() -> None:
                         nb._UWP_APPS.clear(); nb._UWP_APPS.update(orig_uwp)
                         nb._APP_INDEX_LOADED = orig_loaded
 
-                    # VAD speech_dur tracking stops swiftly (~0.58s silence) even after quiet lead-in
+                    # Natural VAD pause grace + wake boundary recovery:
+                    # 1) "1, 2, hey NOVA, open Instagram" recovers wake command after filler while plain talk stays ignored
+                    assert_eq("WAKE_boundary_after_filler", ne.extract_after_wake_word("1, 2, hey NOVA, open Instagram"), (True, "open Instagram"))
+                    assert_eq("WAKE_ignores_random_nova_scotia", ne.extract_after_wake_word("tell me about Nova Scotia"), (False, ""))
+
+                    # 2) Short utterance (<1.15s) does NOT chop off at 0.62s pause (gives user breath grace after "Hey NOVA");
+                    #    normal completed speech (>=1.2s) + 0.85s silence stops smoothly.
                     ctrl._vad_cal_peaks = [100, 100, 100]
-                    ctrl._vad_threshold = 210
+                    ctrl._vad_threshold = 180
                     ctrl._vad_started_at = time.monotonic() - 3.0
                     ctrl._vad_last_voice_at = time.monotonic() - 0.1
                     ctrl._vad_speech_first_at = 0.0
@@ -863,7 +869,118 @@ def run_quota_routing_and_controller_tests() -> None:
                     nb.WaveInRecorder.poll_recent_peak = lambda self: 90
                     with patch.object(ctrl, "_finish_voice_capture") as m_fin:
                         ctrl._poll_vad()
-                        assert_eq("VAD_stops_under_650ms_silence", m_fin.called, True)
+                        assert_eq("VAD_preserves_short_breath_pause", m_fin.called, False)
+                    ctrl._vad_speech_first_at = time.monotonic() - 1.50
+                    ctrl._vad_last_voice_at = time.monotonic() - 0.88
+                    with patch.object(ctrl, "_finish_voice_capture") as m_fin2:
+                        ctrl._poll_vad()
+                        assert_eq("VAD_stops_cleanly_after_speech", m_fin2.called, True)
+
+                    # Screen-first intelligence: plain "search ..." goes to Screen-First AI rather than hijacking Chrome;
+                    # explicit "search google for ..." still works directly.
+                    assert_eq("SEARCH_plain_delegates_to_ai", nb.try_fast_local_command("search laptops"), None)
+                    with patch.object(nb, "navigate_in_existing_tab_or_open", return_value=(False, "new")) as m_nav_g:
+                        res_g = nb.try_fast_local_command("search google for python", reuse_tab=True)
+                        assert_true("SEARCH_explicit_google_works", res_g is not None and m_nav_g.called)
+
+                    # Turn-1 multimodal image attachment + normalized (x,y) grounding skips redundant 2nd vision API call
+                    turn1_payloads = []
+                    fake_gemini = nprov.create_adapter("gemini", "https://generativelanguage.googleapis.com/v1beta", "AIzaSyFakeKey")
+                    def _fake_http(url, method="GET", headers=None, payload=None, **kw):
+                        turn1_payloads.append(payload)
+                        if len(turn1_payloads) == 1:
+                            return {"candidates": [{"content": {"role": "model", "parts": [{"functionCall": {"name": "click_element", "args": {"target": "Messages", "x": 120, "y": 400}}}]}}]}
+                        return {"candidates": [{"content": {"role": "model", "parts": [{"text": "Opened Messages."}]}}]}
+                    t1_clicks = []
+                    with patch.object(nprov, "http_json_request", side_effect=_fake_http), \
+                         patch.object(nb, "get_foreground_rect", return_value=(555, 0, 0, 1000, 1000)), \
+                         patch.object(nb, "get_foreground_window_title", return_value="Instagram"), \
+                         patch.object(nb, "observe_ui_elements", return_value=[]), \
+                         patch.object(nrouter, "locate_screen_target_with_router", side_effect=AssertionError("Must use Turn-1 coords without 2nd vision call!")), \
+                         patch.object(nb, "win32_click_point", side_effect=lambda x, y, **kw: t1_clicks.append((x, y))):
+                        loop_res = fake_gemini.execute_tool_loop(
+                            "gemini-3.1-flash-lite",
+                            "User instruction: open message",
+                            system="sys",
+                            tools=nb.build_nova_tool_declarations(),
+                            tool_executor=lambda tn, ta: nb.execute_registered_tool(tn, ta, screen_rect=(0, 0, 1000, 1000)),
+                            image_b64="AAAA",
+                            mime_type="image/png",
+                        )
+                    assert_eq("TURN1_attached_inline_image", turn1_payloads[0]["contents"][0]["parts"][1]["inline_data"]["data"], "AAAA")
+                    assert_eq("TURN1_direct_xy_click", t1_clicks, [(120, 400)])
+                    assert_eq("TURN1_completed_reply", loop_res["reply"], "Opened Messages.")
+
+                    # Visible credential window side-by-side blocks full desktop screenshot cleanly (PNG & JPEG)
+                    with patch.object(nb, "get_foreground_window_title", return_value="Instagram"), \
+                         patch.object(nb, "observe_desktop_state", return_value={"visible_windows": [{"title": "Bitwarden - Vault", "is_minimized": False}]}):
+                        sb64, _, serr = nb.capture_desktop_context_png_b64()
+                        assert_true("CRED_side_by_side_blocks_desktop_cap", sb64 == "" and "credential" in serr.lower())
+                        sb64_j, smime_j, _, serr_j = nb.capture_desktop_context_image_b64()
+                        assert_true("CRED_side_by_side_blocks_desktop_jpeg", sb64_j == "" and smime_j == "" and "credential" in serr_j.lower())
+
+                    # Screen & UI intelligence: click_element + inspect_screen tools, context exposure, UIA & vision fallback
+                    tool_names_vis = {d["name"] for d in nb.build_nova_tool_declarations()}
+                    assert_true("TOOL_has_click_and_inspect", "click_element" in tool_names_vis and "inspect_screen" in tool_names_vis)
+                    fmt_ctx = nb.format_unified_context_for_ai({
+                        "desktop": {"active_title": "Instagram", "visible_windows": []},
+                        "browser_tabs": [{"title": "Google"}],
+                        "ui_elements": [{"control_type": "Button", "name": "Direct Messages"}],
+                        "memory": {},
+                    })
+                    assert_true("CTX_includes_ui_and_tabs", "Active UI controls: [Button] Direct Messages" in fmt_ctx and "Browser tabs: Google" in fmt_ctx)
+
+                    # 1) UIA match path clicks element center directly without screenshot call
+                    clicks_xy = []
+                    with patch.object(nb, "get_foreground_rect", return_value=(555, 100, 50, 1100, 850)), \
+                         patch.object(nb, "get_foreground_window_title", return_value="Instagram"), \
+                         patch.object(nb, "observe_ui_elements", return_value=[
+                             {"name": "Home", "control_type": "Button", "rect": [110, 100, 180, 140]},
+                             {"name": "Direct Messages", "control_type": "Button", "rect": [10, 200, 90, 240]},
+                         ]), \
+                         patch.object(nb, "capture_window_image_b64", side_effect=AssertionError("Should not need screenshot when UIA matched!")), \
+                         patch.object(nb, "win32_click_point", side_effect=lambda x, y, **kw: clicks_xy.append((x, y))):
+                        ok_uia, msg_uia = nb.execute_registered_tool("click_element", {"target": "message"})
+                        assert_true("UIA_click_message_ok", ok_uia and "Direct Messages" in msg_uia and clicks_xy == [(50, 220)])
+
+                    # 2) Icon-only window (UIA empty) uses multimodal screenshot vision grounding + clicks pixel coords
+                    clicks_xy.clear()
+                    with patch.object(nb, "get_foreground_rect", return_value=(555, 100, 50, 1100, 850)), \
+                         patch.object(nb, "get_foreground_window_title", return_value="Instagram"), \
+                         patch.object(nb, "observe_ui_elements", return_value=[]), \
+                         patch.object(nb, "capture_window_image_b64", return_value=("AAAA", "image/jpeg", (100, 50, 1100, 850), "Instagram")), \
+                         patch.object(nrouter, "locate_screen_target_with_router", return_value={"found": True, "x": 60, "y": 450, "label": "Messages", "reason": "paper airplane icon"}), \
+                         patch.object(nb, "win32_click_point", side_effect=lambda x, y, **kw: clicks_xy.append((x, y))):
+                        ok_vis, msg_vis = nb.execute_registered_tool("click_element", {"target": "message"}, profile_mgr=object())
+                        assert_true("VISION_click_message_ok", ok_vis and "Messages" in msg_vis and clicks_xy == [(160, 410)])
+
+                    # 3) Safety: vision discovery of destructive button still blocked when confirm_destructive=True
+                    with patch.object(nb, "get_foreground_rect", return_value=(555, 100, 50, 1100, 850)), \
+                         patch.object(nb, "get_foreground_window_title", return_value="WhatsApp"), \
+                         patch.object(nb, "observe_ui_elements", return_value=[]), \
+                         patch.object(nb, "capture_window_image_b64", return_value=("AAAA", "image/jpeg", (100, 50, 1100, 850), "WhatsApp")), \
+                         patch.object(nrouter, "locate_screen_target_with_router", return_value={"found": True, "x": 500, "y": 500, "label": "Send", "reason": "send btn"}), \
+                         patch.object(nb, "win32_click_point", side_effect=AssertionError("Must block unconfirmed Send!")):
+                        ok_blk, msg_blk = nb.execute_registered_tool("click_element", {"target": "Send"}, profile_mgr=object(), confirm_destructive=True)
+                        assert_true("VISION_click_blocks_unconfirmed_send", (not ok_blk) and "confirmation required" in msg_blk.lower())
+
+                    # 4) Credential window blocks UI capture & inspection completely
+                    with patch.object(nb, "get_foreground_rect", return_value=(555, 0, 0, 800, 600)), \
+                         patch.object(nb, "get_foreground_window_title", return_value="Bitwarden - Vault"):
+                        b64_blk, _, err_blk = nb.capture_window_png_b64()
+                        assert_true("CRED_capture_blocked", b64_blk == "" and "credential" in err_blk.lower())
+                        ok_ic, msg_ic = nb.inspect_active_screen("what is here", profile_mgr=object())
+                        assert_true("CRED_inspect_blocked", (not ok_ic) and "credential" in msg_ic.lower())
+
+                    # 5) Pure Win32 GDI screen capture returns valid PNG bytes and much smaller JPEG desktop capture
+                    import base64 as _b64
+                    with patch.object(nb, "get_foreground_window_title", return_value="Desktop"), \
+                         patch.object(nb, "observe_desktop_state", return_value={"visible_windows": []}):
+                        b64_ok, rect_ok, _ = nb.capture_window_png_b64(max_dim=640)
+                        assert_true("GDI_capture_valid_png", bool(b64_ok) and _b64.b64decode(b64_ok).startswith(b"\x89PNG\r\n\x1a\n") and rect_ok[2] > rect_ok[0])
+                        b64_j, mime_j, rect_j, _ = nb.capture_desktop_context_image_b64(max_dim=640, quality=72)
+                        assert_true("GDI_capture_valid_jpeg", bool(b64_j) and mime_j == "image/jpeg" and _b64.b64decode(b64_j).startswith(b"\xff\xd8\xff") and rect_j[2] > rect_j[0])
+                        assert_true("GDI_jpeg_smaller_than_png", len(b64_j) < len(b64_ok))
 
                     # browser reconnect calls existing list_tabs without AttributeError
                     import nova_browser as nbrowser

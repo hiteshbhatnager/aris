@@ -23,6 +23,7 @@ import urllib.parse
 import urllib.request
 import wave
 import webbrowser
+import zlib
 from ctypes import wintypes
 from pathlib import Path
 
@@ -1219,7 +1220,7 @@ def try_fast_local_command(
         q = m_yt.group(1).strip()
         reused, _ = navigate_in_existing_tab_or_open(f"https://www.youtube.com/results?search_query={urllib.parse.quote_plus(q)}", site="youtube", reuse_tab=reuse_tab)
         return f'Searched YouTube{" (same tab)" if reused else ""} for "{q}".'
-    m_g = re.match(r"^(?:please\s+)?search(?:\s+(?:on\s+)?google)?\s+(?:for\s+)?(.+)$", raw, re.IGNORECASE)
+    m_g = re.match(r"^(?:please\s+)?search\s+(?:on\s+)?google(?:\s+(?:for\s+)?)?(.+)$", raw, re.IGNORECASE)
     if m_g:
         q = m_g.group(1).strip()
         navigate_in_existing_tab_or_open(f"https://www.google.com/search?q={urllib.parse.quote_plus(q)}", site="google", reuse_tab=reuse_tab)
@@ -1818,7 +1819,9 @@ def transcribe_wav_with_gemini(
 ) -> tuple[str, list[str], str]:
     with wave.open(str(wav_path), "rb") as wf:
         raw = wf.readframes(wf.getnframes())
-    if len(raw) >= 4:
+    # Preserve crisp 16 kHz audio for normal utterances (<= 6 s) so soft consonants & wake words transcribe reliably;
+    # downsample long clips (> 6 s) to keep payload compact.
+    if len(raw) > (SAMPLE_RATE * 2 * 6):
         samples = struct.unpack(f"<{len(raw) // 2}h", raw[: (len(raw) // 2) * 2])
         down = samples[::2]
         buf_path = wav_path.with_suffix(".8k.wav")
@@ -1842,30 +1845,17 @@ def transcribe_wav_with_gemini(
     }.get(language_mode.lower(), "Reply in the SAME language style the user spoke (English, Hinglish like 'Chrome khol raha hoon.', or Hindi).")
     prompt = (
         f"You are {APP_DISPLAY_NAME}, a Windows desktop AI assistant. "
-        "Reason over the COMPLETE meaning of the user's utterance — handle repeated words, stutters, filler words, and mid-sentence self-corrections "
-        "(e.g. 'open, open, actually go to the already open X tab' means focus the EXISTING tab, NOT open a new one!). "
+        "Reason over the COMPLETE meaning of the user's utterance — handle repeated words, natural brief pauses, stutters, filler words, and mid-sentence self-corrections. "
         "Listen carefully to Indian English, Hindi, or Hinglish/WhatsApp-style mixed speech. "
-        f"Keep the wake word ({wake_hint}) verbatim in 'heard' if spoken, and preserve the user's ORIGINAL transcript in 'heard'. "
+        f"Keep any spoken wake word ({wake_hint}) verbatim in 'heard', and preserve the user's EXACT spoken transcript in 'heard'. "
         f"{lang_rule} "
-        'Return ONLY valid JSON: {"heard": "<original exact words>", "reply": "<short natural reply>", "commands": ["<canonical command>", ...]}. '
+        'Return ONLY valid JSON: {"heard": "<exact words spoken>", "reply": "<short natural reply>", "commands": ["<clear intent phrase>", ...]}. '
         'If no intelligible speech, return {"heard":"","reply":"","commands":[]}. '
-        "IMPORTANT ACTION SEPARATION RULES:\n"
-        "- SWITCH / ACTIVATE / ALREADY-OPEN tab or window -> output ['focus tab <name>'] (NEVER ['open <name>']!).\n"
-        "- OPEN NEW app/site -> output ['open <name>'] or preserve qualifiers like ['open <name> from start menu'] when user wants installed Start Menu / Store apps (Instagram, WhatsApp, etc.) instead of a browser.\n"
-        "- KEYBOARD / START MENU -> use ['open start menu'] or ['press <key/combo>'] (e.g. 'press win', 'press win+s', 'press ctrl+c', 'press alt+tab', 'press enter').\n"
-        "- PAUSE playing media -> output ['pause <app>'] or ['pause'] (NEVER search or play!).\n"
-        "- RESUME paused media -> output ['resume <app>'] or ['resume'].\n"
-        "- STOP playing media -> output ['stop music <app>'] or ['stop music'].\n"
-        "- PLAY NEW song/video on YouTube -> output ['play youtube for <query>'] (NEVER ['open youtube', 'play']).\n"
-        "- SEARCH ONLY (no immediate playback) -> output ['search youtube for <query>'] / ['search spotify for <query>'] / ['search google for <query>'].\n"
-        "- Do NOT hallucinate words, song names, or sites the user did not speak.\n"
-        "Respect Active task context and Current desktop state.\n"
-        "Canonical forms: focus tab <name> | open <app/site> | open <app> from start menu | close <app> | open start menu | press <key/combo> | pause [app] | resume [app] | stop music [app] | "
-        "next track | previous track | play youtube for <q> | search youtube for <q> | search spotify for <q> | search google for <q> | "
-        "scroll down | scroll up | scroll to top | scroll to bottom | minimize window | maximize window | show desktop | "
-        "close tab | new tab | reopen tab | switch tab | previous tab | go to tab <1-9> | close window | switch window | "
-        "refresh | zoom in | zoom out | reset zoom | go back | go forward | copy | paste | cut | undo | redo | select all | "
-        "save | enter | backspace | escape | mute | volume up | volume down | battery | ram usage | network status | type <text>."
+        "IMPORTANT INTENT RULES:\n"
+        "- Do NOT guess or force ambiguous/in-app/conversational commands into hardcoded browser tabs or web searches — keep the user's natural phrase in 'commands' (without wake word) so NOVA can observe the active screen first and think before acting.\n"
+        "- Distinguish clearly: already-open tab/window ('focus tab <name>') vs launching new app ('open <name>' or 'open <name> from start menu') vs pausing active media ('pause [app]') vs new playback ('play youtube for <q>').\n"
+        "- Do NOT hallucinate words, song names, or websites the user did not speak.\n"
+        "Respect Active task context and Current desktop state."
         + obs_block
         + ctx_block
     )
@@ -2046,7 +2036,7 @@ if ($null -eq $win) {
     $win = $cur
 }
 if ($null -eq $win) { Write-Output '[]'; exit 0 }
-$ctProp = [System.Windows.Automation.AutomationElement]::ControlTypeProperty
+    $ctProp = [System.Windows.Automation.AutomationElement]::ControlTypeProperty
 $cond = [System.Windows.Automation.OrCondition]::new(
     [System.Windows.Automation.PropertyCondition]::new($ctProp, [System.Windows.Automation.ControlType]::Button),
     [System.Windows.Automation.PropertyCondition]::new($ctProp, [System.Windows.Automation.ControlType]::Edit),
@@ -2057,7 +2047,8 @@ $cond = [System.Windows.Automation.OrCondition]::new(
     [System.Windows.Automation.PropertyCondition]::new($ctProp, [System.Windows.Automation.ControlType]::Hyperlink),
     [System.Windows.Automation.PropertyCondition]::new($ctProp, [System.Windows.Automation.ControlType]::CheckBox),
     [System.Windows.Automation.PropertyCondition]::new($ctProp, [System.Windows.Automation.ControlType]::RadioButton),
-    [System.Windows.Automation.PropertyCondition]::new($ctProp, [System.Windows.Automation.ControlType]::ComboBox)
+    [System.Windows.Automation.PropertyCondition]::new($ctProp, [System.Windows.Automation.ControlType]::ComboBox),
+    [System.Windows.Automation.PropertyCondition]::new($ctProp, [System.Windows.Automation.ControlType]::Image)
 )
 $els = $win.FindAll([System.Windows.Automation.TreeScope]::Descendants, $cond)
 $out = @()
@@ -2101,7 +2092,7 @@ if ($out.Count -eq 0) { Write-Output '[]' } else { $out | ConvertTo-Json -Compre
 _PS_UIA_WORKER = r"""
 $ErrorActionPreference = 'SilentlyContinue'
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
-$ctProp = [System.Windows.Automation.AutomationElement]::ControlTypeProperty
+    $ctProp = [System.Windows.Automation.AutomationElement]::ControlTypeProperty
 $cond = [System.Windows.Automation.OrCondition]::new(
     [System.Windows.Automation.PropertyCondition]::new($ctProp, [System.Windows.Automation.ControlType]::Button),
     [System.Windows.Automation.PropertyCondition]::new($ctProp, [System.Windows.Automation.ControlType]::Edit),
@@ -2112,7 +2103,8 @@ $cond = [System.Windows.Automation.OrCondition]::new(
     [System.Windows.Automation.PropertyCondition]::new($ctProp, [System.Windows.Automation.ControlType]::Hyperlink),
     [System.Windows.Automation.PropertyCondition]::new($ctProp, [System.Windows.Automation.ControlType]::CheckBox),
     [System.Windows.Automation.PropertyCondition]::new($ctProp, [System.Windows.Automation.ControlType]::RadioButton),
-    [System.Windows.Automation.PropertyCondition]::new($ctProp, [System.Windows.Automation.ControlType]::ComboBox)
+    [System.Windows.Automation.PropertyCondition]::new($ctProp, [System.Windows.Automation.ControlType]::ComboBox),
+    [System.Windows.Automation.PropertyCondition]::new($ctProp, [System.Windows.Automation.ControlType]::Image)
 )
 $walker = [System.Windows.Automation.TreeWalker]::ControlViewWalker
 [Console]::Out.WriteLine('{"ready":true}')
@@ -2340,8 +2332,22 @@ def build_unified_context(memory=None, include_media: bool = False, include_ui: 
 
 
 def format_unified_context_for_ai(uctx: dict) -> str:
-    """Compact string summary of unified context for Gemini reasoning."""
+    """Compact string summary of unified context (desktop windows, active UI controls, tabs, memory)."""
     parts = [format_observation_for_ai(uctx.get("desktop") or {})]
+    tabs = uctx.get("browser_tabs") or []
+    if tabs:
+        tab_titles = [str(t.get("title") or "").strip()[:40] for t in tabs[:5] if str(t.get("title") or "").strip()]
+        if tab_titles:
+            parts.append("Browser tabs: " + " | ".join(tab_titles))
+    ui_elems = uctx.get("ui_elements") or []
+    if ui_elems:
+        ui_labels = [
+            f"[{e.get('control_type') or 'Control'}] {str(e.get('name') or '').strip()[:36]}"
+            for e in ui_elems[:16]
+            if str(e.get("name") or "").strip()
+        ]
+        if ui_labels:
+            parts.append("Active UI controls: " + ", ".join(ui_labels))
     mem = uctx.get("memory") or {}
     mem_items = [f"{k}={v}" for k, v in mem.items() if v]
     if mem_items:
@@ -2349,6 +2355,447 @@ def format_unified_context_for_ai(uctx: dict) -> str:
     if uctx.get("media_status"):
         parts.append("Media: " + str(uctx["media_status"]))
     return " | ".join(parts)
+
+
+# ── Zero-Dep Win32 Screen Capture, UI Element Matching & Vision Grounding ──
+
+class _BITMAPINFOHEADER(ctypes.Structure):
+    _fields_ = [
+        ("biSize", wintypes.DWORD),
+        ("biWidth", ctypes.c_long),
+        ("biHeight", ctypes.c_long),
+        ("biPlanes", wintypes.WORD),
+        ("biBitCount", wintypes.WORD),
+        ("biCompression", wintypes.DWORD),
+        ("biSizeImage", wintypes.DWORD),
+        ("biXPelsPerMeter", ctypes.c_long),
+        ("biYPelsPerMeter", ctypes.c_long),
+        ("biClrUsed", wintypes.DWORD),
+        ("biClrImportant", wintypes.DWORD),
+    ]
+
+
+class _BITMAPINFO(ctypes.Structure):
+    _fields_ = [("bmiHeader", _BITMAPINFOHEADER), ("bmiColors", wintypes.DWORD * 3)]
+
+
+def _rgb24_to_png_bytes(rgb_bytes: bytes, width: int, height: int) -> bytes:
+    """Encode packed 24-bit RGB scanlines into valid PNG bytes using Python stdlib only."""
+    row_len = width * 3
+    raw = bytearray((row_len + 1) * height)
+    mv = memoryview(rgb_bytes)
+    for y in range(height):
+        dst_off = y * (row_len + 1)
+        raw[dst_off] = 0
+        raw[dst_off + 1 : dst_off + 1 + row_len] = mv[y * row_len : (y + 1) * row_len]
+
+    def _chunk(tag: bytes, payload: bytes) -> bytes:
+        return struct.pack(">I", len(payload)) + tag + payload + struct.pack(">I", zlib.crc32(tag + payload) & 0xFFFFFFFF)
+
+    ihdr = struct.pack(">IIBBBBB", width, height, 8, 2, 0, 0, 0)
+    return b"\x89PNG\r\n\x1a\n" + _chunk(b"IHDR", ihdr) + _chunk(b"IDAT", zlib.compress(bytes(raw), level=1)) + _chunk(b"IEND", b"")
+
+
+def _encode_rgb24_image(
+    rgb_bytes: bytes,
+    width: int,
+    height: int,
+    *,
+    prefer_jpeg: bool = True,
+    jpeg_quality: int = 72,
+) -> tuple[bytes, str]:
+    """Encode packed 24-bit RGB bytes as compact JPEG (via QtGui.QImage) with stdlib PNG fallback."""
+    if prefer_jpeg:
+        try:
+            from PySide6.QtCore import QBuffer, QIODevice
+            from PySide6.QtGui import QImage
+
+            img = QImage(rgb_bytes, width, height, width * 3, QImage.Format.Format_RGB888)
+            if not img.isNull():
+                qbuf = QBuffer()
+                if qbuf.open(QIODevice.OpenModeFlag.WriteOnly):
+                    try:
+                        if img.save(qbuf, "JPG", max(30, min(95, int(jpeg_quality)))):
+                            data = bytes(qbuf.data())
+                            if data.startswith(b"\xff\xd8\xff"):
+                                return data, "image/jpeg"
+                    finally:
+                        qbuf.close()
+        except Exception:
+            pass
+    return _rgb24_to_png_bytes(rgb_bytes, width, height), "image/png"
+
+
+def _capture_window_image_b64(
+    hwnd: int = 0,
+    max_dim: int = 960,
+    *,
+    prefer_jpeg: bool = True,
+    jpeg_quality: int = 72,
+) -> tuple[str, str, tuple[int, int, int, int], str]:
+    """Capture a scaled screenshot of the foreground window (or desktop if hwnd<0) via 64-bit-safe Win32 GDI."""
+    if os.name != "nt":
+        return "", "", (0, 0, 0, 0), "Screen capture requires Windows."
+    import nova_safety as nsafety
+
+    u32 = ctypes.windll.user32
+    gdi32 = ctypes.windll.gdi32
+    # Explicit 64-bit handle signatures prevent pointer truncation crashes
+    u32.GetDC.argtypes = [wintypes.HWND]; u32.GetDC.restype = wintypes.HDC
+    u32.ReleaseDC.argtypes = [wintypes.HWND, wintypes.HDC]; u32.ReleaseDC.restype = ctypes.c_int
+    gdi32.CreateCompatibleDC.argtypes = [wintypes.HDC]; gdi32.CreateCompatibleDC.restype = wintypes.HDC
+    gdi32.CreateCompatibleBitmap.argtypes = [wintypes.HDC, ctypes.c_int, ctypes.c_int]; gdi32.CreateCompatibleBitmap.restype = wintypes.HBITMAP
+    gdi32.SelectObject.argtypes = [wintypes.HDC, wintypes.HGDIOBJ]; gdi32.SelectObject.restype = wintypes.HGDIOBJ
+    gdi32.DeleteObject.argtypes = [wintypes.HGDIOBJ]; gdi32.DeleteObject.restype = wintypes.BOOL
+    gdi32.DeleteDC.argtypes = [wintypes.HDC]; gdi32.DeleteDC.restype = wintypes.BOOL
+    gdi32.SetStretchBltMode.argtypes = [wintypes.HDC, ctypes.c_int]; gdi32.SetStretchBltMode.restype = ctypes.c_int
+    gdi32.StretchBlt.argtypes = [
+        wintypes.HDC, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_int,
+        wintypes.HDC, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_int, wintypes.DWORD,
+    ]; gdi32.StretchBlt.restype = wintypes.BOOL
+    gdi32.GetDIBits.argtypes = [
+        wintypes.HDC, wintypes.HBITMAP, wintypes.UINT, wintypes.UINT,
+        ctypes.c_void_p, ctypes.c_void_p, wintypes.UINT,
+    ]; gdi32.GetDIBits.restype = ctypes.c_int
+
+    fg_hwnd = int(hwnd or u32.GetForegroundWindow() or 0)
+    fg_title = get_foreground_window_title()
+    if nsafety.is_credential_window(fg_title):
+        return "", "", (0, 0, 0, 0), "Blocked screen capture: credential/password window active."
+
+    vx = int(u32.GetSystemMetrics(76))  # SM_XVIRTUALSCREEN
+    vy = int(u32.GetSystemMetrics(77))  # SM_YVIRTUALSCREEN
+    vw = max(320, int(u32.GetSystemMetrics(78) or u32.GetSystemMetrics(0) or 1920))
+    vh = max(240, int(u32.GetSystemMetrics(79) or u32.GetSystemMetrics(1) or 1080))
+    prim_w = max(320, int(u32.GetSystemMetrics(0) or 1920))
+    prim_h = max(240, int(u32.GetSystemMetrics(1) or 1080))
+    l, top, r, b = 0, 0, prim_w, prim_h
+    fg_pid = wintypes.DWORD(0)
+    if fg_hwnd:
+        u32.GetWindowThreadProcessId(fg_hwnd, ctypes.byref(fg_pid))
+    use_win_rect = bool(int(hwnd) > 0 or (int(hwnd) == 0 and fg_hwnd and int(fg_pid.value) != os.getpid()))
+    if int(hwnd) >= 0 and use_win_rect and fg_hwnd:
+        rc = wintypes.RECT()
+        if u32.GetWindowRect(fg_hwnd, ctypes.byref(rc)):
+            wl, wt, wr, wb = int(rc.left), int(rc.top), int(rc.right), int(rc.bottom)
+            cl = max(vx, wl); ct = max(vy, wt); cr = min(vx + vw, wr); cb = min(vy + vh, wb)
+            if (cr - cl) >= 120 and (cb - ct) >= 80:
+                l, top, r, b = cl, ct, cr, cb
+
+    src_w, src_h = max(1, r - l), max(1, b - top)
+    scale = min(1.0, float(max_dim) / float(max(src_w, src_h)))
+    out_w = max(1, int(round(src_w * scale)))
+    out_h = max(1, int(round(src_h * scale)))
+
+    scr_dc = u32.GetDC(None)
+    if not scr_dc:
+        return "", "", (l, top, r, b), "Unable to acquire screen DC."
+    mem_dc = gdi32.CreateCompatibleDC(scr_dc)
+    hbm = gdi32.CreateCompatibleBitmap(scr_dc, out_w, out_h) if mem_dc else None
+    old_obj = gdi32.SelectObject(mem_dc, hbm) if (mem_dc and hbm) else None
+    try:
+        if not mem_dc or not hbm:
+            return "", "", (l, top, r, b), "Unable to allocate capture bitmap."
+        gdi32.SetStretchBltMode(mem_dc, 4)  # HALFTONE
+        if not gdi32.StretchBlt(mem_dc, 0, 0, out_w, out_h, scr_dc, l, top, src_w, src_h, 0x00CC0020):
+            return "", "", (l, top, r, b), "StretchBlt failed."
+        bmi = _BITMAPINFO()
+        bmi.bmiHeader.biSize = ctypes.sizeof(_BITMAPINFOHEADER)
+        bmi.bmiHeader.biWidth = out_w
+        bmi.bmiHeader.biHeight = -out_h  # Top-down DIB
+        bmi.bmiHeader.biPlanes = 1
+        bmi.bmiHeader.biBitCount = 24
+        bmi.bmiHeader.biCompression = 0  # BI_RGB
+        stride = ((out_w * 3 + 3) // 4) * 4
+        raw_dib = (ctypes.c_ubyte * (stride * out_h))()
+        lines = gdi32.GetDIBits(mem_dc, hbm, 0, out_h, raw_dib, ctypes.byref(bmi), 0)
+        if lines <= 0:
+            return "", "", (l, top, r, b), "GetDIBits failed."
+        rgb_buf = bytearray(out_w * out_h * 3)
+        mv_src = memoryview(raw_dib)
+        row_bytes = out_w * 3
+        for y in range(out_h):
+            src_row = mv_src[y * stride : y * stride + row_bytes]
+            dst_off = y * row_bytes
+            rgb_buf[dst_off : dst_off + row_bytes : 3] = src_row[2::3]
+            rgb_buf[dst_off + 1 : dst_off + row_bytes : 3] = src_row[1::3]
+            rgb_buf[dst_off + 2 : dst_off + row_bytes : 3] = src_row[0::3]
+        img_bytes, mime = _encode_rgb24_image(
+            bytes(rgb_buf), out_w, out_h, prefer_jpeg=prefer_jpeg, jpeg_quality=jpeg_quality
+        )
+        return base64.b64encode(img_bytes).decode("ascii"), mime, (l, top, r, b), fg_title
+    finally:
+        if mem_dc and old_obj:
+            gdi32.SelectObject(mem_dc, old_obj)
+        if hbm:
+            gdi32.DeleteObject(hbm)
+        if mem_dc:
+            gdi32.DeleteDC(mem_dc)
+        u32.ReleaseDC(None, scr_dc)
+
+
+def capture_window_image_b64(
+    hwnd: int = 0, max_dim: int = 960, *, quality: int = 72
+) -> tuple[str, str, tuple[int, int, int, int], str]:
+    """Capture a scaled compact JPEG (or PNG fallback) screenshot of the target window."""
+    return _capture_window_image_b64(hwnd=hwnd, max_dim=max_dim, prefer_jpeg=True, jpeg_quality=quality)
+
+
+def capture_window_png_b64(hwnd: int = 0, max_dim: int = 1024) -> tuple[str, tuple[int, int, int, int], str]:
+    """Capture a scaled PNG screenshot of the foreground window (or desktop) via 64-bit-safe Win32 GDI."""
+    b64, _mime, rect, title = _capture_window_image_b64(hwnd=hwnd, max_dim=max_dim, prefer_jpeg=False)
+    return b64, rect, title
+
+
+_GENERIC_UI_SYNONYMS: dict[str, set[str]] = {
+    "message": {"messages", "messaging", "direct", "chat", "chats", "inbox", "dm", "dms"},
+    "messages": {"message", "messaging", "direct", "chat", "chats", "inbox", "dm", "dms"},
+    "direct": {"message", "messages", "messaging", "chat", "inbox", "dm"},
+    "chat": {"chats", "message", "messages", "messaging", "direct"},
+    "search": {"find", "explore"},
+    "setting": {"settings", "preferences", "options"},
+    "settings": {"setting", "preferences", "options"},
+    "profile": {"account", "me"},
+    "notification": {"notifications", "activity", "alerts"},
+    "notifications": {"notification", "activity", "alerts"},
+    "new": {"create", "compose", "add"},
+}
+
+
+def _match_ui_element(target: str, ui_elements: list[dict[str, Any]]) -> dict[str, Any] | None:
+    """Rank interactive UIA elements against target name with general UI concept expansion."""
+    q = re.sub(r"\s+", " ", (target or "").strip().lower())
+    if not q or not ui_elements:
+        return None
+    q_tokens = [tok for tok in re.split(r"[^a-z0-9]+", q) if tok]
+    expanded: set[str] = {q}
+    for tok in q_tokens:
+        expanded.add(tok)
+        expanded.update(_GENERIC_UI_SYNONYMS.get(tok, set()))
+    best_score = 0
+    best_elem: dict[str, Any] | None = None
+    for el in ui_elements:
+        name = re.sub(r"\s+", " ", str(el.get("name") or "").strip().lower())
+        rect = el.get("rect")
+        if not name or not isinstance(rect, (list, tuple)) or len(rect) != 4:
+            continue
+        if int(rect[2]) <= int(rect[0]) or int(rect[3]) <= int(rect[1]):
+            continue
+        score = 0
+        if name == q:
+            score = 100
+        elif name in expanded:
+            score = 85
+        elif re.search(rf"\b{re.escape(q)}\b", name):
+            score = 72
+        elif q in name:
+            score = 55
+        else:
+            name_tokens = set(re.split(r"[^a-z0-9]+", name))
+            overlap = name_tokens & expanded
+            if overlap:
+                score = 40 + min(20, len(overlap) * 10)
+        if score > best_score:
+            best_score = score
+            best_elem = el
+    return best_elem if best_score >= 40 else None
+
+
+def win32_click_point(
+    tx: int,
+    ty: int,
+    *,
+    visual: bool = True,
+    cursor_speed: str = "fast",
+    highlight: bool = True,
+    label: str = "",
+) -> None:
+    """Move NOVA's cursor cleanly to (tx, ty), perform a left click, and restore hardware cursor."""
+    if os.name != "nt":
+        return
+    dur = CURSOR_SPEED_S.get(cursor_speed, 0.16)
+    if visual:
+        if highlight and label:
+            _emit_highlight("click", int(tx), int(ty), label[:24], 0)
+        smooth_move_mouse(int(tx), int(ty), dur)
+        _emit_cursor("click", int(tx), int(ty), "click")
+        time.sleep(0.06)
+    u32 = ctypes.windll.user32
+    saved_pos = win32_get_cursor()
+    u32.SetCursorPos(int(tx), int(ty))
+    u32.mouse_event(0x0002, 0, 0, 0, 0)  # MOUSEEVENTF_LEFTDOWN
+    time.sleep(0.04)
+    u32.mouse_event(0x0004, 0, 0, 0, 0)  # MOUSEEVENTF_LEFTUP
+    if _CURSOR_CB is not None:
+        u32.SetCursorPos(saved_pos[0], saved_pos[1])
+
+
+def _check_desktop_capture_allowed() -> tuple[bool, str]:
+    """Verify full-desktop screenshot is allowed (blocks active or visible credential windows)."""
+    if os.name != "nt":
+        return False, "Screen capture requires Windows."
+    import nova_safety as nsafety
+
+    fg_title = get_foreground_window_title()
+    if nsafety.is_credential_window(fg_title):
+        return False, "Blocked screen capture: credential/password window active."
+    try:
+        obs = observe_desktop_state(max_windows=12)
+        for w in (obs.get("visible_windows") or []):
+            if not w.get("is_minimized") and nsafety.is_credential_window(str(w.get("title") or "")):
+                return False, "Blocked screen capture: visible credential window on screen."
+    except Exception:
+        pass
+    return True, ""
+
+
+def capture_desktop_context_image_b64(
+    max_dim: int = 960, quality: int = 72
+) -> tuple[str, str, tuple[int, int, int, int], str]:
+    """Capture the full active screen safely as compact JPEG (or PNG fallback) for Turn-1 perception."""
+    ok, err = _check_desktop_capture_allowed()
+    if not ok:
+        return "", "", (0, 0, 0, 0), err
+    return _capture_window_image_b64(hwnd=-1, max_dim=max_dim, prefer_jpeg=True, jpeg_quality=quality)
+
+
+def capture_desktop_context_png_b64(max_dim: int = 1152) -> tuple[str, tuple[int, int, int, int], str]:
+    """Capture the full active screen safely as PNG for callers requiring PNG format."""
+    ok, err = _check_desktop_capture_allowed()
+    if not ok:
+        return "", (0, 0, 0, 0), err
+    return capture_window_png_b64(hwnd=-1, max_dim=max_dim)
+
+
+def click_ui_or_screen_element(
+    target: str,
+    *,
+    profile_mgr: Any = None,
+    quota_mgr: Any = None,
+    cancel_event: Any = None,
+    confirm_destructive: bool = True,
+    automation_mode: str = "visual",
+    cursor_speed: str = "fast",
+    highlight: bool = True,
+    x_norm: int | None = None,
+    y_norm: int | None = None,
+    screen_rect: tuple[int, int, int, int] | None = None,
+) -> tuple[bool, str]:
+    """Locate & click an element via UIA first, then Turn-1 grounded (x,y) or on-demand screen vision."""
+    import nova_safety as nsafety
+
+    fg_hwnd, _l, _t, _r, _b = get_foreground_rect()
+    fg_title = get_foreground_window_title()
+    if nsafety.is_credential_window(fg_title):
+        return False, f"Blocked UI interaction inside protected credential window '{fg_title[:40]}'."
+
+    ev = nsafety.ActionSafetyEvaluator()
+    visual = (automation_mode != "fast")
+
+    # 1. Fast native UI Automation lookup
+    elems = observe_ui_elements(hwnd=fg_hwnd, max_elements=45, use_cache=True)
+    matched = _match_ui_element(target, elems)
+    if matched is not None:
+        r = matched["rect"]
+        tx, ty = int((int(r[0]) + int(r[2])) // 2), int((int(r[1]) + int(r[3])) // 2)
+        mlabel = str(matched.get("name") or target)
+        dec = ev.evaluate("ui_click", {"target": target}, active_window=fg_title, target_label=mlabel)
+        if dec.risk == "blocked" or (dec.requires_confirmation and confirm_destructive):
+            return False, f"Confirmation required before clicking '{mlabel}': {dec.reason}"
+        win32_click_point(tx, ty, visual=visual, cursor_speed=cursor_speed, highlight=highlight, label=mlabel)
+        reset_uia_cache()
+        return True, f"Clicked '{mlabel}' in {fg_title or 'active window'}."
+
+    # 2. Use Turn-1 multimodal grounded normalized coordinates directly if supplied safely
+    if (
+        x_norm is not None
+        and y_norm is not None
+        and screen_rect is not None
+        and len(screen_rect) == 4
+        and screen_rect[2] > screen_rect[0]
+        and screen_rect[3] > screen_rect[1]
+        and 0 <= int(x_norm) <= 1000
+        and 0 <= int(y_norm) <= 1000
+    ):
+        wl, wt, wr, wb = screen_rect
+        tx = int(wl + (max(1, wr - wl) * int(x_norm) / 1000.0))
+        ty = int(wt + (max(1, wb - wt) * int(y_norm) / 1000.0))
+        mlabel = target or "element"
+        dec = ev.evaluate("ui_click", {"target": target}, active_window=fg_title, target_label=mlabel)
+        if dec.risk == "blocked" or (dec.requires_confirmation and confirm_destructive):
+            return False, f"Confirmation required before clicking '{mlabel}': {dec.reason}"
+        win32_click_point(tx, ty, visual=visual, cursor_speed=cursor_speed, highlight=highlight, label=mlabel)
+        reset_uia_cache()
+        return True, f"Clicked '{mlabel}' on screen ({tx}, {ty})."
+
+    # 3. Dedicated vision grounding fallback for icons, WebView2, and Store/UWP custom UIs
+    if profile_mgr is not None:
+        import nova_ai_router as nrouter
+
+        img_b64, img_mime, rect, cap_title = capture_window_image_b64(fg_hwnd, max_dim=960, quality=72)
+        if not img_b64:
+            return False, cap_title or f"Could not inspect '{fg_title or 'active window'}' to find '{target}'."
+        loc = nrouter.locate_screen_target_with_router(
+            img_b64, target, cap_title or fg_title, profile_mgr,
+            quota_mgr=quota_mgr, cancel_event=cancel_event, mime_type=img_mime or "image/jpeg",
+        )
+        if not loc.get("found"):
+            reason = str(loc.get("reason") or "not visible")
+            return False, f"Could not find '{target}' inside {cap_title or fg_title or 'active window'} ({reason})."
+        wl, wt, wr, wb = rect
+        tx = int(wl + (max(1, wr - wl) * int(loc["x"]) / 1000.0))
+        ty = int(wt + (max(1, wb - wt) * int(loc["y"]) / 1000.0))
+        mlabel = str(loc.get("label") or target)
+        dec = ev.evaluate("ui_click", {"target": target}, active_window=cap_title or fg_title, target_label=mlabel)
+        if dec.risk == "blocked" or (dec.requires_confirmation and confirm_destructive):
+            return False, f"Confirmation required before clicking '{mlabel}': {dec.reason}"
+        win32_click_point(tx, ty, visual=visual, cursor_speed=cursor_speed, highlight=highlight, label=mlabel)
+        reset_uia_cache()
+        return True, f"Clicked '{mlabel}' on screen in {cap_title or fg_title or 'active window'}."
+
+    return False, f"Could not find '{target}' in {fg_title or 'active window'} UI controls."
+
+
+def inspect_active_screen(
+    question: str,
+    *,
+    profile_mgr: Any = None,
+    quota_mgr: Any = None,
+    cancel_event: Any = None,
+) -> tuple[bool, str]:
+    """Observe the active window's UI controls and/or screenshot (excluding credential windows)."""
+    import nova_safety as nsafety
+
+    fg_hwnd, _l, _t, _r, _b = get_foreground_rect()
+    fg_title = get_foreground_window_title()
+    if nsafety.is_credential_window(fg_title):
+        return False, "Active window displays credentials and is hidden from screen inspection."
+    elems = observe_ui_elements(hwnd=fg_hwnd, max_elements=30, use_cache=False)
+    ui_list = ", ".join(
+        f"[{e.get('control_type')}] {e.get('name')}"
+        for e in elems[:18]
+        if str(e.get("name") or "").strip()
+    )
+    if profile_mgr is not None:
+        import nova_ai_router as nrouter
+
+        img_b64, img_mime, _rect, cap_title = capture_window_image_b64(fg_hwnd, max_dim=960, quality=72)
+        if img_b64:
+            prompt = (
+                f"Active window: '{cap_title or fg_title or 'Desktop'}'. "
+                "Concisely describe what is on screen, list visible clickable icons/buttons/tabs/navigation options, "
+                f"and answer: {question}"
+            )
+            vis = nrouter.analyze_screen_with_router(
+                img_b64, prompt, profile_mgr, quota_mgr=quota_mgr, cancel_event=cancel_event,
+                mime_type=img_mime or "image/jpeg",
+            )
+            if ui_list:
+                return True, f"{vis}\nVisible UI controls: {ui_list}"
+            return True, vis
+    if ui_list:
+        return True, f"Active window '{fg_title}' UI controls: {ui_list}"
+    return False, f"No inspectable controls or active vision provider available for '{fg_title}'."
 
 
 def _get_pid_exe_name(pid: int) -> str:
@@ -2453,6 +2900,8 @@ def build_nova_tool_declarations() -> list[dict[str, Any]]:
         "media_action": "Media command: pause | resume | stop | next track | previous track | mute | volume up | volume down",
         "system_info": "System query: system info | battery | ram usage | memory usage | my ip",
         "press_key": "Key or shortcut: win | win+s | win+r | ctrl+c | ctrl+v | alt+tab | enter | escape | tab | space | up | down",
+        "click_element": "Visible button, icon, tab, link, or menu item label/purpose inside active window (e.g. 'Messages', 'Search', 'Notifications', 'Send')",
+        "inspect_screen": "Question or observation goal for the active window's UI and screenshot",
     }
     decls: list[dict[str, Any]] = []
     for name in sorted(ALLOWED_TOOL_NAMES - {"vision_task", "speak_only"}):
@@ -2460,8 +2909,11 @@ def build_nova_tool_declarations() -> list[dict[str, Any]]:
         props: dict[str, Any] = {}
         req: list[str] = []
         if spec.required_arg:
-            props[spec.required_arg] = {"type": "STRING", "description": f"{spec.required_arg} for {name}"}
+            props[spec.required_arg] = {"type": "STRING", "description": _action_hints.get(name, f"{spec.required_arg} for {name}")}
             req.append(spec.required_arg)
+            if name == "click_element":
+                props["x"] = {"type": "INTEGER", "description": "Optional integer 0..1000 normalized X center from left edge of screenshot"}
+                props["y"] = {"type": "INTEGER", "description": "Optional integer 0..1000 normalized Y center from top edge of screenshot"}
         else:
             props["action"] = {"type": "STRING", "description": _action_hints.get(name, f"Action argument for {name}")}
             req.append("action")
@@ -2479,6 +2931,11 @@ def execute_registered_tool(
     cursor_speed: str = "fast",
     highlight: bool = True,
     reuse_tab: bool = True,
+    profile_mgr: Any = None,
+    quota_mgr: Any = None,
+    cancel_event: Any = None,
+    confirm_destructive: bool = True,
+    screen_rect: tuple[int, int, int, int] | None = None,
 ) -> tuple[bool, str]:
     """Validate and execute one NOVA TOOL_REGISTRY tool against the live OS/browser layer."""
     from nova_engine import validate_tool_call
@@ -2538,6 +2995,31 @@ def execute_registered_tool(
             ok_k, msg_k = parse_and_press_keys(str(a.get("keys") or a.get("action") or ""))
             reset_uia_cache()
             return ok_k, msg_k
+        if t == "click_element":
+            raw_x = a.get("x")
+            raw_y = a.get("y")
+            px = int(round(float(raw_x))) if raw_x is not None else None
+            py = int(round(float(raw_y))) if raw_y is not None else None
+            return click_ui_or_screen_element(
+                str(a.get("target") or a.get("action") or ""),
+                profile_mgr=profile_mgr,
+                quota_mgr=quota_mgr,
+                cancel_event=cancel_event,
+                confirm_destructive=confirm_destructive,
+                automation_mode=automation_mode,
+                cursor_speed=cursor_speed,
+                highlight=highlight,
+                x_norm=px,
+                y_norm=py,
+                screen_rect=screen_rect,
+            )
+        if t == "inspect_screen":
+            return inspect_active_screen(
+                str(a.get("question") or a.get("action") or "What is visible on screen?"),
+                profile_mgr=profile_mgr,
+                quota_mgr=quota_mgr,
+                cancel_event=cancel_event,
+            )
         if t == "system_info":
             return True, get_system_info_summary(str(a.get("action") or "system info"))
         if t == "media_action":

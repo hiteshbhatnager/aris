@@ -2,9 +2,8 @@
 main.py — Centralized NOVA Application Entry Point
 ===================================================
 Initializes paths, rotating logging, crash reporting (faulthandler), and launches
-the selected frontend:
-  python main.py             # Launch Midnight Aurora Qt/QML UI (default)
-  python main.py --ui tk     # Launch legacy Tkinter rollback UI
+the Midnight Aurora Qt/QML desktop frontend:
+  python main.py             # Launch Midnight Aurora Qt/QML UI
   python main.py --check     # Verify imports, paths, config & packages (no UI/mic)
 """
 
@@ -107,7 +106,6 @@ def run_startup_check() -> int:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="NOVA — Intelligence in motion.")
-    parser.add_argument("--ui", choices=("qt", "tk"), default="qt", help="Select frontend UI (default: qt)")
     parser.add_argument("--check", action="store_true", help="Verify imports/config without launching UI or mic")
     args = parser.parse_args(argv)
 
@@ -143,17 +141,12 @@ def main(argv: list[str] | None = None) -> int:
     try:
         faulthandler.enable(file=crash_fh, all_threads=True)
         loggers["startup"].info(
-            "Launching NOVA frontend=%s python=%s frozen=%s runtime=%s exe=%s",
-            args.ui,
+            "Launching NOVA python=%s frozen=%s runtime=%s exe=%s",
             sys.version.split()[0],
             bool(getattr(sys, "frozen", False)),
             dirs["runtime"],
             sys.executable,
         )
-        if args.ui == "tk":
-            from frontend import launch_tk
-            launch_tk()
-            return 0
         from frontend import launch_qt
         rc = int(launch_qt() or 0)
         if rc != 0:
