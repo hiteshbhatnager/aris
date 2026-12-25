@@ -139,7 +139,7 @@ def main() -> int:
     _stop_wake_listener = threading.Event()
     try:
         main_qml = _verify_runtime_assets(startup_log)
-        from PySide6.QtCore import QAbstractNativeEventFilter, QCoreApplication, QTimer, QUrl
+        from PySide6.QtCore import QAbstractNativeEventFilter, QCoreApplication, QObject, Qt, QTimer, QUrl, Slot
         from PySide6.QtGui import QIcon
         from PySide6.QtQml import QQmlApplicationEngine
         from PySide6.QtQuickControls2 import QQuickStyle
@@ -217,7 +217,13 @@ def main() -> int:
 
         # Load overlay/floating windows independently (NO transientParent to main_win) so
         # minimizing or hiding NOVA's main window on Windows NEVER hides the compact widget.
-        for aux_name in ("FloatingWindow.qml", "SubtitleWindow.qml", "NovaCursorWindow.qml"):
+        for aux_name in (
+            "FloatingWindow.qml",
+            "SubtitleWindow.qml",
+            "NovaCursorWindow.qml",
+            "ConfirmPillWindow.qml",
+            "AnnotationOverlayWindow.qml",
+        ):
             aux_path = _UI_DIR / "qml" / aux_name
             if aux_path.is_file():
                 engine.setInitialProperties({"ctrl": ctrl})
@@ -226,9 +232,31 @@ def main() -> int:
             if _w is not main_win and _w.transientParent() is not None:
                 _w.setTransientParent(None)
 
-        ctrl.showMainRequested.connect(lambda: _bring_window_to_front(main_win))
-        ctrl.hideMainRequested.connect(main_win.hide)
-        ctrl.exitRequested.connect(app.quit)
+        class _UiThreadBridge(QObject):
+            """Ensure cross-thread signal wakes run strictly on the Qt GUI thread (prevents 0x8001010d)."""
+
+            def __init__(self, win) -> None:
+                super().__init__()
+                self._win = win
+                self._tray = None
+
+            @Slot()
+            def show_main(self) -> None:
+                _bring_window_to_front(self._win)
+
+            @Slot()
+            def hide_main(self) -> None:
+                self._win.hide()
+
+            @Slot()
+            def update_tray_tooltip(self) -> None:
+                if self._tray is not None:
+                    self._tray.setToolTip(f"NOVA — {ctrl.statusTitle}")
+
+        ui_bridge = _UiThreadBridge(main_win)
+        ctrl.showMainRequested.connect(ui_bridge.show_main, Qt.ConnectionType.QueuedConnection)
+        ctrl.hideMainRequested.connect(ui_bridge.hide_main, Qt.ConnectionType.QueuedConnection)
+        ctrl.exitRequested.connect(app.quit, Qt.ConnectionType.QueuedConnection)
 
         if k32 is not None and _activate_evt:
             def _wake_listener() -> None:
@@ -245,7 +273,8 @@ def main() -> int:
         if os.environ.get("NOVA_NO_TRAY") != "1":
             tray = _build_tray(app, main_win, ctrl)
             if tray is not None:
-                ctrl.stateChanged.connect(lambda: tray.setToolTip(f"NOVA — {ctrl.statusTitle}"))
+                ui_bridge._tray = tray
+                ctrl.stateChanged.connect(ui_bridge.update_tray_tooltip, Qt.ConnectionType.QueuedConnection)
 
         shot_dir = os.environ.get("NOVA_CAPTURE_SCREENSHOTS", "").strip()
         if shot_dir:
@@ -290,6 +319,7 @@ def main() -> int:
                 main_win.hide()
             else:
                 _bring_window_to_front(main_win)
+            ctrl.enableGlobalKillSwitch()
 
         startup_log.info(
             "NOVA main window ready visible=%s tray=%s frozen=%s lib_paths=%s",
@@ -306,6 +336,13 @@ def main() -> int:
                 k32.SetEvent(_activate_evt)
             if tray is not None:
                 tray.hide()
+            try:
+                ctrl._kill_monitor.stop()
+                ctrl._acting_lock.release()
+                import nova_backend as _nb
+                _nb.win32_release_all_modifiers()
+            except Exception:
+                pass
             ctrl.tts.stop()
 
         app.aboutToQuit.connect(_cleanup)

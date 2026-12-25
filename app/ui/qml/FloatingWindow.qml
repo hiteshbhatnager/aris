@@ -35,6 +35,12 @@ Window {
     flags: Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint | Qt.Tool | Qt.WindowDoesNotAcceptFocus
     color: "transparent"
     visible: ctrl.floatingVisible
+    onClosing: function(close) {
+        if (!win.ctrl.forceExit) {
+            close.accepted = false
+            win.ctrl.setFloatingVisible(false)
+        }
+    }
 
     function clampAndPosition() {
         var scr = win.screen || Qt.application.screens[0]

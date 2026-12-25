@@ -18,9 +18,5 @@ Third-party components retain their respective licenses:
    License: ISC License
    Official: https://github.com/lucide-icons/lucide
 
-4. Freefall v0.3.0 (OPTIONAL external dependency — NOT bundled inside NOVA releases)
-   Official: https://github.com/walidboulanouar/freefall
-   Note: Users install Freefall separately if they wish to use the optional Freefall visual CLI fallback.
-
-5. Google Gemini / OpenAI / Anthropic / Other BYOK AI Providers
+4. Google Gemini / OpenAI / Anthropic / Other BYOK AI Providers
    Accessed strictly over HTTPS using the user's own API keys and subject to each provider's terms and pricing.

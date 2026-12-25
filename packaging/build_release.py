@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import os
 from pathlib import Path
 import shutil
 import subprocess
@@ -54,6 +55,15 @@ def main() -> int:
 
     # Inno Setup Installer
     iscc = shutil.which("ISCC") or shutil.which("iscc")
+    if not iscc:
+        for cand in (
+            Path(os.environ.get("LOCALAPPDATA", "")) / "Programs" / "Inno Setup 6" / "ISCC.exe",
+            Path(r"C:\Program Files (x86)\Inno Setup 6\ISCC.exe"),
+            Path(r"C:\Program Files\Inno Setup 6\ISCC.exe"),
+        ):
+            if cand.is_file():
+                iscc = str(cand)
+                break
     if iscc:
         subprocess.check_call([iscc, f"/DMyAppVersion={VERSION}", str(ISS_PATH)], cwd=str(ROOT))
         setup_exe = DIST_DIR / f"NOVA-Setup-v{VERSION}-x64.exe"

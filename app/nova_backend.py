@@ -17,7 +17,6 @@ import subprocess
 import sys
 import threading
 import time
-import tomllib
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -69,8 +68,6 @@ else:
     RUNS_DIR = WORKSPACE_DIR / "runs"
     PREFS_PATH = APP_DIR / "nova_prefs.json"
     LEGACY_PREFS_PATH = APP_DIR / "alice_prefs.json"
-CONFIG_PATH = Path.home() / ".config" / "freefall" / "config.toml"
-FREEFALL_PYTHON = Path(r"C:\Program Files\Freefall\brain\python\python.exe")
 
 DEFAULT_PROVIDER = "gemini:gemini-3.1-flash-lite"
 DEFAULT_STT_MODEL = "gemini-3.1-flash-lite"
@@ -91,8 +88,8 @@ MAX_RECORD_SECONDS = 18
 VAD_SILENCE_STOP_S = 0.8
 INITIAL_SPEECH_TIMEOUT_S = 10.0
 FOLLOW_UP_WINDOW_S = 20.0
-MIN_SPEECH_DURATION_S = 0.24
-MIN_CLIP_BYTES = 8000  # ~0.25 s @ 16kHz PCM16
+MIN_SPEECH_DURATION_S = 0.16
+MIN_CLIP_BYTES = 4400  # ~0.14 s @ 16kHz PCM16
 
 CURSOR_SPEED_S: dict[str, float] = {
     "fast": 0.16,
@@ -100,10 +97,13 @@ CURSOR_SPEED_S: dict[str, float] = {
     "slow": 0.40,
 }
 
-# Optional visual highlight & dedicated blue virtual cursor callbacks
+# Optional visual highlight, annotation, & dedicated blue virtual cursor callbacks
 _HIGHLIGHT_CB = None
 _CURSOR_CB = None
+_ANNOTATION_CB = None
 _NOVA_CURSOR_POS: list[int] = [960, 540]
+_LAST_SCROLL_LOCK = threading.Lock()
+_LAST_SCROLL_STATE: tuple[float, int, int] | None = None  # (mono_ts, dx, dy)
 
 
 def set_highlight_callback(cb) -> None:
@@ -116,6 +116,20 @@ def _emit_highlight(action: str, sx: int, sy: int, label: str = "", dy: float = 
     if cb is not None:
         try:
             cb(action, sx, sy, label, dy)
+        except Exception:
+            pass
+
+
+def set_annotation_callback(cb) -> None:
+    global _ANNOTATION_CB
+    _ANNOTATION_CB = cb
+
+
+def _emit_annotation(payload: dict) -> None:
+    cb = _ANNOTATION_CB
+    if cb is not None:
+        try:
+            cb(payload)
         except Exception:
             pass
 
@@ -184,6 +198,17 @@ def _vk(char: str) -> int:
     return ord(char.upper())
 
 
+class _MOUSEINPUT(ctypes.Structure):
+    _fields_ = [
+        ("dx", wintypes.LONG),
+        ("dy", wintypes.LONG),
+        ("mouseData", wintypes.DWORD),
+        ("dwFlags", wintypes.DWORD),
+        ("time", wintypes.DWORD),
+        ("dwExtraInfo", ctypes.c_size_t),
+    ]
+
+
 class _KEYBDINPUT(ctypes.Structure):
     _fields_ = [
         ("wVk", wintypes.WORD),
@@ -194,12 +219,68 @@ class _KEYBDINPUT(ctypes.Structure):
     ]
 
 
+class _HARDWAREINPUT(ctypes.Structure):
+    _fields_ = [
+        ("uMsg", wintypes.DWORD),
+        ("wParamL", wintypes.WORD),
+        ("wParamH", wintypes.WORD),
+    ]
+
+
 class _INPUT_UNION(ctypes.Union):
-    _fields_ = [("ki", _KEYBDINPUT), ("pad", ctypes.c_byte * 32)]
+    _fields_ = [("mi", _MOUSEINPUT), ("ki", _KEYBDINPUT), ("hi", _HARDWAREINPUT)]
 
 
 class _INPUT(ctypes.Structure):
     _fields_ = [("type", wintypes.DWORD), ("u", _INPUT_UNION)]
+
+
+def _nova_input_tag() -> int:
+    try:
+        import nova_safety as nsafety
+        return int(nsafety.NOVA_INPUT_TAG)
+    except Exception:
+        return 0x4E564131
+
+
+def _send_inputs(events: list[_INPUT]) -> int:
+    """Dispatch Win32 SendInput array cleanly with explicit 64-bit prototypes."""
+    if os.name != "nt" or not events:
+        return 0
+    u32 = ctypes.windll.user32
+    u32.SendInput.argtypes = [wintypes.UINT, ctypes.POINTER(_INPUT), ctypes.c_int]
+    u32.SendInput.restype = wintypes.UINT
+    arr = (_INPUT * len(events))(*events)
+    return int(u32.SendInput(len(events), arr, ctypes.sizeof(_INPUT)))
+
+
+def _make_mouse_input(flags: int, dx: int = 0, dy: int = 0, data: int = 0) -> _INPUT:
+    ev = _INPUT(type=0)
+    ev.u.mi = _MOUSEINPUT(int(dx), int(dy), int(data) & 0xFFFFFFFF, int(flags), 0, _nova_input_tag())
+    return ev
+
+
+def _make_key_input(vk: int = 0, scan: int = 0, flags: int = 0) -> _INPUT:
+    ev = _INPUT(type=1)
+    ev.u.ki = _KEYBDINPUT(int(vk), int(scan), int(flags), 0, _nova_input_tag())
+    return ev
+
+
+def win32_release_all_modifiers() -> None:
+    """Release any stuck modifier keys or mouse buttons cleanly (safety kill-switch helper)."""
+    if os.name != "nt":
+        return
+    u32 = ctypes.windll.user32
+    evs: list[_INPUT] = []
+    for vk in (0x10, 0xA0, 0xA1, 0x11, 0xA2, 0xA3, 0x12, 0xA4, 0xA5, 0x5B, 0x5C):
+        try:
+            if u32.GetAsyncKeyState(vk) & 0x8000:
+                flags = KEYEVENTF_KEYUP | (KEYEVENTF_EXTENDEDKEY if vk in _EXTENDED_VKS else 0)
+                evs.append(_make_key_input(vk=vk, flags=flags))
+        except Exception:
+            pass
+    if evs:
+        _send_inputs(evs)
 
 
 def win32_get_cursor() -> tuple[int, int]:
@@ -249,13 +330,28 @@ def smooth_move_mouse(tx: int, ty: int, duration_s: float = 0.25) -> None:
         time.sleep(duration_s / steps)
 
 
-def win32_scroll(delta_notches: int) -> None:
+def _record_scroll_delta(dx: int, dy: int) -> None:
+    global _LAST_SCROLL_STATE
+    with _LAST_SCROLL_LOCK:
+        _LAST_SCROLL_STATE = (time.monotonic(), int(dx), int(dy))
+
+
+def win32_scroll(delta_notches: int, *, background_hwnd: int = 0) -> None:
+    _record_scroll_delta(0, int(delta_notches))
     if os.name != "nt":
         return
     u32 = ctypes.windll.user32
     hwnd, l, top, r, b = get_foreground_rect()
     tx = int((l + r) // 2) if r > l else get_screen_center()[0]
     ty = int((top + b) // 2) if b > top else get_screen_center()[1]
+    if background_hwnd:
+        direction = 1 if delta_notches > 0 else -1
+        for _ in range(abs(int(delta_notches))):
+            wparam = ((direction * WHEEL_DELTA) & 0xFFFF) << 16
+            lparam = ((ty & 0xFFFF) << 16) | (tx & 0xFFFF)
+            u32.PostMessageW(int(background_hwnd), 0x020A, wparam, lparam)
+            time.sleep(0.03)
+        return
     if _CURSOR_CB is not None:
         smooth_move_mouse(tx, ty, duration_s=0.14)
         _emit_cursor("click", tx, ty, "scroll")
@@ -273,7 +369,7 @@ def win32_scroll(delta_notches: int) -> None:
     try:
         direction = 1 if delta_notches > 0 else -1
         for _ in range(abs(int(delta_notches))):
-            u32.mouse_event(MOUSEEVENTF_WHEEL, 0, 0, direction * WHEEL_DELTA, 0)
+            _send_inputs([_make_mouse_input(MOUSEEVENTF_WHEEL, data=direction * WHEEL_DELTA)])
             time.sleep(0.032)
     finally:
         if moved_hw:
@@ -283,19 +379,19 @@ def win32_scroll(delta_notches: int) -> None:
 def win32_tap_vk(vk: int) -> None:
     if os.name != "nt":
         return
-    u = ctypes.windll.user32
-    u.keybd_event(vk, 0, 0, 0)
-    u.keybd_event(vk, 0, KEYEVENTF_KEYUP, 0)
+    ext = KEYEVENTF_EXTENDEDKEY if vk in _EXTENDED_VKS else 0
+    _send_inputs([_make_key_input(vk=vk, flags=ext), _make_key_input(vk=vk, flags=KEYEVENTF_KEYUP | ext)])
 
 
 def win32_hotkey(*vks: int) -> None:
-    if os.name != "nt":
+    if os.name != "nt" or not vks:
         return
-    u = ctypes.windll.user32
-    for vk in vks:
-        u.keybd_event(vk, 0, 0, 0)
-    for vk in reversed(vks):
-        u.keybd_event(vk, 0, KEYEVENTF_KEYUP, 0)
+    downs = [_make_key_input(vk=vk, flags=(KEYEVENTF_EXTENDEDKEY if vk in _EXTENDED_VKS else 0)) for vk in vks]
+    ups = [_make_key_input(vk=vk, flags=KEYEVENTF_KEYUP | (KEYEVENTF_EXTENDEDKEY if vk in _EXTENDED_VKS else 0)) for vk in reversed(vks)]
+    try:
+        _send_inputs(downs + ups)
+    except Exception:
+        win32_release_all_modifiers()
 
 
 _EXTENDED_VKS = {
@@ -303,6 +399,7 @@ _EXTENDED_VKS = {
     0x21, 0x22, 0x23, 0x24,  # PGUP, PGDN, END, HOME
     0x25, 0x26, 0x27, 0x28,  # LEFT, UP, RIGHT, DOWN
     0x2C, 0x2D, 0x2E,        # PRTSC, INS, DEL
+    0xA3, 0xA5,              # RCONTROL, RMENU
 }
 
 _KEY_NAME_TO_VK: dict[str, int] = {
@@ -367,23 +464,20 @@ def _parse_key_combo(expr: str) -> list[tuple[str, int]] | None:
 
 
 def win32_send_vks(vks: list[int]) -> None:
-    """Inject a key or key-chord press using Win32 SendInput with proper extended-key flags."""
+    """Inject a key or key-chord press using Win32 SendInput with proper extended-key flags & NOVA tag."""
     if os.name != "nt" or not vks:
         return
-    u32 = ctypes.windll.user32
     events: list[_INPUT] = []
     for vk in vks:
         flags = KEYEVENTF_EXTENDEDKEY if vk in _EXTENDED_VKS else 0
-        ev = _INPUT(type=1)
-        ev.u.ki = _KEYBDINPUT(vk, 0, flags, 0, 0)
-        events.append(ev)
+        events.append(_make_key_input(vk=vk, flags=flags))
     for vk in reversed(vks):
         flags = KEYEVENTF_KEYUP | (KEYEVENTF_EXTENDEDKEY if vk in _EXTENDED_VKS else 0)
-        ev = _INPUT(type=1)
-        ev.u.ki = _KEYBDINPUT(vk, 0, flags, 0, 0)
-        events.append(ev)
-    arr = (_INPUT * len(events))(*events)
-    u32.SendInput(len(events), arr, ctypes.sizeof(_INPUT))
+        events.append(_make_key_input(vk=vk, flags=flags))
+    try:
+        _send_inputs(events)
+    except Exception:
+        win32_release_all_modifiers()
 
 
 def parse_and_press_keys(expr: str) -> tuple[bool, str]:
@@ -399,23 +493,52 @@ def parse_and_press_keys(expr: str) -> tuple[bool, str]:
     return True, f"Pressed {label}."
 
 
-def win32_type_unicode(text: str) -> None:
-    if os.name != "nt" or not text:
+def win32_type_unicode(text: str, *, gap_s: float = 0.014, background_hwnd: int = 0) -> None:
+    """Type Unicode reliably per-character (Windows 11 Notepad/UIA safe, Freefall-verified 15ms gap)."""
+    if not text:
         return
-    u32 = ctypes.windll.user32
-    events = []
-    for ch in text:
-        code = ord(ch)
-        if code == 10:
-            d = _INPUT(type=1); d.u.ki = _KEYBDINPUT(VK_RETURN, 0, 0, 0, 0)
-            u = _INPUT(type=1); u.u.ki = _KEYBDINPUT(VK_RETURN, 0, KEYEVENTF_KEYUP, 0, 0)
-            events.extend([d, u])
-            continue
-        d = _INPUT(type=1); d.u.ki = _KEYBDINPUT(0, code, KEYEVENTF_UNICODE, 0, 0)
-        u = _INPUT(type=1); u.u.ki = _KEYBDINPUT(0, code, KEYEVENTF_UNICODE | KEYEVENTF_KEYUP, 0, 0)
-        events.extend([d, u])
-    arr = (_INPUT * len(events))(*events)
-    u32.SendInput(len(events), arr, ctypes.sizeof(_INPUT))
+    try:
+        import nova_safety as nsafety
+        nsafety.remember_typed_secret(text)
+    except Exception:
+        pass
+    if os.name != "nt":
+        return
+    clean_text = text.replace("\r\n", "\n")[:1000]
+    if background_hwnd:
+        u32 = ctypes.windll.user32
+        target_hwnd = _resolve_focus_hwnd_for_window(int(background_hwnd)) or int(background_hwnd)
+        for idx, ch in enumerate(clean_text):
+            if idx and gap_s > 0:
+                time.sleep(min(gap_s, 0.012))
+            if ch in ("\n", "\r"):
+                u32.PostMessageW(target_hwnd, 0x0100, VK_RETURN, 0)
+                u32.PostMessageW(target_hwnd, 0x0101, VK_RETURN, 0xC0000001)
+            elif ch == "\t":
+                u32.PostMessageW(target_hwnd, 0x0100, VK_TAB, 0)
+                u32.PostMessageW(target_hwnd, 0x0101, VK_TAB, 0xC0000001)
+            else:
+                units = ch.encode("utf-16-le")
+                for i in range(0, len(units), 2):
+                    u16 = units[i] | (units[i + 1] << 8)
+                    u32.PostMessageW(target_hwnd, 0x0102, u16, 1)
+        return
+
+    for idx, ch in enumerate(clean_text):
+        if idx and gap_s > 0:
+            time.sleep(gap_s)
+        if ch in ("\n", "\r"):
+            win32_tap_vk(VK_RETURN)
+        elif ch == "\t":
+            win32_tap_vk(VK_TAB)
+        else:
+            units = ch.encode("utf-16-le")
+            evs: list[_INPUT] = []
+            for i in range(0, len(units), 2):
+                cu = units[i] | (units[i + 1] << 8)
+                evs.append(_make_key_input(scan=cu, flags=KEYEVENTF_UNICODE))
+                evs.append(_make_key_input(scan=cu, flags=KEYEVENTF_UNICODE | KEYEVENTF_KEYUP))
+            _send_inputs(evs)
 
 
 def open_url(url: str) -> None:
@@ -433,6 +556,7 @@ DEFAULT_PREFS: dict = {
     "stt_model": DEFAULT_STT_MODEL,
     "max_turns": "3",
     "require_wake": True,
+    "wake_follow_up_s": 6.5,
     "cloud_background_listen": True,
     "auto_run_voice": True,
     "auto_follow_up": True,
@@ -451,6 +575,17 @@ DEFAULT_PREFS: dict = {
     "task_context_memory": True,
     "persistent_preferences": False,
     "confirm_destructive": True,
+    "confirm_countdown_s": 8,
+    "execution_mode": "drive",
+    "drive_allowed": True,
+    "speed_mode": "fast",
+    "pointer_tolerance": "standard",
+    "capture_scope": "screen",
+    "private_app": "",
+    "hide_password_managers": True,
+    "let_ai_see_overlays": False,
+    "disclosure_accepted": False,
+    "app_notes_enabled": True,
     "show_floating": True,
     "show_overlay": False,
     "always_on_top": False,
@@ -471,7 +606,7 @@ def load_prefs() -> dict:
     src = PREFS_PATH if PREFS_PATH.is_file() else (LEGACY_PREFS_PATH if LEGACY_PREFS_PATH.is_file() else None)
     try:
         if src is not None:
-            data = json.loads(src.read_text(encoding="utf-8"))
+            data = json.loads(src.read_text(encoding="utf-8-sig"))
             if isinstance(data, dict):
                 prefs.update({k: v for k, v in data.items() if k in DEFAULT_PREFS})
             if src == LEGACY_PREFS_PATH:
@@ -565,15 +700,6 @@ def read_user_env_var(name: str) -> str | None:
 
 
 def load_configured_provider() -> str:
-    try:
-        if CONFIG_PATH.is_file():
-            with CONFIG_PATH.open("rb") as f:
-                data = tomllib.load(f)
-            provider = data.get("provider")
-            if isinstance(provider, str) and provider.strip():
-                return provider.strip()
-    except Exception:
-        pass
     return DEFAULT_PROVIDER
 
 
@@ -875,7 +1001,11 @@ def _clause_requires_send_approval(clause: str) -> bool:
 
 
 def is_destructive_command(cmd: str) -> str | None:
-    t = cmd.strip().lower()
+    try:
+        import nova_safety as nsafety
+        t = nsafety.strip_obfuscation(cmd).strip().lower()
+    except Exception:
+        t = cmd.strip().lower()
     if re.search(r"\b(delete|remove|erase|format|uninstall|shutdown|restart\s+pc|empty\s+recycle)\b", t):
         return f"This action may permanently modify or delete data:\n“{cmd}”"
     if any(_clause_requires_send_approval(cl) for cl in _CLAUSE_SPLIT_RE.split(t)):
@@ -1122,23 +1252,109 @@ def open_youtube_and_play(
         # First search-result thumbnail/title card region in standard YouTube desktop layout
         tx = int(l + w * 0.34)
         ty = int(top + h * 0.36)
-        dur = CURSOR_SPEED_S.get(cursor_speed, 0.16)
-        if visual:
-            if highlight:
-                _emit_highlight("click", tx, ty, f"Play: {q[:20]}", 0)
-            smooth_move_mouse(tx, ty, dur)
-            _emit_cursor("click", tx, ty, "click")
-            time.sleep(0.08)
-        u32 = ctypes.windll.user32
-        saved_pos = win32_get_cursor()
-        u32.SetCursorPos(tx, ty)
-        u32.mouse_event(0x0002, 0, 0, 0, 0)  # MOUSEEVENTF_LEFTDOWN
-        time.sleep(0.04)
-        u32.mouse_event(0x0004, 0, 0, 0, 0)  # MOUSEEVENTF_LEFTUP
-        if _CURSOR_CB is not None:
-            u32.SetCursorPos(saved_pos[0], saved_pos[1])
+        win32_click_point(tx, ty, visual=visual, cursor_speed=cursor_speed, highlight=highlight, label=f"Play: {q[:20]}")
     prefix = "Reused YouTube tab & playing" if reused else "Opened YouTube & playing"
     return f'{prefix} "{q}".'
+
+
+_BROWSER_APP_EXES: frozenset[str] = frozenset({
+    "chrome", "msedge", "edge", "firefox", "brave", "opera", "vivaldi",
+    "arc", "zen", "waterfox", "librewolf", "thorium", "chromium", "duckduckgo",
+})
+
+
+def is_browser_app(title: str = "", exe: str = "") -> bool:
+    """Return True when the foreground app/window is a web browser."""
+    exe_l = re.sub(r"\.exe$", "", (exe or "").strip().lower())
+    if exe_l in _BROWSER_APP_EXES:
+        return True
+    tl = (title or "").lower()
+    return any(b in tl for b in ("google chrome", "microsoft edge", "mozilla firefox", "brave", "opera", "vivaldi", "arc"))
+
+
+def get_running_app_names(max_apps: int = 30) -> list[str]:
+    """Return deduplicated visible running top-level app names for Privacy / App Notes pickers."""
+    if os.name != "nt":
+        return []
+    obs = observe_desktop_state(max_windows=40)
+    names: list[str] = []
+    seen: set[str] = set()
+    for w in (obs.get("visible_windows") or []):
+        proc = str(w.get("process") or "").strip()
+        title = str(w.get("title") or "").strip()
+        label = proc.capitalize() if proc and proc not in ("applicationframehost", "explorer") else title.split(" - ")[-1].strip()
+        key = label.lower()
+        if label and key not in seen:
+            seen.add(key)
+            names.append(label[:48])
+        if len(names) >= max_apps:
+            break
+    return sorted(names, key=str.lower)
+
+
+def _resolve_focus_hwnd_for_window(hwnd: int) -> int:
+    """Resolve child focus HWND belonging to the same process as `hwnd` for safe Background typing."""
+    if os.name != "nt" or not hwnd:
+        return 0
+    try:
+        class _GUITHREADINFO(ctypes.Structure):
+            _fields_ = [
+                ("cbSize", wintypes.DWORD),
+                ("flags", wintypes.DWORD),
+                ("hwndActive", wintypes.HWND),
+                ("hwndFocus", wintypes.HWND),
+                ("hwndCapture", wintypes.HWND),
+                ("hwndMenuOwner", wintypes.HWND),
+                ("hwndMoveSize", wintypes.HWND),
+                ("hwndCaret", wintypes.HWND),
+                ("rcCaret", wintypes.RECT),
+            ]
+        u32 = ctypes.windll.user32
+        pid = wintypes.DWORD(0)
+        tid = u32.GetWindowThreadProcessId(int(hwnd), ctypes.byref(pid))
+        if not tid:
+            return 0
+        gti = _GUITHREADINFO()
+        gti.cbSize = ctypes.sizeof(_GUITHREADINFO)
+        if u32.GetGUIThreadInfo(tid, ctypes.byref(gti)) and gti.hwndFocus:
+            fpid = wintypes.DWORD(0)
+            u32.GetWindowThreadProcessId(gti.hwndFocus, ctypes.byref(fpid))
+            if int(fpid.value) == int(pid.value):
+                return int(gti.hwndFocus)
+    except Exception:
+        pass
+    return 0
+
+
+def _background_post_click(root_hwnd: int, tx: int, ty: int, *, button: str = "left", clicks: int = 1) -> bool:
+    """Post mouse click message directly to same-PID window under (tx, ty) without moving physical pointer."""
+    if os.name != "nt" or not root_hwnd:
+        return False
+    try:
+        u32 = ctypes.windll.user32
+        root_pid = wintypes.DWORD(0)
+        u32.GetWindowThreadProcessId(int(root_hwnd), ctypes.byref(root_pid))
+        pt = wintypes.POINT(int(tx), int(ty))
+        u32.WindowFromPoint.argtypes = [wintypes.POINT]
+        u32.WindowFromPoint.restype = wintypes.HWND
+        target = int(u32.WindowFromPoint(pt) or root_hwnd)
+        tpid = wintypes.DWORD(0)
+        u32.GetWindowThreadProcessId(target, ctypes.byref(tpid))
+        if int(tpid.value) != int(root_pid.value):
+            target = int(root_hwnd)
+        cpt = wintypes.POINT(int(tx), int(ty))
+        u32.ScreenToClient.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.POINT)]
+        u32.ScreenToClient(target, ctypes.byref(cpt))
+        lparam = ((int(cpt.y) & 0xFFFF) << 16) | (int(cpt.x) & 0xFFFF)
+        down_msg, up_msg, wp = (0x0204, 0x0205, 0x0002) if button == "right" else (0x0201, 0x0202, 0x0001)
+        for _ in range(max(1, int(clicks))):
+            u32.PostMessageW(target, down_msg, wp, lparam)
+            time.sleep(0.03)
+            u32.PostMessageW(target, up_msg, 0, lparam)
+            time.sleep(0.03)
+        return True
+    except Exception:
+        return False
 
 
 def focus_existing_tab_or_window(target: str) -> str:
@@ -1172,57 +1388,141 @@ def try_fast_local_command(
     cursor_speed: str = "fast",
     highlight: bool = True,
     reuse_tab: bool = True,
+    *,
+    execution_mode: str = "drive",
 ) -> str | None:
     raw = task.strip()
     t = raw.lower().strip(" .!?")
     dur = CURSOR_SPEED_S.get(cursor_speed, 0.16)
+    mode = (execution_mode or "drive").strip().lower().replace("-", "_")
     visual = (automation_mode != "fast")
+
+    is_type_cmd = bool(re.match(r"^(?:please\s+)?(?:type|write)\s+", raw, re.IGNORECASE))
+    is_compound = (not is_type_cmd) and bool(re.search(
+        r"\b(?:and\s+then|then|and|aur|phir|after\s+that)\b", t
+    ))
+
+    # Guide mode never acts or navigates directly; Screen-First AI explains and draws visual guides
+    # (allow single read-only system info queries like "battery" or "network status")
+    if mode == "guide":
+        if (not is_compound) and re.search(r"\b(battery|ram\s+usage|memory\s+usage|system\s+info|my\s+ip|network\s+status)\b", t):
+            return get_system_info_summary(t)
+        return None
+
+    def _dry_preview(summary: str, *, box: tuple[int, int, int, int] | None = None, lbl: str = "") -> str:
+        if box and box[2] > box[0] and box[3] > box[1]:
+            _emit_annotation({
+                "kind": "box",
+                "x": box[0],
+                "y": box[1],
+                "w": max(36, box[2] - box[0]),
+                "h": max(24, box[3] - box[1]),
+                "normalized": False,
+                "label": lbl or summary[:44],
+                "color": "#60A5FA",
+            })
+        elif highlight:
+            _emit_annotation({
+                "kind": "card",
+                "x": 500,
+                "y": 140,
+                "w": 360,
+                "h": 64,
+                "normalized": True,
+                "label": summary[:80],
+                "color": "#60A5FA",
+            })
+        return f"[Dry-run preview] {summary}"
 
     # Multi-step play on YouTube (MUST come before compound skip & generic search/play!)
     m_pyt = re.match(r"^(?:please\s+)?play\s+youtube\s+(?:for\s+)?(.+)$", raw, re.IGNORECASE)
     if m_pyt:
+        if mode == "dry_run":
+            return _dry_preview(f"Would open YouTube & play {m_pyt.group(1).strip()}.")
         return open_youtube_and_play(m_pyt.group(1).strip(), visual=visual, cursor_speed=cursor_speed, highlight=highlight, reuse_tab=reuse_tab)
 
     # Compound multi-step commands must go to the AI reasoning planner rather than greedy single-regex matches
-    if not re.match(r"^(?:please\s+)?(?:type|write)\s+", raw, re.IGNORECASE) and re.search(
-        r"\b(?:and\s+then|then|and|aur|phir|after\s+that)\b", t
-    ):
+    if is_compound:
         return None
+
+    # System info (read-only, safe in all non-compound modes)
+    if re.search(r"\b(battery|ram\s+usage|memory\s+usage|system\s+info|my\s+ip|network\s+status)\b", t):
+        return get_system_info_summary(t)
     m_ps = re.match(r"^(?:please\s+)?search\s+(?:on\s+)?spotify\s+(?:for\s+)?(.+)$", raw, re.IGNORECASE)
     if m_ps:
         q = m_ps.group(1).strip()
+        if mode == "dry_run":
+            return _dry_preview(f'Would search Spotify for "{q}".')
         navigate_in_existing_tab_or_open(f"https://open.spotify.com/search/{urllib.parse.quote(q)}", site="spotify", reuse_tab=reuse_tab)
         return f'Searched Spotify for "{q}".'
 
-    # System info (native Win32)
-    if re.search(r"\b(battery|ram\s+usage|memory\s+usage|system\s+info|my\s+ip|network\s+status)\b", t):
-        return get_system_info_summary(t)
-
-    # Typing / writing (visible short typing or fast Unicode SendInput)
+    # Typing / writing (per-char paced 14ms + secret scrubber)
     m_type = re.match(r"^(?:please\s+)?(?:type|write)\s+(.+)$", raw, re.IGNORECASE)
     if m_type:
         content = m_type.group(1).strip()
-        if len(content) >= 2 and content[0] == content[-1] and content[0] in ('"', "'"):
+        if len(content) >= 2 and content[0] == content[-1] and content[0] in ('"', "'", "“", "”"):
             content = content[1:-1]
         if content:
-            if visual and len(content) <= 40:
-                for ch in content:
-                    win32_type_unicode(ch)
-                    time.sleep(0.015)
-            else:
-                win32_type_unicode(content)
+            if len(content) > 1000:
+                return "Type request exceeds 1000-character limit; split into smaller lines."
+            if mode == "dry_run":
+                return _dry_preview(f"Would type {len(content)} characters into active field.")
+            bg_hwnd = get_foreground_rect()[0] if mode == "background" else 0
+            win32_type_unicode(content, gap_s=0.014 if (visual and len(content) <= 120) else 0.008, background_hwnd=bg_hwnd)
             preview = content if len(content) <= 45 else content[:42] + "…"
             return f'Typed: "{preview}"'
+
+    # Repeat recent scroll ("again", "a little more", "one more page" within 15s, Freefall instant.py parity)
+    if re.fullmatch(r"(?:again|once\s+more|one\s+more\s+time|keep\s+going|keep\s+scrolling|scroll\s+more|more|another\s+one|another\s+(?:full\s+)?page|one\s+more\s+page)", t):
+        with _LAST_SCROLL_LOCK:
+            ls = _LAST_SCROLL_STATE
+        if ls is not None and (time.monotonic() - ls[0]) <= 15.0 and ls[2] != 0:
+            dy = ls[2]
+            if mode == "dry_run":
+                return _dry_preview(f"Would repeat scroll ({'up' if dy > 0 else 'down'} {abs(dy)} notches).")
+            win32_scroll(dy, background_hwnd=(get_foreground_rect()[0] if mode == "background" else 0))
+            return "Repeated scroll."
+        if "page" in t:
+            if mode == "dry_run":
+                return _dry_preview("Would scroll down one page.")
+            win32_scroll(-8, background_hwnd=(get_foreground_rect()[0] if mode == "background" else 0))
+            return "Scrolled down one page."
+    if re.fullmatch(r"(?:a\s+)?(?:little|tiny|bit)(?:\s+bit)?\s+more", t):
+        with _LAST_SCROLL_LOCK:
+            ls = _LAST_SCROLL_STATE
+        if ls is not None and (time.monotonic() - ls[0]) <= 15.0 and ls[2] != 0:
+            dy = int(max(1, round(abs(ls[2]) * 0.5)) * (1 if ls[2] > 0 else -1))
+            if mode == "dry_run":
+                return _dry_preview(f"Would scroll a little more ({'up' if dy > 0 else 'down'} {abs(dy)} notches).")
+            win32_scroll(dy, background_hwnd=(get_foreground_rect()[0] if mode == "background" else 0))
+            return "Scrolled a little more."
+
+    # Immediate click / double click / right click at current pointer
+    m_clk_here = re.fullmatch(r"(?:(double|right)[\s-]+)?click(?:\s+(?:here|now))?", t)
+    if m_clk_here:
+        mod = (m_clk_here.group(1) or "").lower()
+        px, py = win32_get_cursor()
+        if mode == "dry_run":
+            return _dry_preview(f"Would {mod + ' ' if mod else ''}click at ({px}, {py}).", box=(px - 22, py - 18, px + 22, py + 18))
+        btn = "right" if mod == "right" else "left"
+        cnt = 2 if mod == "double" else 1
+        bg = get_foreground_rect()[0] if mode == "background" else 0
+        win32_click_point(px, py, visual=False, highlight=highlight, button=btn, clicks=cnt, background_hwnd=bg)
+        return f"Performed {mod + ' ' if mod else ''}click at ({px}, {py})."
 
     # Search YouTube / Google (reuses existing tab when enabled!)
     m_yt = re.match(r"^(?:please\s+)?(?:search|play|find)(?:\s+on)?\s+youtube\s+(?:for\s+)?(.+)$", raw, re.IGNORECASE)
     if m_yt:
         q = m_yt.group(1).strip()
+        if mode == "dry_run":
+            return _dry_preview(f'Would search YouTube for "{q}".')
         reused, _ = navigate_in_existing_tab_or_open(f"https://www.youtube.com/results?search_query={urllib.parse.quote_plus(q)}", site="youtube", reuse_tab=reuse_tab)
         return f'Searched YouTube{" (same tab)" if reused else ""} for "{q}".'
     m_g = re.match(r"^(?:please\s+)?search\s+(?:on\s+)?google(?:\s+(?:for\s+)?)?(.+)$", raw, re.IGNORECASE)
     if m_g:
         q = m_g.group(1).strip()
+        if mode == "dry_run":
+            return _dry_preview(f'Would search Google for "{q}".')
         navigate_in_existing_tab_or_open(f"https://www.google.com/search?q={urllib.parse.quote_plus(q)}", site="google", reuse_tab=reuse_tab)
         return f'Searched Google for "{q}".'
 
@@ -1232,32 +1532,53 @@ def try_fast_local_command(
         r"start\s+menu\s+(?:kholo|khol\s+do)",
         t,
     ):
+        if mode == "dry_run":
+            return _dry_preview("Would press Windows key (Start menu).")
         _ok, msg = parse_and_press_keys("win")
         return msg
     m_pkey = re.match(r"^(?:please\s+)?(?:press|hit|tap|push)\s+(?:the\s+)?(.+)$", t)
     if m_pkey and _parse_key_combo(m_pkey.group(1)):
+        if mode == "dry_run":
+            return _dry_preview(f"Would press key '{m_pkey.group(1)}'.")
         _ok, msg = parse_and_press_keys(m_pkey.group(1))
         return msg
 
     # Distinct focus/activate EXISTING tab or window (never spawns duplicate!)
     m_foc = re.match(r"^(?:please\s+)?(?:focus\s+tab|switch\s+to\s+tab|go\s+to\s+open\s+tab|activate)\s+(.+)$", t)
     if m_foc:
+        if mode == "dry_run":
+            return _dry_preview(f"Would focus existing tab/window matching '{m_foc.group(1).strip()}'.")
         return focus_existing_tab_or_window(m_foc.group(1).strip())
 
     # Open websites & installed Windows apps (prefers Start Menu / Store native apps over browser unless browser requested!)
-    m_open = re.match(r"^(?:please\s+)?(?:open|launch|start|go\s+to)\s+(.+)$", t)
+    m_open = re.match(r"^(?:please\s+)?(?:open|launch|start|go\s+to)\s+(.+)$", raw.strip(), re.IGNORECASE)
     if m_open:
+        raw_rest = m_open.group(1).strip()
+        if raw_rest.lower().startswith("mailto:"):
+            if mode == "dry_run":
+                return _dry_preview(f"Would open mail draft: {raw_rest[:48]}")
+            open_url(raw_rest)
+            return "Opened mail draft."
+        tl_open = t
         prefer_start_menu = bool(re.search(
             r"\b(?:from\s+(?:the\s+)?start\s+menu|in\s+(?:the\s+)?start\s+menu|via\s+start\s+menu|"
             r"(?:not|don't|dont|without)\s+(?:in\s+|on\s+)?(?:the\s+)?(?:browser|chrome|edge|firefox|brave|web|website|webpage)|"
             r"desktop\s+app|windows\s+app|installed\s+app|store\s+app)\b",
-            t,
+            tl_open,
         ))
         prefer_browser = (not prefer_start_menu) and bool(re.search(
             r"\b(?:in\s+(?:the\s+)?browser|on\s+(?:the\s+)?(?:web|browser)|in\s+(?:chrome|edge|firefox|brave)|website|webpage)\b",
-            t,
+            tl_open,
         ))
-        target = m_open.group(1).strip()
+        # Handle dictated bare domain with trailing dot ("open amazon.com.")
+        bare_dot = raw_rest.rstrip()
+        if not any(c.isspace() for c in bare_dot) and bare_dot.endswith(".") and re.fullmatch(r"[a-z0-9-]+(?:\.[a-z0-9-]+)+\.", bare_dot.lower()):
+            bare_clean = bare_dot[:-1].lower()
+            if mode == "dry_run":
+                return _dry_preview(f"Would open https://{bare_clean}")
+            open_url(f"https://{bare_clean}")
+            return f"Opened {bare_clean}."
+        target = re.match(r"^(?:please\s+)?(?:open|launch|start|go\s+to)\s+(.+)$", t).group(1).strip()
         target = re.sub(
             r"\b(?:from\s+(?:the\s+)?start\s+menu|in\s+(?:the\s+)?start\s+menu|via\s+start\s+menu|"
             r"(?:not|don't|dont|without)\s+(?:in\s+|on\s+)?(?:the\s+)?(?:browser|chrome|edge|firefox|brave|web|website|webpage)|"
@@ -1272,14 +1593,16 @@ def try_fast_local_command(
             "",
             target,
         ).strip(" ,.;:!?")
+        if mode == "dry_run" and target:
+            return _dry_preview(f"Would open '{target}'.")
         if target in ("start menu", "start", "windows menu", "windows key", "win key"):
             _ok, msg = parse_and_press_keys("win")
             return msg
-        wants_new = bool(re.search(r"\b(new\s+window|new\s+tab|incognito|private|another)\b", t))
+        wants_new = bool(re.search(r"\b(new\s+window|new\s+tab|incognito|private|another)\b", tl_open))
         if not wants_new and not prefer_browser and target:
             existing_w = find_running_app_hwnd(target, exclude_browsers=prefer_start_menu or (target not in KNOWN_APPS))
             if existing_w is not None:
-                if visual:
+                if visual and mode != "background":
                     sw, sh = get_screen_center()
                     smooth_move_mouse(sw, sh * 2 - 22, dur)
                     _emit_cursor("click", sw, sh * 2 - 22, "focus")
@@ -1294,7 +1617,7 @@ def try_fast_local_command(
             if re.fullmatch(r"[a-z0-9-]+(?:\.[a-z0-9-]+)+(?:/\S*)?", target):
                 open_url(f"https://{target}"); return f"Opened {target}."
         if target in KNOWN_APPS:
-            if visual:
+            if visual and mode != "background":
                 sw, sh = get_screen_center()
                 smooth_move_mouse(sw, sh * 2 - 22, dur)
             open_windows_app(KNOWN_APPS[target]); return f"Opened {target.title()}."
@@ -1363,13 +1686,26 @@ def try_fast_local_command(
             if not ctypes.windll.user32.IsZoomed(hwnd):
                 ctypes.windll.user32.ShowWindow(hwnd, 3)  # SW_MAXIMIZE fallback
         return "Maximized active window."
+    fg_title = get_foreground_window_title()
+    fg_browser = is_browser_app(fg_title)
+
     if re.fullmatch(r"(?:please\s+)?close(?:\s+(?:my|this|the|current))?\s+tab", t):
+        if mode == "dry_run":
+            return _dry_preview("Would close current tab (Ctrl+W).")
         win32_hotkey(VK_CONTROL, _vk("W")); return "Closed current tab."
     if re.fullmatch(r"(?:please\s+)?(?:reopen|restore|undo\s+close)(?:\s+(?:the|last|closed))?\s+tab", t):
+        if mode == "dry_run":
+            return _dry_preview("Would reopen closed tab (Ctrl+Shift+T).")
         win32_hotkey(VK_CONTROL, VK_SHIFT, _vk("T")); return "Reopened last closed tab."
     if re.fullmatch(r"(?:please\s+)?(?:open\s+)?(?:a\s+)?new\s+tab", t):
+        if not fg_browser:
+            return None
+        if mode == "dry_run":
+            return _dry_preview("Would open a new browser tab (Ctrl+T).")
         win32_hotkey(VK_CONTROL, _vk("T")); return "Opened a new tab."
     if re.fullmatch(r"(?:please\s+)?close(?:\s+(?:my|this|the|current))?\s+(?:window|app)", t):
+        if mode == "dry_run":
+            return _dry_preview("Would close active window (Alt+F4).")
         if os.name == "nt":
             try:
                 fg = ctypes.windll.user32.GetForegroundWindow()
@@ -1382,40 +1718,106 @@ def try_fast_local_command(
         sw, _ = get_screen_center(); smooth_move_mouse(int(sw * 1.94), 20, 0.22)
         win32_hotkey(VK_MENU, VK_F4); return "Closed active window."
     if re.fullmatch(r"(?:please\s+)?(?:switch|next)\s+tab", t):
+        if mode == "dry_run":
+            return _dry_preview("Would switch to next tab.")
         win32_hotkey(VK_CONTROL, VK_TAB); return "Switched to next tab."
     if re.fullmatch(r"(?:please\s+)?(?:previous|prev|last)\s+tab", t):
+        if mode == "dry_run":
+            return _dry_preview("Would switch to previous tab.")
         win32_hotkey(VK_CONTROL, VK_SHIFT, VK_TAB); return "Switched to previous tab."
     m_tn = re.fullmatch(r"(?:please\s+)?(?:switch|go)\s+to\s+tab\s+([1-9])", t)
     if m_tn:
+        if mode == "dry_run":
+            return _dry_preview(f"Would switch to tab {m_tn.group(1)}.")
         win32_hotkey(VK_CONTROL, ord(m_tn.group(1))); return f"Switched to tab {m_tn.group(1)}."
     if re.fullmatch(r"(?:please\s+)?(?:switch|next)\s+(?:window|app)", t):
+        if mode == "dry_run":
+            return _dry_preview("Would switch application window (Alt+Tab).")
         win32_hotkey(VK_MENU, VK_TAB); return "Switched window."
     if re.fullmatch(r"(?:please\s+)?(?:refresh|reload)(?:\s+(?:the\s+)?(?:page|tab))?", t):
+        if not fg_browser:
+            return None
+        if mode == "dry_run":
+            return _dry_preview("Would refresh current browser page.")
         win32_hotkey(VK_CONTROL, _vk("R")); return "Refreshed page."
     if re.fullmatch(r"(?:please\s+)?zoom\s+in", t):
+        if mode == "dry_run":
+            return _dry_preview("Would zoom in.")
         win32_hotkey(VK_CONTROL, VK_PLUS); return "Zoomed in."
     if re.fullmatch(r"(?:please\s+)?zoom\s+out", t):
+        if mode == "dry_run":
+            return _dry_preview("Would zoom out.")
         win32_hotkey(VK_CONTROL, VK_MINUS); return "Zoomed out."
     if re.fullmatch(r"(?:please\s+)?reset\s+zoom", t):
+        if mode == "dry_run":
+            return _dry_preview("Would reset zoom.")
         win32_hotkey(VK_CONTROL, ord("0")); return "Reset zoom."
 
-    # Scroll & nav
+    # Scroll & page navigation (including fractional pages & explicit counts)
+    m_pscr = re.fullmatch(r"(?:please\s+)?(?:scroll|go|move)\s+(up|down)\s+(?:by\s+)?(?:(half)\s+(?:a\s+|of\s+a\s+)?|(a|one|two|three|four|five|\d{1,2})\s+(?:full\s+|whole\s+)?)?(?:page|screen)s?", t)
+    if m_pscr:
+        sign = 1 if m_pscr.group(1) == "up" else -1
+        pages = 0.5 if m_pscr.group(2) else {"a": 1, "one": 1, "two": 2, "three": 3, "four": 4, "five": 5}.get(m_pscr.group(3) or "1", int(m_pscr.group(3)) if (m_pscr.group(3) or "").isdigit() else 1)
+        notches = int(round(max(2, min(40, pages * 8)))) * sign
+        if mode == "dry_run":
+            return _dry_preview(f"Would scroll {m_pscr.group(1)} {pages} page(s).")
+        win32_scroll(notches, background_hwnd=(get_foreground_rect()[0] if mode == "background" else 0))
+        return f"Scrolled {m_pscr.group(1)}."
+    if re.fullmatch(r"page\s+(up|down)", t):
+        d = "up" if t.endswith("up") else "down"
+        if mode == "dry_run":
+            return _dry_preview(f"Would scroll page {d}.")
+        win32_scroll(8 if d == "up" else -8, background_hwnd=(get_foreground_rect()[0] if mode == "background" else 0))
+        return f"Scrolled page {d}."
+    m_nscr = re.fullmatch(r"(?:please\s+)?scroll\s+(up|down)(?:\s+(?:by\s+)?(\d{1,2})(?:\s+(?:times|notches|steps|lines))?)?", t)
+    if m_nscr:
+        d = m_nscr.group(1)
+        sign = 1 if d == "up" else -1
+        notches = sign * max(1, min(30, int(m_nscr.group(2) or 6)))
+        if mode == "dry_run":
+            return _dry_preview(f"Would scroll {d} ({abs(notches)} notches).")
+        win32_scroll(notches, background_hwnd=(get_foreground_rect()[0] if mode == "background" else 0))
+        return f"Scrolled {d}."
     if re.fullmatch(r"(?:please\s+)?scroll\s+(?:way\s+|a\s+lot\s+)?down(?:\s+(?:the\s+)?page|\s+slightly|\s+a\s+bit|\s+more)?", t):
-        win32_scroll(-10 if ("way" in t or "lot" in t) else (-3 if ("slightly" in t or "bit" in t) else -6))
+        notches = -10 if ("way" in t or "lot" in t) else (-3 if ("slightly" in t or "bit" in t) else -6)
+        if mode == "dry_run":
+            return _dry_preview("Would scroll down.")
+        win32_scroll(notches, background_hwnd=(get_foreground_rect()[0] if mode == "background" else 0))
         return "Scrolled down."
     if re.fullmatch(r"(?:please\s+)?scroll\s+(?:way\s+|a\s+lot\s+)?up(?:\s+(?:the\s+)?page|\s+slightly|\s+a\s+bit|\s+more)?", t):
-        win32_scroll(10 if ("way" in t or "lot" in t) else (3 if ("slightly" in t or "bit" in t) else 6))
+        notches = 10 if ("way" in t or "lot" in t) else (3 if ("slightly" in t or "bit" in t) else 6)
+        if mode == "dry_run":
+            return _dry_preview("Would scroll up.")
+        win32_scroll(notches, background_hwnd=(get_foreground_rect()[0] if mode == "background" else 0))
         return "Scrolled up."
     if re.fullmatch(r"(?:scroll|go)\s+(?:to\s+)?(?:the\s+)?top", t):
+        if mode == "dry_run":
+            return _dry_preview("Would jump to top.")
         win32_hotkey(VK_CONTROL, VK_HOME); return "Jumped to the top."
     if re.fullmatch(r"(?:scroll|go)\s+(?:to\s+)?(?:the\s+)?bottom", t):
+        if mode == "dry_run":
+            return _dry_preview("Would jump to bottom.")
         win32_hotkey(VK_CONTROL, VK_END); return "Jumped to the bottom."
     if re.fullmatch(r"(?:go\s+)?back", t):
+        if not fg_browser:
+            return None
+        if mode == "dry_run":
+            return _dry_preview("Would navigate back in browser.")
         win32_hotkey(VK_MENU, VK_LEFT); return "Navigated back."
     if re.fullmatch(r"(?:go\s+)?forward", t):
+        if not fg_browser:
+            return None
+        if mode == "dry_run":
+            return _dry_preview("Would navigate forward in browser.")
         win32_hotkey(VK_MENU, VK_RIGHT); return "Navigated forward."
 
-    # Editing & media
+    # Editing & media (global undo supported; browser find guarded)
+    if re.fullmatch(r"(?:open\s+)?(?:the\s+)?find(?:\s+bar)?|(?:find|search)\s+(?:on|in)\s+(?:this|the)\s+page", t):
+        if not fg_browser:
+            return None
+        if mode == "dry_run":
+            return _dry_preview("Would open browser find bar (Ctrl+F).")
+        win32_hotkey(VK_CONTROL, _vk("F")); return "Opened find bar."
     for pat, vks, msg in [
         (r"(?:please\s+)?copy(?:\s+that|\s+this)?", (VK_CONTROL, _vk("C")), "Copied."),
         (r"(?:please\s+)?paste(?:\s+it|\s+that)?", (VK_CONTROL, _vk("V")), "Pasted."),
@@ -1426,35 +1828,61 @@ def try_fast_local_command(
         (r"(?:please\s+)?save(?:\s+(?:this|the\s+file))?", (VK_CONTROL, _vk("S")), "Saved."),
     ]:
         if re.fullmatch(pat, t):
+            if mode == "dry_run":
+                return _dry_preview(f"Would perform: {msg}")
             win32_hotkey(*vks); return msg
     if re.fullmatch(r"(?:press\s+)?enter", t):
+        if mode == "dry_run":
+            return _dry_preview("Would press Enter.")
         win32_tap_vk(VK_RETURN); return "Pressed Enter."
     if re.fullmatch(r"(?:press\s+)?backspace", t):
+        if mode == "dry_run":
+            return _dry_preview("Would press Backspace.")
         win32_tap_vk(VK_BACK); return "Pressed Backspace."
     if re.fullmatch(r"(?:press\s+)?escape", t):
+        if mode == "dry_run":
+            return _dry_preview("Would press Escape.")
         win32_tap_vk(VK_ESCAPE); return "Pressed Escape."
     if re.fullmatch(r"(?:please\s+)?pause(?:\s+(?:the\s+)?(?:music|song|video|playback|audio))?(?:\s+(?:on|in)\s+(youtube|spotify))?|(?:please\s+)?pause\s+(youtube|spotify)", t):
         m_p = re.search(r"\b(youtube|spotify)\b", t)
+        if mode == "dry_run":
+            return _dry_preview("Would pause active media playback.")
         return control_windows_media("pause", m_p.group(1) if m_p else "")
     if re.fullmatch(r"(?:please\s+)?(?:resume|unpause)(?:\s+(?:the\s+)?(?:music|song|video|playback|audio))?(?:\s+(?:on|in)\s+(youtube|spotify))?|(?:please\s+)?resume\s+(youtube|spotify)", t):
         m_r = re.search(r"\b(youtube|spotify)\b", t)
+        if mode == "dry_run":
+            return _dry_preview("Would resume media playback.")
         return control_windows_media("resume", m_r.group(1) if m_r else "")
     if re.fullmatch(r"(?:please\s+)?stop\s+(?:the\s+)?(?:music|song|video|playback|media|audio)(?:\s+(?:on|in)\s+(youtube|spotify))?", t):
         m_st = re.search(r"\b(youtube|spotify)\b", t)
+        if mode == "dry_run":
+            return _dry_preview("Would stop active media playback.")
         return control_windows_media("stop", m_st.group(1) if m_st else "")
     if re.fullmatch(r"(?:please\s+)?(?:next\s+(?:track|song|video)|skip(?:\s+this)?(?:\s+song|\s+track)?|agla\s+gana(?:\s+chalao)?)", t):
+        if mode == "dry_run":
+            return _dry_preview("Would skip to next track.")
         return control_windows_media("next")
     if re.fullmatch(r"(?:please\s+)?(?:previous\s+(?:track|song|video)|pichla\s+gana(?:\s+chalao)?)", t):
+        if mode == "dry_run":
+            return _dry_preview("Would go to previous track.")
         return control_windows_media("previous")
     if re.fullmatch(r"(?:please\s+)?(?:toggle\s+)?play(?:\s*/\s*pause|\s+pause)", t):
+        if mode == "dry_run":
+            return _dry_preview("Would toggle play/pause.")
         win32_tap_vk(VK_MEDIA_PLAY_PAUSE); return "Toggled play/pause."
     if re.fullmatch(r"(?:mute|unmute)(?:\s+audio|\s+sound|\s+volume)?", t):
+        if mode == "dry_run":
+            return _dry_preview("Would toggle audio mute.")
         win32_tap_vk(VK_VOLUME_MUTE); return "Toggled mute."
     if re.fullmatch(r"(?:turn\s+)?volume\s+up", t):
+        if mode == "dry_run":
+            return _dry_preview("Would turn volume up.")
         for _ in range(3):
             win32_tap_vk(VK_VOLUME_UP)
         return "Turned volume up."
     if re.fullmatch(r"(?:turn\s+)?volume\s+down", t):
+        if mode == "dry_run":
+            return _dry_preview("Would turn volume down.")
         for _ in range(3):
             win32_tap_vk(VK_VOLUME_DOWN)
         return "Turned volume down."
@@ -2341,11 +2769,18 @@ def format_unified_context_for_ai(uctx: dict) -> str:
             parts.append("Browser tabs: " + " | ".join(tab_titles))
     ui_elems = uctx.get("ui_elements") or []
     if ui_elems:
-        ui_labels = [
-            f"[{e.get('control_type') or 'Control'}] {str(e.get('name') or '').strip()[:36]}"
-            for e in ui_elems[:16]
-            if str(e.get("name") or "").strip()
-        ]
+        ui_labels = []
+        for idx, e in enumerate(ui_elems[:18], 1):
+            nm = str(e.get("name") or "").strip()[:36]
+            if not nm:
+                continue
+            ct = str(e.get("control_type") or "Control")
+            rc = e.get("rect")
+            if isinstance(rc, (list, tuple)) and len(rc) == 4:
+                cx, cy = (int(rc[0]) + int(rc[2])) // 2, (int(rc[1]) + int(rc[3])) // 2
+                ui_labels.append(f"[{ct}] {nm} (#{idx} @{cx},{cy})")
+            else:
+                ui_labels.append(f"[{ct}] {nm}")
         if ui_labels:
             parts.append("Active UI controls: " + ", ".join(ui_labels))
     mem = uctx.get("memory") or {}
@@ -2426,12 +2861,108 @@ def _encode_rgb24_image(
     return _rgb24_to_png_bytes(rgb_bytes, width, height), "image/png"
 
 
+def _blackout_rgb24_rects(
+    rgb_buf: bytearray,
+    out_w: int,
+    out_h: int,
+    cap_rect: tuple[int, int, int, int],
+    rects: list[tuple[int, int, int, int]],
+) -> None:
+    """Paint screen-space `rects` solid black inside `rgb_buf` before image encoding."""
+    if not rects or out_w <= 0 or out_h <= 0:
+        return
+    cl, ct, cr, cb = cap_rect
+    cw, ch = max(1, cr - cl), max(1, cb - ct)
+    sx, sy = out_w / float(cw), out_h / float(ch)
+    for rl, rt, rr, rb in rects:
+        x0 = max(0, min(out_w, int((rl - cl) * sx)))
+        x1 = max(0, min(out_w, int((rr - cl) * sx)))
+        y0 = max(0, min(out_h, int((rt - ct) * sy)))
+        y1 = max(0, min(out_h, int((rb - ct) * sy)))
+        if x1 <= x0 or y1 <= y0:
+            continue
+        span = (x1 - x0) * 3
+        zeros = b"\x00" * span
+        for y in range(y0, y1):
+            off = (y * out_w + x0) * 3
+            rgb_buf[off : off + span] = zeros
+
+
+def _mask_outside_rgb24_rects(
+    rgb_buf: bytearray,
+    out_w: int,
+    out_h: int,
+    cap_rect: tuple[int, int, int, int],
+    keep_rects: list[tuple[int, int, int, int]],
+) -> None:
+    """Private-mode isolation: black out every pixel outside the union of `keep_rects`."""
+    if out_w <= 0 or out_h <= 0:
+        return
+    cl, ct, cr, cb = cap_rect
+    cw, ch = max(1, cr - cl), max(1, cb - ct)
+    sx, sy = out_w / float(cw), out_h / float(ch)
+    mapped: list[tuple[int, int, int, int]] = []
+    for rl, rt, rr, rb in keep_rects:
+        x0 = max(0, min(out_w, int((rl - cl) * sx)))
+        x1 = max(0, min(out_w, int((rr - cl) * sx)))
+        y0 = max(0, min(out_h, int((rt - ct) * sy)))
+        y1 = max(0, min(out_h, int((rb - ct) * sy)))
+        if x1 > x0 and y1 > y0:
+            mapped.append((x0, y0, x1, y1))
+    masked = bytearray(len(rgb_buf))
+    for x0, y0, x1, y1 in mapped:
+        span = (x1 - x0) * 3
+        for y in range(y0, y1):
+            off = (y * out_w + x0) * 3
+            masked[off : off + span] = rgb_buf[off : off + span]
+    rgb_buf[:] = masked
+
+
+def find_app_window_rects(app_name: str) -> list[tuple[int, int, int, int]]:
+    """Return non-minimized visible screen rects for `app_name` (Private single-app mode)."""
+    q = re.sub(r"\.exe$", "", (app_name or "").strip().lower())
+    if not q or os.name != "nt":
+        return []
+    obs = observe_desktop_state(max_windows=30)
+    out: list[tuple[int, int, int, int]] = []
+    for w in (obs.get("visible_windows") or []):
+        if w.get("is_minimized"):
+            continue
+        proc = str(w.get("process") or "").lower()
+        title = str(w.get("title") or "").lower()
+        rc = w.get("rect")
+        if not isinstance(rc, (list, tuple)) or len(rc) != 4:
+            continue
+        if q == proc or q in title or proc.startswith(q):
+            out.append((int(rc[0]), int(rc[1]), int(rc[2]), int(rc[3])))
+    return out
+
+
+def find_password_manager_rects() -> list[tuple[int, int, int, int]]:
+    """Return visible non-minimized rects of password-manager & credential windows."""
+    if os.name != "nt":
+        return []
+    import nova_safety as nsafety
+    obs = observe_desktop_state(max_windows=30)
+    out: list[tuple[int, int, int, int]] = []
+    for w in (obs.get("visible_windows") or []):
+        if w.get("is_minimized"):
+            continue
+        if nsafety.is_credential_window(str(w.get("title") or ""), str(w.get("process") or "")):
+            rc = w.get("rect")
+            if isinstance(rc, (list, tuple)) and len(rc) == 4:
+                out.append((int(rc[0]), int(rc[1]), int(rc[2]), int(rc[3])))
+    return out
+
+
 def _capture_window_image_b64(
     hwnd: int = 0,
     max_dim: int = 960,
     *,
     prefer_jpeg: bool = True,
     jpeg_quality: int = 72,
+    mask_rects: list[tuple[int, int, int, int]] | None = None,
+    keep_rects: list[tuple[int, int, int, int]] | None = None,
 ) -> tuple[str, str, tuple[int, int, int, int], str]:
     """Capture a scaled screenshot of the foreground window (or desktop if hwnd<0) via 64-bit-safe Win32 GDI."""
     if os.name != "nt":
@@ -2520,6 +3051,10 @@ def _capture_window_image_b64(
             rgb_buf[dst_off : dst_off + row_bytes : 3] = src_row[2::3]
             rgb_buf[dst_off + 1 : dst_off + row_bytes : 3] = src_row[1::3]
             rgb_buf[dst_off + 2 : dst_off + row_bytes : 3] = src_row[0::3]
+        if keep_rects is not None:
+            _mask_outside_rgb24_rects(rgb_buf, out_w, out_h, (l, top, r, b), keep_rects)
+        if mask_rects:
+            _blackout_rgb24_rects(rgb_buf, out_w, out_h, (l, top, r, b), mask_rects)
         img_bytes, mime = _encode_rgb24_image(
             bytes(rgb_buf), out_w, out_h, prefer_jpeg=prefer_jpeg, jpeg_quality=jpeg_quality
         )
@@ -2609,10 +3144,18 @@ def win32_click_point(
     cursor_speed: str = "fast",
     highlight: bool = True,
     label: str = "",
+    button: str = "left",
+    clicks: int = 1,
+    background_hwnd: int = 0,
 ) -> None:
-    """Move NOVA's cursor cleanly to (tx, ty), perform a left click, and restore hardware cursor."""
+    """Move NOVA's cursor cleanly to (tx, ty) and click via tagged SendInput (or background PostMessage)."""
     if os.name != "nt":
         return
+    if background_hwnd:
+        if highlight and label:
+            _emit_highlight("click", int(tx), int(ty), label[:24], 0)
+        if _background_post_click(int(background_hwnd), int(tx), int(ty), button=button, clicks=clicks):
+            return
     dur = CURSOR_SPEED_S.get(cursor_speed, 0.16)
     if visual:
         if highlight and label:
@@ -2623,11 +3166,17 @@ def win32_click_point(
     u32 = ctypes.windll.user32
     saved_pos = win32_get_cursor()
     u32.SetCursorPos(int(tx), int(ty))
-    u32.mouse_event(0x0002, 0, 0, 0, 0)  # MOUSEEVENTF_LEFTDOWN
-    time.sleep(0.04)
-    u32.mouse_event(0x0004, 0, 0, 0, 0)  # MOUSEEVENTF_LEFTUP
-    if _CURSOR_CB is not None:
-        u32.SetCursorPos(saved_pos[0], saved_pos[1])
+    down_f, up_f = (0x0008, 0x0010) if button == "right" else (0x0002, 0x0004)
+    try:
+        for _ in range(max(1, int(clicks))):
+            _send_inputs([_make_mouse_input(down_f)])
+            time.sleep(0.04)
+            _send_inputs([_make_mouse_input(up_f)])
+            if clicks > 1:
+                time.sleep(0.05)
+    finally:
+        if _CURSOR_CB is not None:
+            u32.SetCursorPos(saved_pos[0], saved_pos[1])
 
 
 def _check_desktop_capture_allowed() -> tuple[bool, str]:
@@ -2642,11 +3191,61 @@ def _check_desktop_capture_allowed() -> tuple[bool, str]:
     try:
         obs = observe_desktop_state(max_windows=12)
         for w in (obs.get("visible_windows") or []):
-            if not w.get("is_minimized") and nsafety.is_credential_window(str(w.get("title") or "")):
+            if not w.get("is_minimized") and nsafety.is_credential_window(str(w.get("title") or ""), str(w.get("process") or "")):
                 return False, "Blocked screen capture: visible credential window on screen."
     except Exception:
         pass
     return True, ""
+
+
+def capture_desktop_context_for_mode(
+    *,
+    capture_scope: str = "screen",
+    private_app: str = "",
+    hide_password_managers: bool = True,
+    max_dim: int = 960,
+    quality: int = 72,
+) -> tuple[str, str, tuple[int, int, int, int], str]:
+    """Privacy-aware capture for Turn-1 perception: supports Private Single-App isolation & password-manager black-out."""
+    if os.name != "nt":
+        return "", "", (0, 0, 0, 0), "Screen capture requires Windows."
+    import nova_safety as nsafety
+
+    fg_title = get_foreground_window_title()
+    fg_hwnd = int(ctypes.windll.user32.GetForegroundWindow() or 0)
+    fg_pid = wintypes.DWORD(0)
+    if fg_hwnd:
+        ctypes.windll.user32.GetWindowThreadProcessId(fg_hwnd, ctypes.byref(fg_pid))
+    fg_exe = _get_pid_exe_name(int(fg_pid.value))
+    if nsafety.is_credential_window(fg_title, fg_exe):
+        return "", "", (0, 0, 0, 0), "Blocked screen capture: credential/password window active."
+
+    mask_rects = find_password_manager_rects() if hide_password_managers else []
+    scope = (capture_scope or "screen").strip().lower()
+    if scope == "app":
+        papp = (private_app or "").strip()
+        if not papp:
+            return "", "", (0, 0, 0, 0), "Private mode is active, but no app is selected."
+        keep_rects = find_app_window_rects(papp)
+        if not keep_rects:
+            return "", "", (0, 0, 0, 0), f"Private mode: '{papp}' has no visible window on screen."
+        return _capture_window_image_b64(
+            hwnd=-1,
+            max_dim=max_dim,
+            prefer_jpeg=True,
+            jpeg_quality=quality,
+            mask_rects=mask_rects,
+            keep_rects=keep_rects,
+        )
+    if not hide_password_managers:
+        return _capture_window_image_b64(hwnd=-1, max_dim=max_dim, prefer_jpeg=True, jpeg_quality=quality)
+    return _capture_window_image_b64(
+        hwnd=-1,
+        max_dim=max_dim,
+        prefer_jpeg=True,
+        jpeg_quality=quality,
+        mask_rects=mask_rects,
+    )
 
 
 def capture_desktop_context_image_b64(
@@ -2680,9 +3279,14 @@ def click_ui_or_screen_element(
     x_norm: int | None = None,
     y_norm: int | None = None,
     screen_rect: tuple[int, int, int, int] | None = None,
+    execution_mode: str = "drive",
 ) -> tuple[bool, str]:
     """Locate & click an element via UIA first, then Turn-1 grounded (x,y) or on-demand screen vision."""
     import nova_safety as nsafety
+
+    mode = (execution_mode or "drive").strip().lower().replace("-", "_")
+    if mode == "guide":
+        return False, "Guide mode is read-only — use annotate_screen to highlight or point instead of clicking."
 
     fg_hwnd, _l, _t, _r, _b = get_foreground_rect()
     fg_title = get_foreground_window_title()
@@ -2690,7 +3294,26 @@ def click_ui_or_screen_element(
         return False, f"Blocked UI interaction inside protected credential window '{fg_title[:40]}'."
 
     ev = nsafety.ActionSafetyEvaluator()
-    visual = (automation_mode != "fast")
+    visual = (automation_mode != "fast") and (mode != "background")
+    bg_hwnd = fg_hwnd if mode == "background" else 0
+
+    def _finish_click(tx: int, ty: int, mlabel: str, via: str) -> tuple[bool, str]:
+        if mode == "dry_run":
+            _emit_annotation({
+                "kind": "box",
+                "x": max(0, tx - 44),
+                "y": max(0, ty - 20),
+                "w": 88,
+                "h": 40,
+                "normalized": False,
+                "label": f"Dry-run click: {mlabel[:28]}",
+                "color": "#60A5FA",
+            })
+            return True, f"[Dry-run preview] Would click '{mlabel}' at ({tx}, {ty}) ({via})."
+        win32_click_point(tx, ty, visual=visual, cursor_speed=cursor_speed, highlight=highlight, label=mlabel, background_hwnd=bg_hwnd)
+        reset_uia_cache()
+        prefix = "Clicked in background" if bg_hwnd else "Clicked"
+        return True, f"{prefix} '{mlabel}' in {fg_title or 'active window'}."
 
     # 1. Fast native UI Automation lookup
     elems = observe_ui_elements(hwnd=fg_hwnd, max_elements=45, use_cache=True)
@@ -2700,11 +3323,9 @@ def click_ui_or_screen_element(
         tx, ty = int((int(r[0]) + int(r[2])) // 2), int((int(r[1]) + int(r[3])) // 2)
         mlabel = str(matched.get("name") or target)
         dec = ev.evaluate("ui_click", {"target": target}, active_window=fg_title, target_label=mlabel)
-        if dec.risk == "blocked" or (dec.requires_confirmation and confirm_destructive):
+        if dec.risk == "blocked" or (dec.requires_confirmation and (confirm_destructive or dec.always_ask)):
             return False, f"Confirmation required before clicking '{mlabel}': {dec.reason}"
-        win32_click_point(tx, ty, visual=visual, cursor_speed=cursor_speed, highlight=highlight, label=mlabel)
-        reset_uia_cache()
-        return True, f"Clicked '{mlabel}' in {fg_title or 'active window'}."
+        return _finish_click(tx, ty, mlabel, "UIA")
 
     # 2. Use Turn-1 multimodal grounded normalized coordinates directly if supplied safely
     if (
@@ -2722,11 +3343,9 @@ def click_ui_or_screen_element(
         ty = int(wt + (max(1, wb - wt) * int(y_norm) / 1000.0))
         mlabel = target or "element"
         dec = ev.evaluate("ui_click", {"target": target}, active_window=fg_title, target_label=mlabel)
-        if dec.risk == "blocked" or (dec.requires_confirmation and confirm_destructive):
+        if dec.risk == "blocked" or (dec.requires_confirmation and (confirm_destructive or dec.always_ask)):
             return False, f"Confirmation required before clicking '{mlabel}': {dec.reason}"
-        win32_click_point(tx, ty, visual=visual, cursor_speed=cursor_speed, highlight=highlight, label=mlabel)
-        reset_uia_cache()
-        return True, f"Clicked '{mlabel}' on screen ({tx}, {ty})."
+        return _finish_click(tx, ty, mlabel, "screen vision")
 
     # 3. Dedicated vision grounding fallback for icons, WebView2, and Store/UWP custom UIs
     if profile_mgr is not None:
@@ -2747,11 +3366,9 @@ def click_ui_or_screen_element(
         ty = int(wt + (max(1, wb - wt) * int(loc["y"]) / 1000.0))
         mlabel = str(loc.get("label") or target)
         dec = ev.evaluate("ui_click", {"target": target}, active_window=cap_title or fg_title, target_label=mlabel)
-        if dec.risk == "blocked" or (dec.requires_confirmation and confirm_destructive):
+        if dec.risk == "blocked" or (dec.requires_confirmation and (confirm_destructive or dec.always_ask)):
             return False, f"Confirmation required before clicking '{mlabel}': {dec.reason}"
-        win32_click_point(tx, ty, visual=visual, cursor_speed=cursor_speed, highlight=highlight, label=mlabel)
-        reset_uia_cache()
-        return True, f"Clicked '{mlabel}' on screen in {cap_title or fg_title or 'active window'}."
+        return _finish_click(tx, ty, mlabel, "vision fallback")
 
     return False, f"Could not find '{target}' in {fg_title or 'active window'} UI controls."
 
@@ -2902,6 +3519,7 @@ def build_nova_tool_declarations() -> list[dict[str, Any]]:
         "press_key": "Key or shortcut: win | win+s | win+r | ctrl+c | ctrl+v | alt+tab | enter | escape | tab | space | up | down",
         "click_element": "Visible button, icon, tab, link, or menu item label/purpose inside active window (e.g. 'Messages', 'Search', 'Notifications', 'Send')",
         "inspect_screen": "Question or observation goal for the active window's UI and screenshot",
+        "annotate_screen": "Drawing type: box | circle | arrow | step | label | card | clear",
     }
     decls: list[dict[str, Any]] = []
     for name in sorted(ALLOWED_TOOL_NAMES - {"vision_task", "speak_only"}):
@@ -2914,6 +3532,16 @@ def build_nova_tool_declarations() -> list[dict[str, Any]]:
             if name == "click_element":
                 props["x"] = {"type": "INTEGER", "description": "Optional integer 0..1000 normalized X center from left edge of screenshot"}
                 props["y"] = {"type": "INTEGER", "description": "Optional integer 0..1000 normalized Y center from top edge of screenshot"}
+            elif name == "annotate_screen":
+                props["x"] = {"type": "INTEGER", "description": "0..1000 normalized X center/start from left"}
+                props["y"] = {"type": "INTEGER", "description": "0..1000 normalized Y center/start from top"}
+                props["w"] = {"type": "INTEGER", "description": "0..1000 normalized box width"}
+                props["h"] = {"type": "INTEGER", "description": "0..1000 normalized box height"}
+                props["x2"] = {"type": "INTEGER", "description": "0..1000 normalized arrow end X"}
+                props["y2"] = {"type": "INTEGER", "description": "0..1000 normalized arrow end Y"}
+                props["step_num"] = {"type": "INTEGER", "description": "Step badge number 1..99"}
+                props["label"] = {"type": "STRING", "description": "Short tag, step title, or callout text"}
+                props["color"] = {"type": "STRING", "description": "Color name (blue, green, amber, red)"}
         else:
             props["action"] = {"type": "STRING", "description": _action_hints.get(name, f"Action argument for {name}")}
             req.append("action")
@@ -2936,6 +3564,9 @@ def execute_registered_tool(
     cancel_event: Any = None,
     confirm_destructive: bool = True,
     screen_rect: tuple[int, int, int, int] | None = None,
+    execution_mode: str = "drive",
+    speed_mode: str = "fast",
+    private_app: str = "",
 ) -> tuple[bool, str]:
     """Validate and execute one NOVA TOOL_REGISTRY tool against the live OS/browser layer."""
     from nova_engine import validate_tool_call
@@ -2944,14 +3575,54 @@ def execute_registered_tool(
         return False, err
     a = args or {}
     t = tool_name.strip()
+    mode = (execution_mode or "drive").strip().lower().replace("-", "_")
+
+    if t == "annotate_screen":
+        import nova_annotations as nann
+        srect = screen_rect if (screen_rect and screen_rect[2] > screen_rect[0]) else (0, 0, get_screen_center()[0] * 2, get_screen_center()[1] * 2)
+        ok_a, item, msg_a = nann.validate_annotation(a, screen_rect=srect)
+        if not ok_a:
+            return False, msg_a
+        _emit_annotation(item)
+        return True, msg_a
+
+    if mode == "guide" and t not in ("inspect_screen", "system_info", "annotate_screen"):
+        return False, f"Guide mode never clicks, types, or launches apps — use `annotate_screen` to point at '{t}' for the user instead."
+
+    if mode == "dry_run" and t not in ("inspect_screen", "system_info", "click_element"):
+        _emit_annotation({
+            "kind": "card",
+            "x": 500,
+            "y": 140,
+            "w": 380,
+            "h": 64,
+            "normalized": True,
+            "label": f"Dry-run: {t} ({str(next(iter(a.values()), ''))[:36]})",
+            "color": "#60A5FA",
+        })
+        return True, f"[Dry-run preview] Would execute {t} with {json.dumps(a, ensure_ascii=False)[:140]}."
+
+    if private_app and t not in ("inspect_screen", "system_info", "annotate_screen"):
+        p_l = private_app.strip().lower()
+        if t == "open_app" and p_l not in str(a.get("target") or "").lower():
+            return False, f"Private mode is scoped strictly to '{private_app}'."
+        if t in ("focus_tab", "open_url") and not is_browser_app(private_app):
+            return False, f"Private mode is scoped strictly to '{private_app}' (browser navigation blocked)."
+        if t in ("click_element", "type_text", "press_key", "scroll", "tab_action", "window_action"):
+            fg_t = get_foreground_window_title().lower()
+            if fg_t and p_l not in fg_t and not find_app_window_rects(private_app):
+                return False, f"Private mode: '{private_app}' is not available on screen."
+
     try:
         if t in ("focus_tab", "activate_window"):
             msg = focus_existing_tab_or_window(str(a.get("target") or ""))
             reset_uia_cache()
             return ("couldn't find" not in msg.lower()), msg
         if t == "open_app":
-            msg = try_fast_local_command(f"open {a.get('target', '')}", automation_mode=automation_mode, cursor_speed=cursor_speed, highlight=highlight, reuse_tab=reuse_tab)
+            msg = try_fast_local_command(f"open {a.get('target', '')}", automation_mode=automation_mode, cursor_speed=cursor_speed, highlight=highlight, reuse_tab=reuse_tab, execution_mode=mode)
             reset_uia_cache()
+            if speed_mode == "careful":
+                time.sleep(0.24)
             return (msg is not None), (msg or f"Could not find app {a.get('target', '')!r}.")
         if t == "close_app":
             msg = close_any_windows_app(str(a.get("target") or ""))
@@ -2964,7 +3635,7 @@ def execute_registered_tool(
         if t == "search_youtube":
             q = str(a.get("query") or "")
             if q.lower().startswith("search"):
-                msg = try_fast_local_command(q, automation_mode=automation_mode, cursor_speed=cursor_speed, highlight=highlight, reuse_tab=reuse_tab)
+                msg = try_fast_local_command(q, automation_mode=automation_mode, cursor_speed=cursor_speed, highlight=highlight, reuse_tab=reuse_tab, execution_mode=mode)
             else:
                 reused, _ = navigate_in_existing_tab_or_open(f"https://www.youtube.com/results?search_query={urllib.parse.quote_plus(q)}", site="youtube", reuse_tab=reuse_tab)
                 msg = f'Searched YouTube{" (same tab)" if reused else ""} for "{q}".'
@@ -2973,7 +3644,7 @@ def execute_registered_tool(
         if t == "play_youtube":
             q = str(a.get("query") or "")
             q_clean = re.sub(r"^(?:please\s+)?play\s+youtube\s+(?:for\s+)?", "", q, flags=re.IGNORECASE).strip() or q
-            msg = open_youtube_and_play(q_clean, visual=(automation_mode != "fast"), cursor_speed=cursor_speed, highlight=highlight, reuse_tab=reuse_tab)
+            msg = open_youtube_and_play(q_clean, visual=(automation_mode != "fast" and mode != "background"), cursor_speed=cursor_speed, highlight=highlight, reuse_tab=reuse_tab)
             reset_uia_cache()
             return True, msg
         if t == "search_spotify":
@@ -2989,18 +3660,22 @@ def execute_registered_tool(
             reset_uia_cache()
             return True, f'Searched Google for "{q_clean}".'
         if t == "type_text":
-            msg = try_fast_local_command(f"type {a.get('text', '')}", automation_mode=automation_mode, cursor_speed=cursor_speed, highlight=highlight, reuse_tab=reuse_tab)
+            msg = try_fast_local_command(f"type {a.get('text', '')}", automation_mode=automation_mode, cursor_speed=cursor_speed, highlight=highlight, reuse_tab=reuse_tab, execution_mode=mode)
+            if speed_mode == "careful":
+                time.sleep(0.18)
             return bool(msg), (msg or "Typed text.")
         if t == "press_key":
             ok_k, msg_k = parse_and_press_keys(str(a.get("keys") or a.get("action") or ""))
             reset_uia_cache()
+            if speed_mode == "careful":
+                time.sleep(0.20)
             return ok_k, msg_k
         if t == "click_element":
             raw_x = a.get("x")
             raw_y = a.get("y")
             px = int(round(float(raw_x))) if raw_x is not None else None
             py = int(round(float(raw_y))) if raw_y is not None else None
-            return click_ui_or_screen_element(
+            res = click_ui_or_screen_element(
                 str(a.get("target") or a.get("action") or ""),
                 profile_mgr=profile_mgr,
                 quota_mgr=quota_mgr,
@@ -3012,7 +3687,11 @@ def execute_registered_tool(
                 x_norm=px,
                 y_norm=py,
                 screen_rect=screen_rect,
+                execution_mode=mode,
             )
+            if speed_mode == "careful" and res[0]:
+                time.sleep(0.22)
+            return res
         if t == "inspect_screen":
             return inspect_active_screen(
                 str(a.get("question") or a.get("action") or "What is visible on screen?"),
@@ -3028,11 +3707,11 @@ def execute_registered_tool(
                 if act.startswith(kw):
                     site = "youtube" if "youtube" in act else ("spotify" if "spotify" in act else "")
                     return True, control_windows_media(kw, site)
-            msg = try_fast_local_command(act, automation_mode=automation_mode, cursor_speed=cursor_speed, highlight=highlight, reuse_tab=reuse_tab)
+            msg = try_fast_local_command(act, automation_mode=automation_mode, cursor_speed=cursor_speed, highlight=highlight, reuse_tab=reuse_tab, execution_mode=mode)
             return bool(msg), (msg or f"Media action failed: {act}")
         if t in ("scroll", "window_action", "tab_action"):
             act = str(a.get("action") or a.get("direction") or "").strip()
-            msg = try_fast_local_command(act, automation_mode=automation_mode, cursor_speed=cursor_speed, highlight=highlight, reuse_tab=reuse_tab)
+            msg = try_fast_local_command(act, automation_mode=automation_mode, cursor_speed=cursor_speed, highlight=highlight, reuse_tab=reuse_tab, execution_mode=mode)
             reset_uia_cache()
             return bool(msg), (msg or f"Unsupported {t}: {act}")
         return False, f"Tool {t!r} cannot be executed automatically."

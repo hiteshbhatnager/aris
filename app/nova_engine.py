@@ -302,7 +302,13 @@ class StructuredLogger:
         self.recent: deque[str] = deque(maxlen=160)
 
     def scrub(self, text: str) -> str:
-        return self._SECRET_RE.sub("[REDACTED_KEY]", str(text))
+        masked = self._SECRET_RE.sub("[REDACTED_KEY]", str(text))
+        try:
+            import nova_safety as nsafety
+            masked = str(nsafety.scrub_typed_secrets(masked))
+        except Exception:
+            pass
+        return masked
 
     def log(
         self,
@@ -645,6 +651,133 @@ class ToolSpec:
     timeout_s: float = 10.0
 
 
+EXECUTION_MODES: tuple[str, ...] = ("dry_run", "background", "drive", "guide")
+
+
+def normalize_execution_mode(mode: str | None, *, drive_allowed: bool = True) -> str:
+    m = (mode or "drive").strip().lower().replace("-", "_")
+    if m not in EXECUTION_MODES:
+        m = "drive"
+    if m == "drive" and not drive_allowed:
+        return "background"
+    return m
+
+
+# ── Per-App Notes (isolated instructions sent ONLY when that app is active) ──
+
+class AppNotesStore:
+    """Owner-only locked JSON store for per-app instructions (never weakens safety checks)."""
+
+    MAX_APPS = 10
+    MAX_LINES = 5
+    MAX_CHARS = 200
+
+    def __init__(self, path: Path) -> None:
+        self.path = Path(path)
+        self._lock = threading.Lock()
+
+    @staticmethod
+    def app_key(name: str) -> str:
+        k = (name or "").strip().lower()
+        for suf in (".app", ".exe"):
+            if k.endswith(suf):
+                k = k[: -len(suf)]
+        return re.sub(r"\s+", " ", k).strip()
+
+    def _read_raw(self) -> dict[str, list[str]]:
+        if not self.path.is_file():
+            return {}
+        try:
+            data = json.loads(self.path.read_text(encoding="utf-8"))
+        except Exception:
+            return {}
+        apps = data.get("apps") if isinstance(data, dict) else None
+        if not isinstance(apps, dict):
+            return {}
+        out: dict[str, list[str]] = {}
+        for k, v in apps.items():
+            if len(out) >= self.MAX_APPS or not isinstance(k, str) or not isinstance(v, list):
+                continue
+            app_name = k.strip()[:80]
+            if not self.app_key(app_name):
+                continue
+            lines = [" ".join(str(x).split())[:self.MAX_CHARS] for x in v if str(x or "").strip()]
+            if lines:
+                out[app_name] = lines[:self.MAX_LINES]
+        return out
+
+    def _write_raw(self, notes: dict[str, list[str]]) -> None:
+        if not notes:
+            try:
+                self.path.unlink(missing_ok=True)
+            except OSError:
+                pass
+            return
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        tmp = self.path.with_suffix(".tmp")
+        tmp.write_text(json.dumps({"version": 1, "apps": notes}, ensure_ascii=False, indent=2), encoding="utf-8")
+        tmp.replace(self.path)
+
+    def all(self) -> dict[str, list[str]]:
+        with self._lock:
+            return self._read_raw()
+
+    def add(self, app_name: str, line: str) -> tuple[bool, str]:
+        app_clean = " ".join(str(app_name or "").split())[:80]
+        line_clean = " ".join(str(line or "").split())[:self.MAX_CHARS]
+        if not self.app_key(app_clean):
+            return False, "Choose an application name first."
+        if not line_clean:
+            return False, "Note text cannot be empty."
+        with self._lock:
+            notes = self._read_raw()
+            stored = next((a for a in notes if self.app_key(a) == self.app_key(app_clean)), None)
+            if stored is None:
+                if len(notes) >= self.MAX_APPS:
+                    return False, f"Per-app notes support at most {self.MAX_APPS} apps; remove one first."
+                stored = app_clean
+                notes[stored] = []
+            if line_clean in notes[stored]:
+                return False, f"{stored} already has that note."
+            if len(notes[stored]) >= self.MAX_LINES:
+                return False, f"{stored} already has {self.MAX_LINES} notes."
+            notes[stored].append(line_clean)
+            self._write_raw(notes)
+        return True, f"Added note for {stored}."
+
+    def remove(self, app_name: str) -> bool:
+        target_k = self.app_key(app_name)
+        if not target_k:
+            return False
+        with self._lock:
+            notes = self._read_raw()
+            stored = next((a for a in notes if self.app_key(a) == target_k), None)
+            if stored is None:
+                return False
+            del notes[stored]
+            self._write_raw(notes)
+        return True
+
+    def clear_all(self) -> None:
+        with self._lock:
+            self._write_raw({})
+
+    def for_context(self, active_title: str = "", active_exe: str = "") -> tuple[str, list[str]] | None:
+        title_k = self.app_key(active_title)
+        exe_k = self.app_key(active_exe)
+        if not title_k and not exe_k:
+            return None
+        with self._lock:
+            notes = self._read_raw()
+        for app_name, lines in notes.items():
+            ak = self.app_key(app_name)
+            if not ak:
+                continue
+            if ak == exe_k or ak == title_k or (len(ak) >= 3 and re.search(rf"\b{re.escape(ak)}\b", title_k)):
+                return app_name, list(lines)
+        return None
+
+
 TOOL_REGISTRY: dict[str, ToolSpec] = {
     "scroll": ToolSpec("scroll", "Scroll active window up/down/top/bottom", "low"),
     "open_app": ToolSpec("open_app", "Launch an installed Windows application", "low", "target"),
@@ -662,11 +795,12 @@ TOOL_REGISTRY: dict[str, ToolSpec] = {
     "press_key": ToolSpec("press_key", "Press a keyboard key or shortcut combination (e.g. 'win', 'win+s', 'ctrl+c', 'alt+tab', 'enter', 'escape', 'up')", "low", "keys"),
     "click_element": ToolSpec("click_element", "Find and click a button, icon, tab, link, or menu item inside the currently active application window (uses UI controls or screen vision)", "low", "target"),
     "inspect_screen": ToolSpec("inspect_screen", "Inspect the active window's visible controls and screenshot to understand what buttons, icons, tabs, or text are on screen", "low", "question"),
+    "annotate_screen": ToolSpec("annotate_screen", "Draw visual guide overlays on screen (box, circle, arrow, step badge, label, card, or clear) without clicking", "low", "kind"),
     "media_action": ToolSpec("media_action", "Play/pause, mute, volume up/down", "low"),
     "system_info": ToolSpec("system_info", "Read battery, RAM, CPU, or network status", "low"),
     "shell_command": ToolSpec("shell_command", "Arbitrary shell execution (blocked)", "high", "command"),
     "speak_only": ToolSpec("speak_only", "Conversational reply without OS action", "low"),
-    "vision_task": ToolSpec("vision_task", "On-demand Freefall screen task", "medium", "target", 45.0),
+    "vision_task": ToolSpec("vision_task", "Screen-first visual desktop task", "medium", "target", 45.0),
 }
 
 ALLOWED_TOOL_NAMES = set(TOOL_REGISTRY.keys()) - {"shell_command"}

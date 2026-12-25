@@ -10,11 +10,85 @@ Item {
     property bool activeWindow: true
 
     readonly property bool hasMessages: ctrl.messages.length > 0
+    readonly property var execModes: [
+        { id: "dry_run", label: "Dry-run" },
+        { id: "background", label: "Background" },
+        { id: "drive", label: "Drive" },
+        { id: "guide", label: "Guide" }
+    ]
 
     ColumnLayout {
         anchors.fill: parent
         anchors.margins: Theme.s6
-        spacing: Theme.s4
+        spacing: Theme.s3
+
+        // Top compact mode + scope bar when conversation is open (or clear guides button)
+        RowLayout {
+            visible: root.hasMessages || root.ctrl.screenAnnotations.length > 0
+            Layout.fillWidth: true
+            spacing: Theme.s2
+
+            Rectangle {
+                radius: Theme.rPill
+                color: Theme.surface
+                border.color: Theme.border
+                border.width: 1
+                implicitHeight: 30
+                implicitWidth: modeRowActive.implicitWidth + 8
+
+                Row {
+                    id: modeRowActive
+                    anchors.centerIn: parent
+                    spacing: 2
+                    Repeater {
+                        model: root.execModes
+                        delegate: Rectangle {
+                            required property var modelData
+                            readonly property bool disabled: modelData.id === "drive" && !root.ctrl.driveAllowed
+                            readonly property bool selected: root.ctrl.executionMode === modelData.id
+                            width: lblActive.implicitWidth + 16
+                            height: 24
+                            radius: Theme.rPill
+                            color: selected ? Theme.accent : (mAreaActive.containsMouse && !disabled ? Theme.surfaceHover : "transparent")
+                            opacity: disabled ? 0.45 : 1.0
+                            Text {
+                                id: lblActive
+                                anchors.centerIn: parent
+                                text: modelData.label
+                                color: selected ? "#FFFFFF" : Theme.textSecondary
+                                font.family: Theme.fontFamily
+                                font.pixelSize: Theme.textXs
+                                font.weight: selected ? Font.DemiBold : Font.Normal
+                            }
+                            MouseArea {
+                                id: mAreaActive
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: disabled ? Qt.ForbiddenCursor : Qt.PointingHandCursor
+                                onClicked: if (!disabled) root.ctrl.setExecutionMode(modelData.id)
+                            }
+                        }
+                    }
+                }
+            }
+
+            Text {
+                Layout.fillWidth: true
+                text: root.ctrl.disclosureSummary
+                color: Theme.textDim
+                font.family: Theme.fontFamily
+                font.pixelSize: Theme.textXs
+                elide: Text.ElideRight
+            }
+
+            ActionButton {
+                visible: root.ctrl.screenAnnotations.length > 0
+                text: "Clear Guides"
+                variant: "secondary"
+                iconSource: Theme.iconsUrl + "x.svg"
+                onClicked: root.ctrl.clearAnnotations()
+            }
+        }
 
         // Main conversation / empty state area
         Item {
@@ -28,13 +102,13 @@ Item {
 
                 ColumnLayout {
                     anchors.centerIn: parent
-                    width: Math.min(parent.width, 620)
-                    spacing: Theme.s4
+                    width: Math.min(parent.width, 650)
+                    spacing: Theme.s3
 
                     NovaOrb {
                         Layout.alignment: Qt.AlignHCenter
-                        width: 96
-                        height: 96
+                        width: 88
+                        height: 88
                         stateName: root.ctrl.orbState
                         audioLevel: root.ctrl.audioLevel
                         reducedMotion: root.ctrl.reducedMotion
@@ -43,7 +117,7 @@ Item {
 
                     ColumnLayout {
                         Layout.alignment: Qt.AlignHCenter
-                        spacing: 4
+                        spacing: 3
                         Text {
                             Layout.alignment: Qt.AlignHCenter
                             text: "Good to see you — NOVA"
@@ -61,14 +135,14 @@ Item {
                         }
                     }
 
-                    // Active provider / model & mode status row
+                    // Active provider / model, mode & mic status strip
                     Rectangle {
                         Layout.alignment: Qt.AlignHCenter
                         radius: Theme.rPill
                         color: Theme.surface
                         border.color: Theme.border
                         border.width: 1
-                        implicitHeight: 30
+                        implicitHeight: 28
                         implicitWidth: metaRow.implicitWidth + 24
 
                         Row {
@@ -99,25 +173,119 @@ Item {
                         }
                     }
 
+                    // 4 Execution Modes selector (Dry-run | Background | Drive | Guide)
+                    ColumnLayout {
+                        Layout.alignment: Qt.AlignHCenter
+                        spacing: 4
+
+                        Rectangle {
+                            Layout.alignment: Qt.AlignHCenter
+                            radius: Theme.rPill
+                            color: Theme.bgSecondary
+                            border.color: Theme.border
+                            border.width: 1
+                            implicitHeight: 32
+                            implicitWidth: modeRowWelcome.implicitWidth + 8
+
+                            Row {
+                                id: modeRowWelcome
+                                anchors.centerIn: parent
+                                spacing: 3
+                                Repeater {
+                                    model: root.execModes
+                                    delegate: Rectangle {
+                                        required property var modelData
+                                        readonly property bool disabled: modelData.id === "drive" && !root.ctrl.driveAllowed
+                                        readonly property bool selected: root.ctrl.executionMode === modelData.id
+                                        width: lblW.implicitWidth + 22
+                                        height: 24
+                                        radius: Theme.rPill
+                                        color: selected ? Theme.accent : (mwMouse.containsMouse && !disabled ? Theme.surfaceHover : "transparent")
+                                        opacity: disabled ? 0.45 : 1.0
+                                        Text {
+                                            id: lblW
+                                            anchors.centerIn: parent
+                                            text: modelData.label
+                                            color: selected ? "#FFFFFF" : Theme.textSecondary
+                                            font.family: Theme.fontFamily
+                                            font.pixelSize: Theme.textXs
+                                            font.weight: selected ? Font.DemiBold : Font.Normal
+                                        }
+                                        MouseArea {
+                                            id: mwMouse
+                                            anchors.fill: parent
+                                            hoverEnabled: true
+                                            cursorShape: disabled ? Qt.ForbiddenCursor : Qt.PointingHandCursor
+                                            onClicked: if (!disabled) root.ctrl.setExecutionMode(modelData.id)
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        Text {
+                            Layout.alignment: Qt.AlignHCenter
+                            text: root.ctrl.executionModeNote
+                            color: Theme.textDim
+                            font.family: Theme.fontFamily
+                            font.pixelSize: Theme.textXs
+                        }
+                    }
+
+                    // Plain first-run disclosure notice (transparent data scope + 1-click Private mode switch)
+                    Rectangle {
+                        visible: !root.ctrl.disclosureAccepted
+                        Layout.fillWidth: true
+                        radius: Theme.rMd
+                        color: Theme.surfaceElevated
+                        border.color: Theme.borderFocus
+                        border.width: 1
+                        implicitHeight: discRow.implicitHeight + 16
+
+                        RowLayout {
+                            id: discRow
+                            anchors.fill: parent
+                            anchors.margins: 10
+                            spacing: 10
+                            Text {
+                                Layout.fillWidth: true
+                                text: "Privacy notice: " + root.ctrl.disclosureSummary + ". Password windows are automatically protected."
+                                color: Theme.textSecondary
+                                font.family: Theme.fontFamily
+                                font.pixelSize: Theme.textXs
+                                wrapMode: Text.Wrap
+                            }
+                            ActionButton {
+                                text: root.ctrl.captureScope === "app" ? "Full Screen" : "Use Private Mode"
+                                variant: "secondary"
+                                onClicked: root.ctrl.setPref("capture_scope", root.ctrl.captureScope === "app" ? "screen" : "app")
+                            }
+                            ActionButton {
+                                text: "I Understand"
+                                variant: "primary"
+                                onClicked: root.ctrl.acceptDisclosure()
+                            }
+                        }
+                    }
+
                     // Clean 2x2 suggestion cards
                     GridLayout {
                         Layout.fillWidth: true
-                        Layout.topMargin: Theme.s2
                         columns: 2
                         rowSpacing: Theme.s2
                         columnSpacing: Theme.s2
 
                         Repeater {
                             model: [
-                                { title: "Explain my screen", sub: "Inspect active app & visible state", cmd: "Look at my screen and tell me what app is open." },
-                                { title: "Open YouTube", sub: "Reuse existing tab or launch YouTube", cmd: "open youtube" },
-                                { title: "System info", sub: "Check battery, memory & network", cmd: "system info" },
-                                { title: "Minimize window", sub: "Clear the active window out of view", cmd: "minimize window" }
+                                { title: "Explain my screen", sub: "Inspect active app & visible controls", cmd: "Look at my screen and tell me what app is open." },
+                                { title: "See it work first (Dry-run)", sub: "Zero-key safe preview test on screen", cmd: "__dry_demo__" },
+                                { title: "Guide me on screen", sub: "Draws visual arrows & steps without clicking", cmd: "__guide_demo__" },
+                                { title: "Open YouTube", sub: "Reuse existing tab or launch YouTube", cmd: "open youtube" }
                             ]
                             delegate: Rectangle {
                                 required property var modelData
                                 Layout.fillWidth: true
-                                implicitHeight: 62
+                                implicitHeight: 58
                                 radius: Theme.rMd
                                 color: qaMouse.containsMouse ? Theme.surfaceElevated : Theme.surface
                                 border.color: qaMouse.containsMouse ? Theme.borderFocus : Theme.border
@@ -128,7 +296,7 @@ Item {
                                     anchors.verticalCenter: parent.verticalCenter
                                     anchors.left: parent.left
                                     anchors.right: parent.right
-                                    anchors.margins: 14
+                                    anchors.margins: 12
                                     spacing: 2
                                     Text {
                                         text: modelData.title
@@ -151,7 +319,16 @@ Item {
                                     anchors.fill: parent
                                     hoverEnabled: true
                                     cursorShape: Qt.PointingHandCursor
-                                    onClicked: root.ctrl.submitCommand(modelData.cmd)
+                                    onClicked: {
+                                        if (modelData.cmd === "__dry_demo__") {
+                                            root.ctrl.runQuickDryRunDemo()
+                                        } else if (modelData.cmd === "__guide_demo__") {
+                                            root.ctrl.setExecutionMode("guide")
+                                            root.ctrl.submitCommand("Explain what is on my screen and highlight key controls with annotate_screen.")
+                                        } else {
+                                            root.ctrl.submitCommand(modelData.cmd)
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -189,6 +366,7 @@ Item {
 
                         RowLayout {
                             width: parent.width
+                            spacing: 6
                             Text {
                                 text: modelData.sender || (modelData.role === "user" ? "You" : "NOVA")
                                 color: modelData.kind === "error" ? Theme.error : (modelData.role === "user" ? Theme.accentSecondary : Theme.textSecondary)
@@ -203,6 +381,18 @@ Item {
                                 font.pixelSize: Theme.textXs
                             }
                             Item { Layout.fillWidth: true }
+                            ActionButton {
+                                visible: modelData.role !== "user" && modelData.kind === "error"
+                                text: "Copy Report"
+                                variant: "secondary"
+                                onClicked: root.ctrl.copySanitizedDiagnostics()
+                            }
+                            ActionButton {
+                                visible: modelData.role !== "user" && modelData.kind !== "error" && (modelData.body || "").length > 0
+                                text: "Insert"
+                                variant: "secondary"
+                                onClicked: root.ctrl.insertAnswerText(modelData.body || "")
+                            }
                             IconBtn {
                                 visible: modelData.role !== "user"
                                 iconSource: Theme.iconsUrl + "copy.svg"
@@ -238,7 +428,44 @@ Item {
             }
         }
 
-        // Pending approval banner (shown only when safety guard requests confirmation)
+        // Live "Now" step card while a task is executing
+        Rectangle {
+            visible: root.ctrl.nowTaskActive
+            Layout.fillWidth: true
+            radius: Theme.rMd
+            color: Theme.surfaceElevated
+            border.color: Theme.borderFocus
+            border.width: 1
+            implicitHeight: nowCol.implicitHeight + 16
+
+            ColumnLayout {
+                id: nowCol
+                anchors.fill: parent
+                anchors.margins: 8
+                spacing: 4
+                RowLayout {
+                    Layout.fillWidth: true
+                    Rectangle { width: 7; height: 7; radius: 3.5; color: Theme.accent }
+                    Text {
+                        Layout.fillWidth: true
+                        text: "Now · " + (root.ctrl.nowTaskTitle || "Working")
+                        color: Theme.textPrimary
+                        font.family: Theme.fontFamily
+                        font.pixelSize: Theme.textXs
+                        font.weight: Font.DemiBold
+                        elide: Text.ElideRight
+                    }
+                    Text {
+                        text: root.ctrl.nowTaskElapsedText
+                        color: Theme.accentSecondary
+                        font.family: Theme.monoFamily
+                        font.pixelSize: Theme.textXs
+                    }
+                }
+            }
+        }
+
+        // Pending approval banner (with live countdown timer, never auto-approves)
         Rectangle {
             visible: root.ctrl.approvalPending
             Layout.fillWidth: true
@@ -261,7 +488,7 @@ Item {
                 }
                 Text {
                     Layout.fillWidth: true
-                    text: root.ctrl.approvalReason
+                    text: root.ctrl.approvalReason + (root.ctrl.approvalRemainingS > 0 ? ("  (auto-cancels in " + root.ctrl.approvalRemainingS + " s)") : "")
                     color: Theme.textPrimary
                     font.family: Theme.fontFamily
                     font.pixelSize: Theme.textSm
@@ -292,7 +519,7 @@ Item {
             }
             Text {
                 Layout.fillWidth: true
-                text: root.ctrl.statusDetail
+                text: root.ctrl.statusDetail + "  ·  Esc ×2 stops"
                 color: Theme.textSecondary
                 font.family: Theme.fontFamily
                 font.pixelSize: Theme.textXs
@@ -314,7 +541,7 @@ Item {
             color: Theme.surface
             border.color: composerInput.activeFocus ? Theme.accent : Theme.border
             border.width: 1
-            implicitHeight: 56
+            implicitHeight: 54
 
             Behavior on border.color { ColorAnimation { duration: Theme.animFast } }
 

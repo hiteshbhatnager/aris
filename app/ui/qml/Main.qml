@@ -16,6 +16,7 @@ ApplicationWindow {
     title: "NOVA"
     color: Theme.bgMain
     flags: Qt.Window | Qt.FramelessWindowHint | Qt.WindowMinimizeButtonHint | Qt.WindowMaximizeButtonHint
+        | (ctrl.getPrefBool("always_on_top", false) ? Qt.WindowStaysOnTopHint : 0)
 
     property string currentPage: "home"
     property bool sidebarCollapsed: false

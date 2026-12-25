@@ -719,7 +719,8 @@ def run_quota_routing_and_controller_tests() -> None:
                     ctrl._on_resume_timer()
                     assert_eq("WAKE_ignored_keeps_listening", ctrl.micActive, True)
 
-                    # 2) Bare "Hey NOVA" arms briefly for the next utterance, runs it once, then disarms!
+                    # 2) Saying "Hey NOVA" arms a conversational follow-up window (~6.5s) across multiple chained commands,
+                    #    refreshing after each completed command, then expires back to wake-word standby after silence!
                     ctrl._mic_active = False
                     ctrl._is_busy = False
                     ctrl._handle_event("voice_stt_done", {"gen": ctrl.fsm.session_gen, "heard": "Hey NOVA", "commands": [], "reply": ""})
@@ -729,13 +730,64 @@ def run_quota_routing_and_controller_tests() -> None:
                     with patch.object(nb, "try_fast_local_command", return_value="Opened TestApp") as m_arm_run:
                         ctrl._mic_active = False
                         ctrl._is_busy = False
-                        ctrl._handle_event("voice_stt_done", {"gen": ctrl.fsm.session_gen, "heard": "open TestApp", "commands": ["open TestApp"], "reply": ""})
+                        ctrl._handle_event("voice_stt_done", {"gen": ctrl.fsm.session_gen, "heard": "open TestApp", "commands": ["open TestApp"], "reply": "", "armed_at_capture": True})
                         deadline = time.monotonic() + 1.5
-                        while time.monotonic() < deadline and not m_arm_run.called:
+                        while time.monotonic() < deadline and (not m_arm_run.called or ctrl.isBusy):
                             ctrl._drain_queue(); QApplication.processEvents(); time.sleep(0.02)
                         ctrl._drain_queue()
                         assert_eq("WAKE_armed_executes_followup", m_arm_run.called, True)
-                    assert_eq("WAKE_armed_consumed_after_cmd", ctrl._wake_armed_until, 0.0)
+                    assert_true("WAKE_stays_armed_after_cmd1", ctrl._wake_armed_until > time.monotonic() + 4.0)
+
+                    # Chained Command 2 & Command 3 execute without repeating "Hey NOVA"
+                    ctrl._on_resume_timer()
+                    assert_eq("WAKE_resumes_mic_for_cmd2", ctrl.micActive, True)
+                    with patch.object(nb, "try_fast_local_command", return_value="Scrolled down") as m_cmd2:
+                        ctrl._mic_active = False
+                        ctrl._is_busy = False
+                        ctrl._handle_event("voice_stt_done", {"gen": ctrl.fsm.session_gen, "heard": "scroll down", "commands": ["scroll down"], "reply": "", "armed_at_capture": True})
+                        deadline = time.monotonic() + 1.5
+                        while time.monotonic() < deadline and (not m_cmd2.called or ctrl.isBusy):
+                            ctrl._drain_queue(); QApplication.processEvents(); time.sleep(0.02)
+                        ctrl._drain_queue()
+                        assert_eq("WAKE_chains_cmd2_without_prefix", m_cmd2.called, True)
+                    assert_true("WAKE_refreshed_after_cmd2", ctrl._wake_armed_until > time.monotonic() + 4.0)
+
+                    # Slow STT survival: command started inside window still executes even if STT finishes slightly later
+                    ctrl._wake_armed_until = time.monotonic() - 0.5
+                    with patch.object(nb, "try_fast_local_command", return_value="Opened Cmd3") as m_cmd3:
+                        ctrl._mic_active = False
+                        ctrl._is_busy = False
+                        ctrl._handle_event("voice_stt_done", {"gen": ctrl.fsm.session_gen, "heard": "open calculator", "commands": ["open calculator"], "reply": "", "armed_at_capture": True})
+                        deadline = time.monotonic() + 1.5
+                        while time.monotonic() < deadline and (not m_cmd3.called or ctrl.isBusy):
+                            ctrl._drain_queue(); QApplication.processEvents(); time.sleep(0.02)
+                        ctrl._drain_queue()
+                        assert_eq("WAKE_slow_stt_survives", m_cmd3.called, True)
+
+                    # After quiet wait > window (~6.5s), _poll_vad automatically disarms back to Wake Standby
+                    ctrl._on_resume_timer()
+                    ctrl._vad_heard_speech = False
+                    ctrl._wake_armed_until = time.monotonic() - 0.2
+                    nb.WaveInRecorder.poll_recent_peak = lambda self: 90
+                    ctrl._poll_vad()
+                    assert_eq("WAKE_expires_after_quiet_window", (ctrl._wake_armed_until, ctrl._armed_for_followup), (0.0, False))
+                    with patch.object(ctrl, "_run_command_bg", side_effect=AssertionError("Must require Hey NOVA again after 6.5s silence!")):
+                        ctrl._mic_active = False
+                        ctrl._is_busy = False
+                        ctrl._handle_event("voice_stt_done", {"gen": ctrl.fsm.session_gen, "heard": "open youtube", "commands": ["open youtube"], "reply": "", "armed_at_capture": False})
+                    assert_eq("WAKE_standby_ignores_after_expiry", ctrl.isBusy, False)
+
+                    # Speaking immediately during first 150ms calibration ticks keeps low threshold (never inflates to 620)
+                    ctrl._vad_cal_peaks.clear()
+                    ctrl._vad_threshold = 220
+                    ctrl._vad_heard_speech = False
+                    ctrl._vad_started_at = time.monotonic()
+                    ctrl._vad_gen = ctrl.fsm.session_gen
+                    ctrl._mic_active = True
+                    nb.WaveInRecorder.poll_recent_peak = lambda self: 900
+                    for _ in range(3):
+                        ctrl._poll_vad()
+                    assert_true("VAD_immediate_speech_detected_low_thresh", ctrl._vad_heard_speech and ctrl._vad_threshold <= 240)
                     ctrl.toggleVoice()
 
                     # Duplicate stutter collapse + rapid echo suppression + repeatable scroll preserved

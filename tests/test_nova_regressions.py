@@ -200,7 +200,90 @@ def run_controller_regression_tests() -> None:
                 assert_eq("STOP_RACE_stale_ignored", ctrl.statusDetail, "Stopped.")
                 assert_eq("STOP_RACE_stop_clears_caption", ctrl.widgetCaption, "")
 
-                # 5) Clean exitApp stops timers and marks forceExit
+                # 5) Freefall-parity Qt controller & QML compilation tests
+                assert_eq("NO_DEAD_FREEFALL_CONFIG", hasattr(nb, "CONFIG_PATH") or hasattr(nb, "FREEFALL_PYTHON"), False)
+                ctrl.setExecutionMode("guide")
+                assert_eq("MODE_set_guide", ctrl.executionMode, "guide")
+                ctrl.setExecutionMode("dry_run")
+                assert_eq("MODE_set_dry_run", ctrl.executionMode, "dry_run")
+                ctrl.setExecutionMode("drive")
+
+                with patch.object(nb, "win32_scroll", side_effect=AssertionError("Demo dry-run must not scroll")):
+                    ctrl.runQuickDryRunDemo()
+                    deadline = time.monotonic() + 2.0
+                    while time.monotonic() < deadline and ctrl.isBusy:
+                        ctrl._drain_queue()
+                        qapp.processEvents()
+                        time.sleep(0.02)
+                    ctrl._drain_queue()
+                assert_eq("DRYRUN_quick_demo_done", ctrl.isBusy, False)
+                assert_true("DRYRUN_quick_demo_annot", len(ctrl.screenAnnotations) >= 1)
+                ctrl.clearAnnotations()
+                assert_eq("ANNOT_cleared", len(ctrl.screenAnnotations), 0)
+
+                with patch.object(nb, "win32_scroll", side_effect=AssertionError("Replay dry-run must not scroll")):
+                    ctrl.replayInDryRun("scroll up")
+                    deadline = time.monotonic() + 2.0
+                    while time.monotonic() < deadline and ctrl.isBusy:
+                        ctrl._drain_queue()
+                        qapp.processEvents()
+                        time.sleep(0.02)
+                    ctrl._drain_queue()
+                assert_true("REPLAY_dry_run_annot", len(ctrl.screenAnnotations) >= 1)
+                ctrl.clearAnnotations()
+
+                # Countdown approval expiry auto-cancels (never auto-approves!)
+                ctrl._start_approval_prompt({"cmd": "delete file"}, "Confirm?")
+                assert_true("APPROVAL_countdown_active", ctrl._approval_pending is not None)
+                ctrl._approval_remaining_s = 1
+                ctrl._on_approval_countdown_tick()
+                assert_eq("APPROVAL_countdown_auto_cancels", (ctrl._approval_pending, ctrl.fsm.state), (None, ne.VoiceState.IDLE))
+
+                # Per-app notes via controller
+                ctrl.addAppNote("Slack", "Keep replies brief")
+                assert_eq("CTRL_appnotes_added", len(ctrl.appNotesItems), 1)
+                ctrl.removeAppNote("Slack")
+                assert_eq("CTRL_appnotes_removed", len(ctrl.appNotesItems), 0)
+
+                # Verify updated QML files load cleanly with zero QML warnings/errors
+                from PySide6.QtCore import QUrl
+                from PySide6.QtQml import QQmlApplicationEngine, QQmlComponent
+                qml_dir = Path(__file__).resolve().parent.parent / "app" / "ui" / "qml"
+                eng = QQmlApplicationEngine()
+                eng.rootContext().setContextProperty("nova", ctrl)
+                for qml_rel in (
+                    "Main.qml",
+                    "ConfirmPillWindow.qml",
+                    "AnnotationOverlayWindow.qml",
+                    "pages/HomePage.qml",
+                    "pages/ActivityPage.qml",
+                    "pages/SettingsPage.qml",
+                ):
+                    comp = QQmlComponent(eng, QUrl.fromLocalFile(str(qml_dir / qml_rel)))
+                    errs = [e.toString() for e in comp.errors()] if comp.isError() else []
+                    assert_eq(f"QML_clean_{qml_rel.replace('/', '_')}", errs, [])
+
+                # Verify cross-thread wake signal stays queued onto GUI thread (BUG-A36 / 0x8001010d)
+                import threading as _th
+                from PySide6.QtCore import QObject, Qt, Slot
+                seen_tids: list[int] = []
+                gui_tid = _th.get_ident()
+                class _WakeProbe(QObject):
+                    @Slot()
+                    def on_wake(self) -> None:
+                        seen_tids.append(_th.get_ident())
+                probe = _WakeProbe()
+                ctrl.showMainRequested.connect(probe.on_wake, Qt.ConnectionType.QueuedConnection)
+                t_wake = _th.Thread(target=lambda: ctrl.showMainRequested.emit(), daemon=True)
+                t_wake.start()
+                t_wake.join(timeout=1.5)
+                deadline_w = time.monotonic() + 1.5
+                while time.monotonic() < deadline_w and not seen_tids:
+                    qapp.processEvents()
+                    time.sleep(0.01)
+                assert_eq("WAKE_SIGNAL_runs_on_gui_thread", seen_tids, [gui_tid])
+
+                # 6) Clean exitApp stops timers and marks forceExit
                 ctrl.exitApp()
                 assert_eq("EXIT_sets_force_exit", ctrl.forceExit, True)
                 assert_eq("EXIT_stops_drain_timer", ctrl._drain_timer.isActive(), False)

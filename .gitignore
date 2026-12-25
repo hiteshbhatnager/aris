@@ -22,6 +22,7 @@ runs/
 app/nova_prefs.json
 app/alice_prefs.json
 app/nova_profiles.json
+app/nova_usage.json
 *.key
 *.pem
 .env
@@ -30,6 +31,7 @@ app/nova_profiles.json
 dist/
 build/
 *.spec
+!packaging/nova.spec
 *.egg-info/
 
 # OS / IDE clutter

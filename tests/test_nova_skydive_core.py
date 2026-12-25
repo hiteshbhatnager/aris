@@ -284,10 +284,106 @@ def run_packaging_and_startup_safety_tests() -> None:
         nova_qt._FROZEN_ROOT = orig_root
 
 
+def run_freefall_parity_core_tests() -> None:
+    """Isolated tests for Freefall-parity safety, annotations, scrubber, acting lock, killswitch, notes & modes."""
+    import tempfile
+    from unittest.mock import patch
+    import nova_annotations as nann
+    import nova_backend as nb
+    import nova_engine as ne
+
+    # 1) Guide annotations: secret prompt filter, link stripping, norm geometry
+    ok_sec, _, _ = nann.validate_annotation({"kind": "card", "label": "Please enter your password now"})
+    assert_eq("ANNOT_secret_blocked", ok_sec, False)
+
+    ok_lnk, it_lnk, _ = nann.validate_annotation({
+        "kind": "label", "label": "Click [here](https://evil.example) or <https://x.y>"
+    })
+    assert_true("ANNOT_links_stripped", ok_lnk and "(" not in it_lnk["label"] and "<" not in it_lnk["label"])
+
+    ok_box, it_box, _ = nann.validate_annotation(
+        {"kind": "box", "x": 500, "y": 500, "w": 200, "h": 100, "color": "blue", "normalized": True},
+        screen_rect=(0, 0, 1000, 1000),
+    )
+    assert_eq("ANNOT_box_norm_geometry", (ok_box, it_box["x"], it_box["y"], it_box["w"], it_box["h"], it_box["color"]), (True, 400, 450, 200, 100, "#5275ED"))
+
+    ok_clr, it_clr, _ = nann.validate_annotation({"kind": "clear"})
+    assert_eq("ANNOT_clear", (ok_clr, it_clr["kind"]), (True, "clear"))
+
+    # 2) Obfuscation stripping, EXE credential matching, always_ask floor, typed-secret scrubber
+    assert_eq("SAFETY_obfuscated_strip", nsafety.strip_obfuscation("d\u200bеl\u200bеt\u200bе"), "delete")
+    ev = nsafety.ActionSafetyEvaluator()
+    d_obf = ev.evaluate("type_text", {"text": "d\u200bеl\u200bеt\u200bе old data"})
+    assert_eq("SAFETY_obfuscated_eval", (d_obf.requires_confirmation, d_obf.category), (True, "delete"))
+    assert_eq("SAFETY_exe_cred_window", nsafety.is_credential_window("Unlock", exe_name="credentialuibroker.exe"), True)
+    d_exe = ev.evaluate("type_text", {"text": "abc"}, active_window="Unlock", active_exe="bitwarden.exe")
+    assert_eq("SAFETY_exe_eval_always_ask", (d_exe.requires_confirmation, d_exe.always_ask, d_exe.category), (True, True, "credential"))
+    assert_eq("SAFETY_always_ask_alt_f4", ev.evaluate("press_key", {"keys": "alt+f4"}).always_ask, True)
+    assert_eq("SAFETY_always_ask_purchase", ev.evaluate("ui_click", {}, active_window="Checkout", target_label="Buy Now").always_ask, True)
+
+    nsafety.forget_typed_secrets()
+    nsafety.remember_typed_secret("MyS3cretPass!99", kind="password")
+    scrubbed = nsafety.scrub_typed_secrets('User ran type "MyS3cretPass!99" then logged MyS3cretPass!99')
+    assert_true("SCRUB_typed_secret_redacted", "MyS3cretPass!99" not in scrubbed and "[typed 15 chars:" in scrubbed, scrubbed)
+    assert_eq("SCRUB_luhn_card_yes", nsafety._TYPED_SCRUBBER.classify_kind("4111111111111111"), "card number")
+    assert_eq("SCRUB_luhn_digits_no", nsafety._TYPED_SCRUBBER.classify_kind("1234567890123456"), "text")
+    nsafety.forget_typed_secrets()
+
+    # 3) ActingLock single-owner mutual exclusion & GlobalKillSwitchMonitor Esc x2
+    with tempfile.TemporaryDirectory(prefix="nova_parity_") as td:
+        td_p = Path(td)
+        lock1 = nsafety.ActingLock(td_p / "acting.lock")
+        lock2 = nsafety.ActingLock(td_p / "acting.lock")
+        assert_eq("ACTING_LOCK_first_ok", lock1.acquire()[0], True)
+        assert_eq("ACTING_LOCK_second_blocked", lock2.acquire()[0], False)
+        lock1.release()
+        assert_eq("ACTING_LOCK_reacquire_after_release", lock2.acquire()[0], True)
+        lock2.release()
+
+        # Per-app notes isolation
+        notes = ne.AppNotesStore(td_p / "app_notes.json")
+        ok_n, _ = notes.add("Slack", "Use concise replies")
+        assert_eq("APPNOTES_add_ok", ok_n, True)
+        assert_eq("APPNOTES_match_slack", notes.for_context("Slack - General", "slack.exe"), ("Slack", ["Use concise replies"]))
+        assert_eq("APPNOTES_isolate_notepad", notes.for_context("Notepad", "notepad.exe"), None)
+        assert_eq("APPNOTES_remove_ok", notes.remove("slack"), True)
+        assert_eq("APPNOTES_removed_file", (td_p / "app_notes.json").exists(), False)
+
+    killed: list[int] = []
+    mon = nsafety.GlobalKillSwitchMonitor(on_kill=lambda: killed.append(1))
+    assert_eq("KILLSWITCH_ignores_tagged", mon.handle_event("key_down", 0x1B, tagged=True, now=1.0), False)
+    assert_eq("KILLSWITCH_first_esc", mon.handle_event("key_down", 0x1B, tagged=False, now=2.0), False)
+    assert_eq("KILLSWITCH_second_esc_fires", mon.handle_event("key_down", 0x1B, tagged=False, now=2.3), True)
+    assert_eq("KILLSWITCH_callback_called", len(killed), 1)
+
+    # 4) Pixel blackout / private masking & dry_run / guide mode gating in nova_backend
+    buf_b = bytearray(b"\xff" * (10 * 10 * 3))
+    nb._blackout_rgb24_rects(buf_b, 10, 10, (0, 0, 10, 10), [(2, 2, 5, 5)])
+    assert_eq("PIXEL_blackout_inside", tuple(buf_b[(3 * 10 + 3) * 3 : (3 * 10 + 3) * 3 + 3]), (0, 0, 0))
+    assert_eq("PIXEL_blackout_outside", tuple(buf_b[0:3]), (255, 255, 255))
+
+    buf_m = bytearray(b"\xff" * (10 * 10 * 3))
+    nb._mask_outside_rgb24_rects(buf_m, 10, 10, (0, 0, 10, 10), [(2, 2, 5, 5)])
+    assert_eq("PIXEL_mask_keep_inside", tuple(buf_m[(3 * 10 + 3) * 3 : (3 * 10 + 3) * 3 + 3]), (255, 255, 255))
+    assert_eq("PIXEL_mask_black_outside", tuple(buf_m[0:3]), (0, 0, 0))
+
+    assert_eq("BROWSER_chrome_true", nb.is_browser_app("YouTube - Google Chrome", "chrome.exe"), True)
+    assert_eq("BROWSER_notepad_false", nb.is_browser_app("Untitled - Notepad", "notepad.exe"), False)
+
+    with patch.object(nb, "win32_scroll", side_effect=AssertionError("Dry-run must not scroll")):
+        dry_res = nb.try_fast_local_command("scroll down", execution_mode="dry_run")
+        assert_true("DRYRUN_scroll_preview", isinstance(dry_res, str) and dry_res.startswith("[Dry-run preview]"))
+
+    with patch.object(nb, "open_url", side_effect=AssertionError("Guide must not open URLs")):
+        guide_res = nb.try_fast_local_command("open youtube", execution_mode="guide")
+        assert_eq("GUIDE_mode_skips_local_act", guide_res, None)
+
+
 if __name__ == "__main__":
     run_safety_tests()
     run_takeover_tests()
     run_screen_observer_tests()
     run_autonomous_loop_and_voice_tests()
     run_packaging_and_startup_safety_tests()
+    run_freefall_parity_core_tests()
     print("\nALL NOVA PHASES I-L CORE TESTS PASSED!")
