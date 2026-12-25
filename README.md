@@ -37,7 +37,7 @@ NOVA is a lightweight, native Windows AI desktop assistant inspired by OpenAI Sk
 - Wake-word detection is **cloud-backed opt-in** (not offline local wake-word; `faster-whisper`/`openwakeword` deferred on Python 3.14 Windows)
 - Normal Chrome/Edge profile extension (`browser_ext/`) requires manual 2-step load + `register_host.py <EXTENSION_ID>` (isolated headless Chrome CDP is verified)
 - Voice Agent Mode TTS room-acoustics echo guard (`0.95 s`) needs physical user test (`BUG-L3`)
-- Standalone Windows installer (`NOVA-Setup-v2.1.0-x64.exe`, `114.01 MB` via PyInstaller `6.22.3` + Inno Setup `6.7.3`) & portable ZIP (`NOVA-Portable-v2.1.0-x64.zip`, `175.04 MB`) built and verified against installed Desktop/Start Menu shortcuts and live launch (`BUG-A22`, `BUG-A25`)
+- Standalone Windows installer (`NOVA-Setup-v2.1.0-x64.exe`, `114.00 MB` via PyInstaller `6.22.3` + Inno Setup `6.7.3`) & portable ZIP (`NOVA-Portable-v2.1.0-x64.zip`, `175.05 MB`) built and verified against installed Desktop/Start Menu shortcuts and live launch (`BUG-A22`, `BUG-A25`, `BUG-A26`, `BUG-A27`)
 
 ---
 

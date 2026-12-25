@@ -232,6 +232,10 @@ ApplicationWindow {
         ctrl: mainWin.ctrl
     }
 
+    NovaCursorWindow {
+        ctrl: mainWin.ctrl
+    }
+
     onClosing: function(close) {
         if (!mainWin.ctrl.forceExit && mainWin.ctrl.getPrefBool("close_to_tray", true)) {
             close.accepted = false

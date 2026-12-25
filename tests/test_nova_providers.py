@@ -573,6 +573,87 @@ def run_quota_routing_and_controller_tests() -> None:
                 assert_eq("COMPOUND_bypasses_fast_local", nb.try_fast_local_command("open youtube and check battery"), None)
                 assert_eq("DEFAULT_subtitle_overlay_off", ctrl.showSubtitleOverlay, False)
                 assert_true("NO_OLD_LOCAL_HANDLER_MSG", "no direct local handler" not in Path(nctrl.__file__).read_text(encoding="utf-8").lower())
+
+                # Dedicated blue cursor window + SVG + non-displacing smooth_move_mouse
+                cur_qml = (Path(__file__).resolve().parent.parent / "app" / "ui" / "qml" / "NovaCursorWindow.qml").read_text(encoding="utf-8")
+                cur_svg = (Path(__file__).resolve().parent.parent / "app" / "ui" / "icons" / "nova_cursor.svg").read_text(encoding="utf-8")
+                assert_true("CUR_qml_clickthrough", "WindowTransparentForInput" in cur_qml and "ctrl.cursorActive" in cur_qml)
+                assert_true("CUR_svg_blue", "#3B82F6" in cur_svg)
+                assert_eq("CUR_hidden_by_default", ctrl.cursorActive, False)
+                with patch.object(nb, "set_cursor_callback", wraps=nb.set_cursor_callback):
+                    nb._emit_cursor("show", 320, 240, "move")
+                    ctrl._drain_queue()
+                    assert_eq("CUR_shown_on_command", (ctrl.cursorActive, ctrl.cursorX, ctrl.cursorY), (True, 320, 240))
+                    ctrl._hide_cursor(immediate=True)
+                    assert_eq("CUR_hidden_after_done", ctrl.cursorActive, False)
+
+                # Existing minimized taskbar Chrome window MUST be restored instead of launching duplicate Chrome
+                fake_chrome = {"hwnd": 998877, "title": "Google - Google Chrome", "process": "chrome", "is_minimized": True, "rect": (-32000, -32000, -31840, -31970), "position": "minimized"}
+                with patch.object(nb, "observe_desktop_state", return_value={"visible_windows": [fake_chrome]}), \
+                     patch.object(nb, "activate_window_hwnd", return_value=True) as m_act, \
+                     patch.object(nb, "open_windows_app", side_effect=AssertionError("Must not launch new Chrome!")):
+                    msg_chr = nb.try_fast_local_command("open chrome to open", automation_mode="fast")
+                    assert_true("OPEN_CHROME_reuses_taskbar", msg_chr is not None and "already-open" in msg_chr.lower())
+                    assert_eq("OPEN_CHROME_activated_hwnd", m_act.call_args[0][0], 998877)
+
+                # Continuous hands-free voice session survives empty speech, errors, cmd_result & silence rotation until stopAll
+                import nova_engine as ne
+                orig_rec_cls = nb.WaveInRecorder
+                class _FakeRec:
+                    created = 0
+                    def __init__(self, *a, **kw):
+                        _FakeRec.created += 1
+                    def start(self): return 0
+                    def poll_recent_peak(self): return 150
+                    def stop_and_save(self, p): return 1000
+                    def abort(self): pass
+                nb.WaveInRecorder = _FakeRec
+                try:
+                    ctrl.toggleVoice()
+                    assert_eq("VOICE_session_started", (ctrl._voice_session_active, ctrl.micActive), (True, True))
+                    g = ctrl.fsm.session_gen
+
+                    # Simulate empty speech transcript -> auto-resumes listening
+                    ctrl._mic_active = False
+                    ctrl._is_busy = False
+                    ctrl._handle_event("voice_stt_done", {"gen": g, "heard": "", "commands": [], "reply": ""})
+                    ctrl._on_resume_timer()
+                    assert_eq("VOICE_resumes_after_empty", (ctrl._voice_session_active, ctrl.micActive), (True, True))
+
+                    # Simulate STT error -> auto-resumes listening
+                    ctrl._mic_active = False
+                    ctrl._is_busy = False
+                    ctrl._handle_event("voice_stt_done", {"gen": g, "error": "Temporary error"})
+                    ctrl._on_resume_timer()
+                    assert_eq("VOICE_resumes_after_err", (ctrl._voice_session_active, ctrl.micActive), (True, True))
+
+                    # Simulate cmd_result ok -> auto-resumes listening
+                    ctrl._mic_active = False
+                    ctrl._is_busy = False
+                    ctrl._handle_event("cmd_result", {"gen": g, "cmd": "scroll down", "msg": "Scrolled down.", "ok": True})
+                    ctrl._on_resume_timer()
+                    assert_eq("VOICE_resumes_after_cmd", (ctrl._voice_session_active, ctrl.micActive), (True, True))
+
+                    # Simulate silent rotation -> session stays active!
+                    ctrl._rotate_silent_listener()
+                    assert_eq("VOICE_silent_rotate_stays_active", (ctrl._voice_session_active, ctrl.micActive), (True, True))
+
+                    # Simulate Voice Agent TTS active -> echo guard blocks immediate resume, resumes once clear!
+                    ctrl._mic_active = False
+                    ctrl.tts._speaking = True
+                    ctrl._schedule_voice_resume(100)
+                    ctrl._on_resume_timer()
+                    assert_eq("VOICE_tts_echo_guard_blocks_mic", ctrl.micActive, False)
+                    ctrl.tts._speaking = False
+                    ctrl.tts._last_finished_at = 0.0
+                    ctrl._on_resume_timer()
+                    assert_eq("VOICE_tts_done_resumes_mic", ctrl.micActive, True)
+
+                    # Manual stop shuts down continuous session cleanly
+                    ctrl.toggleVoice()
+                    assert_eq("VOICE_manual_stop_ends_session", (ctrl._voice_session_active, ctrl.micActive, ctrl.fsm.state), (False, False, ne.VoiceState.IDLE))
+                finally:
+                    nb.WaveInRecorder = orig_rec_cls
                 ctrl.stopAll()
             finally:
                 nb.save_prefs, nb.RUNS_DIR, nprov.PROFILES_PATH, nrouter.USAGE_PATH = orig_prefs, orig_runs, orig_prof, orig_use

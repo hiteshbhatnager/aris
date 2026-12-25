@@ -99,8 +99,10 @@ CURSOR_SPEED_S: dict[str, float] = {
     "slow": 0.40,
 }
 
-# Optional visual highlight callback: fn(action, sx, sy, label, dy)
+# Optional visual highlight & dedicated blue virtual cursor callbacks
 _HIGHLIGHT_CB = None
+_CURSOR_CB = None
+_NOVA_CURSOR_POS: list[int] = [960, 540]
 
 
 def set_highlight_callback(cb) -> None:
@@ -113,6 +115,22 @@ def _emit_highlight(action: str, sx: int, sy: int, label: str = "", dy: float = 
     if cb is not None:
         try:
             cb(action, sx, sy, label, dy)
+        except Exception:
+            pass
+
+
+def set_cursor_callback(cb) -> None:
+    global _CURSOR_CB
+    _CURSOR_CB = cb
+
+
+def _emit_cursor(event: str, sx: int, sy: int, action: str = "") -> None:
+    _NOVA_CURSOR_POS[0] = int(sx)
+    _NOVA_CURSOR_POS[1] = int(sy)
+    cb = _CURSOR_CB
+    if cb is not None:
+        try:
+            cb(event, int(sx), int(sy), action)
         except Exception:
             pass
 
@@ -198,6 +216,23 @@ def get_screen_center() -> tuple[int, int]:
 
 
 def smooth_move_mouse(tx: int, ty: int, duration_s: float = 0.25) -> None:
+    """Move NOVA's dedicated virtual blue cursor (never displaces user's cursor when UI cursor bridge active)."""
+    if _CURSOR_CB is not None:
+        sx, sy = _NOVA_CURSOR_POS[0], _NOVA_CURSOR_POS[1]
+        if sx == 960 and sy == 540:
+            sw, sh = get_screen_center()
+            sx, sy = sw, sh
+        _emit_cursor("show", sx, sy, "move")
+        if abs(tx - sx) >= 4 or abs(ty - sy) >= 4:
+            steps = max(10, int(duration_s / 0.016))
+            for i in range(1, steps + 1):
+                t = i / steps
+                eased = 1.0 - (1.0 - t) ** 3
+                _emit_cursor("move", int(round(sx + (tx - sx) * eased)), int(round(sy + (ty - sy) * eased)), "move")
+                time.sleep(duration_s / steps)
+        _emit_cursor("move", tx, ty, "hover")
+        return
+
     if os.name != "nt":
         return
     sx, sy = win32_get_cursor()
@@ -215,15 +250,32 @@ def smooth_move_mouse(tx: int, ty: int, duration_s: float = 0.25) -> None:
 def win32_scroll(delta_notches: int) -> None:
     if os.name != "nt":
         return
-    cx, cy = win32_get_cursor()
     u32 = ctypes.windll.user32
-    sw, sh = u32.GetSystemMetrics(0), u32.GetSystemMetrics(1)
-    if cy > int(sh * 0.82) or cy < int(sh * 0.08) or cx < int(sw * 0.08) or cx > int(sw * 0.92):
-        smooth_move_mouse(sw // 2, sh // 2, duration_s=0.22)
-    direction = 1 if delta_notches > 0 else -1
-    for _ in range(abs(int(delta_notches))):
-        u32.mouse_event(MOUSEEVENTF_WHEEL, 0, 0, direction * WHEEL_DELTA, 0)
-        time.sleep(0.032)
+    hwnd, l, top, r, b = get_foreground_rect()
+    tx = int((l + r) // 2) if r > l else get_screen_center()[0]
+    ty = int((top + b) // 2) if b > top else get_screen_center()[1]
+    if _CURSOR_CB is not None:
+        smooth_move_mouse(tx, ty, duration_s=0.14)
+        _emit_cursor("click", tx, ty, "scroll")
+    saved_pos = win32_get_cursor()
+    moved_hw = False
+    if _CURSOR_CB is not None:
+        if saved_pos != (tx, ty):
+            u32.SetCursorPos(tx, ty)
+            moved_hw = True
+    else:
+        cx, cy = saved_pos
+        sw, sh = u32.GetSystemMetrics(0), u32.GetSystemMetrics(1)
+        if cy > int(sh * 0.82) or cy < int(sh * 0.08) or cx < int(sw * 0.08) or cx > int(sw * 0.92):
+            smooth_move_mouse(sw // 2, sh // 2, duration_s=0.22)
+    try:
+        direction = 1 if delta_notches > 0 else -1
+        for _ in range(abs(int(delta_notches))):
+            u32.mouse_event(MOUSEEVENTF_WHEEL, 0, 0, direction * WHEEL_DELTA, 0)
+            time.sleep(0.032)
+    finally:
+        if moved_hw:
+            u32.SetCursorPos(saved_pos[0], saved_pos[1])
 
 
 def win32_tap_vk(vk: int) -> None:
@@ -960,12 +1012,16 @@ def open_youtube_and_play(
             if highlight:
                 _emit_highlight("click", tx, ty, f"Play: {q[:20]}", 0)
             smooth_move_mouse(tx, ty, dur)
+            _emit_cursor("click", tx, ty, "click")
             time.sleep(0.08)
         u32 = ctypes.windll.user32
+        saved_pos = win32_get_cursor()
         u32.SetCursorPos(tx, ty)
         u32.mouse_event(0x0002, 0, 0, 0, 0)  # MOUSEEVENTF_LEFTDOWN
         time.sleep(0.04)
         u32.mouse_event(0x0004, 0, 0, 0, 0)  # MOUSEEVENTF_LEFTUP
+        if _CURSOR_CB is not None:
+            u32.SetCursorPos(saved_pos[0], saved_pos[1])
     prefix = "Reused YouTube tab & playing" if reused else "Opened YouTube & playing"
     return f'{prefix} "{q}".'
 
@@ -1060,14 +1116,31 @@ def try_fast_local_command(
     if m_foc:
         return focus_existing_tab_or_window(m_foc.group(1).strip())
 
-    # Open websites & installed Windows apps
+    # Open websites & installed Windows apps (activates already-open taskbar windows first unless new window asked)
     m_open = re.match(r"^(?:please\s+)?(?:open|launch|start|go\s+to)\s+(.+)$", t)
     if m_open:
         target = re.sub(r"^(?:the|my)\s+", "", m_open.group(1).strip())
-        target = re.sub(r"\s+(?:app|application|program|website|site|page)$", "", target)
+        target = re.sub(r"\s+(?:to\s+open|kholo)$", "", target).strip()
+        target = re.sub(r"\s+(?:app|application|program|website|site|page)$", "", target).strip()
+        wants_new = bool(re.search(r"\b(new\s+window|new\s+tab|incognito|private|another)\b", t))
+        if not wants_new and target:
+            existing_w = find_running_app_hwnd(target)
+            if existing_w is not None:
+                if visual:
+                    sw, sh = get_screen_center()
+                    smooth_move_mouse(sw, sh * 2 - 22, dur)
+                    _emit_cursor("click", sw, sh * 2 - 22, "focus")
+                if activate_window_hwnd(existing_w["hwnd"]):
+                    return f"Switched to already-open {existing_w['title']}."
         if target in KNOWN_APPS:
+            if visual:
+                sw, sh = get_screen_center()
+                smooth_move_mouse(sw, sh * 2 - 22, dur)
             open_windows_app(KNOWN_APPS[target]); return f"Opened {target.title()}."
         if target in KNOWN_SITES:
+            if reuse_tab:
+                reused, _ = navigate_in_existing_tab_or_open(KNOWN_SITES[target], site=target, reuse_tab=True)
+                return f"Opened {target.title()}{' (reused existing window)' if reused else ''}."
             open_url(KNOWN_SITES[target]); return f"Opened {target.title()}."
         any_app = open_any_windows_app(target)
         if any_app is not None:
@@ -1714,19 +1787,24 @@ def observe_desktop_state(max_windows: int = 10) -> dict:
             r = wintypes.RECT()
             if not u32.GetWindowRect(hwnd, ctypes.byref(r)):
                 return True
+            is_min = bool(u32.IsIconic(hwnd))
             w, h = int(r.right - r.left), int(r.bottom - r.top)
-            if w < 120 or h < 80:
+            if not is_min and (w < 120 or h < 80):
                 return True
+            proc_name = _get_pid_exe_name(int(pid.value))
             cx = (r.left + r.right) / 2.0
-            pos = "fullscreen" if (w >= sw * 0.92 and h >= sh * 0.88) else (
-                "left" if cx < sw * 0.42 else ("right" if cx > sw * 0.58 else "center")
+            pos = "minimized" if is_min else (
+                "fullscreen" if (w >= sw * 0.92 and h >= sh * 0.88) else (
+                    "left" if cx < sw * 0.42 else ("right" if cx > sw * 0.58 else "center")
+                )
             )
             wins.append({
                 "hwnd": int(hwnd),
                 "title": title[:80],
+                "process": proc_name,
                 "rect": (int(r.left), int(r.top), int(r.right), int(r.bottom)),
                 "position": pos,
-                "is_minimized": bool(u32.IsIconic(hwnd)),
+                "is_minimized": is_min,
                 "is_maximized": bool(u32.IsZoomed(hwnd)),
                 "is_foreground": int(hwnd) == fg,
             })
@@ -2104,15 +2182,80 @@ def format_unified_context_for_ai(uctx: dict) -> str:
     return " | ".join(parts)
 
 
+def _get_pid_exe_name(pid: int) -> str:
+    """Return lowercase executable basename without extension for pid (best effort, zero subprocess)."""
+    if os.name != "nt" or not pid:
+        return ""
+    k32 = ctypes.windll.kernel32
+    PROCESS_QUERY_LIMITED_INFORMATION = 0x1000
+    h = k32.OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, False, int(pid))
+    if not h:
+        return ""
+    try:
+        buf = ctypes.create_unicode_buffer(260)
+        sz = wintypes.DWORD(260)
+        if k32.QueryFullProcessImageNameW(h, 0, buf, ctypes.byref(sz)):
+            return Path(buf.value).stem.lower()
+    except Exception:
+        pass
+    finally:
+        k32.CloseHandle(h)
+    return ""
+
+
+def find_running_app_hwnd(target: str) -> dict | None:
+    """Find an already-open or taskbar-minimized window matching target name or process executable."""
+    q = (target or "").strip().lower()
+    if not q or os.name != "nt":
+        return None
+    alias_map = {
+        "chrome": ("chrome", "google chrome"),
+        "google chrome": ("chrome", "google chrome"),
+        "edge": ("msedge", "microsoft edge"),
+        "vscode": ("code", "visual studio code"),
+        "vs code": ("code", "visual studio code"),
+        "word": ("winword", "word"),
+        "excel": ("excel",),
+        "powerpoint": ("powerpnt", "powerpoint"),
+        "file explorer": ("explorer", "file explorer"),
+        "explorer": ("explorer", "file explorer"),
+        "cmd": ("cmd", "command prompt", "windowsterminal"),
+        "terminal": ("windowsterminal", "wt", "terminal"),
+    }
+    needles = list(alias_map.get(q, (q,)))
+    obs = observe_desktop_state(max_windows=40)
+    wins = obs.get("visible_windows") or []
+    for w in wins:
+        proc = str(w.get("process") or "").lower()
+        title = str(w.get("title") or "").lower()
+        if any(n == proc or (len(n) >= 3 and n in title) for n in needles):
+            return w
+    return None
+
+
 def activate_window_hwnd(hwnd: int) -> bool:
     if os.name != "nt" or not hwnd:
         return False
     try:
         u32 = ctypes.windll.user32
+        k32 = ctypes.windll.kernel32
         if u32.IsIconic(hwnd):
             u32.ShowWindow(hwnd, 9)  # SW_RESTORE
-        u32.SetForegroundWindow(hwnd)
-        return True
+        else:
+            u32.ShowWindow(hwnd, 5)  # SW_SHOW
+        fg = int(u32.GetForegroundWindow())
+        cur_tid = int(k32.GetCurrentThreadId())
+        fg_tid = int(u32.GetWindowThreadProcessId(fg, None)) if fg else 0
+        attached = False
+        if fg_tid and fg_tid != cur_tid:
+            attached = bool(u32.AttachThreadInput(cur_tid, fg_tid, True))
+        try:
+            u32.BringWindowToTop(hwnd)
+            ok = bool(u32.SetForegroundWindow(hwnd))
+        finally:
+            if attached:
+                u32.AttachThreadInput(cur_tid, fg_tid, False)
+        return ok or int(u32.GetForegroundWindow()) == int(hwnd)
     except Exception:
         return False
 
