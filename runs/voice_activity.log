@@ -3057,3 +3057,23 @@
 [21:43:39] [a2701820] [STATE] LISTENING -> TRANSCRIBING | speech_ended
 [21:43:40] [a2701820] [VOICE_ERR] Gemini rate limit reached (HTTP 429). Wait briefly and retry.
 [21:43:41] [a2701820] [STATE] TRANSCRIBING -> LISTENING | mic_started
+[13:50:49] [-] [STATE] IDLE -> LISTENING | mic_started
+[13:50:51] [-] [STATE] LISTENING -> THINKING | transcribing
+[13:51:05] [-] [STATE] THINKING -> IDLE | empty_speech
+[13:51:06] [-] [STATE] IDLE -> LISTENING | mic_started
+[13:51:08] [-] [STATE] LISTENING -> THINKING | transcribing
+[13:51:10] [-] [STATE] THINKING -> IDLE | wake_ignored
+[13:51:10] [-] [STATE] IDLE -> LISTENING | mic_started
+[13:51:17] [-] [STATE] LISTENING -> THINKING | transcribing
+[13:51:33] [-] [STATE] THINKING -> IDLE | wake_ignored
+[13:51:33] [-] [STATE] IDLE -> LISTENING | mic_started
+[13:51:34] [-] [STATE] LISTENING -> THINKING | transcribing
+[13:51:37] [-] [STATE] THINKING -> EXECUTING | executing
+[13:51:49] [-] [STATE] EXECUTING -> IDLE | cmd_done
+[13:51:50] [-] [STATE] IDLE -> LISTENING | mic_started
+[13:51:57] [-] [STATE] LISTENING -> THINKING | transcribing
+[13:52:00] [-] [STATE] THINKING -> IDLE | wake_ignored
+[13:52:00] [-] [STATE] IDLE -> LISTENING | mic_started
+[13:52:04] [-] [STATE] LISTENING -> IDLE | stop_all
+[13:52:05] [-] [STATE] IDLE -> EXECUTING | executing
+[13:52:09] [-] [STATE] EXECUTING -> IDLE | cmd_done

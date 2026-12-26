@@ -2927,3 +2927,23 @@
 {"ts": "21:43:39", "req_id": "a2701820", "stage": "STATE", "message": "LISTENING -> TRANSCRIBING | speech_ended"}
 {"ts": "21:43:40", "req_id": "a2701820", "stage": "VOICE_ERR", "message": "Gemini rate limit reached (HTTP 429). Wait briefly and retry."}
 {"ts": "21:43:41", "req_id": "a2701820", "stage": "STATE", "message": "TRANSCRIBING -> LISTENING | mic_started"}
+{"ts": "13:50:49", "req_id": "-", "stage": "STATE", "message": "IDLE -> LISTENING | mic_started"}
+{"ts": "13:50:51", "req_id": "-", "stage": "STATE", "message": "LISTENING -> THINKING | transcribing"}
+{"ts": "13:51:05", "req_id": "-", "stage": "STATE", "message": "THINKING -> IDLE | empty_speech"}
+{"ts": "13:51:06", "req_id": "-", "stage": "STATE", "message": "IDLE -> LISTENING | mic_started"}
+{"ts": "13:51:08", "req_id": "-", "stage": "STATE", "message": "LISTENING -> THINKING | transcribing"}
+{"ts": "13:51:10", "req_id": "-", "stage": "STATE", "message": "THINKING -> IDLE | wake_ignored"}
+{"ts": "13:51:10", "req_id": "-", "stage": "STATE", "message": "IDLE -> LISTENING | mic_started"}
+{"ts": "13:51:17", "req_id": "-", "stage": "STATE", "message": "LISTENING -> THINKING | transcribing"}
+{"ts": "13:51:33", "req_id": "-", "stage": "STATE", "message": "THINKING -> IDLE | wake_ignored"}
+{"ts": "13:51:33", "req_id": "-", "stage": "STATE", "message": "IDLE -> LISTENING | mic_started"}
+{"ts": "13:51:34", "req_id": "-", "stage": "STATE", "message": "LISTENING -> THINKING | transcribing"}
+{"ts": "13:51:37", "req_id": "-", "stage": "STATE", "message": "THINKING -> EXECUTING | executing"}
+{"ts": "13:51:49", "req_id": "-", "stage": "STATE", "message": "EXECUTING -> IDLE | cmd_done"}
+{"ts": "13:51:50", "req_id": "-", "stage": "STATE", "message": "IDLE -> LISTENING | mic_started"}
+{"ts": "13:51:57", "req_id": "-", "stage": "STATE", "message": "LISTENING -> THINKING | transcribing"}
+{"ts": "13:52:00", "req_id": "-", "stage": "STATE", "message": "THINKING -> IDLE | wake_ignored"}
+{"ts": "13:52:00", "req_id": "-", "stage": "STATE", "message": "IDLE -> LISTENING | mic_started"}
+{"ts": "13:52:04", "req_id": "-", "stage": "STATE", "message": "LISTENING -> IDLE | stop_all"}
+{"ts": "13:52:05", "req_id": "-", "stage": "STATE", "message": "IDLE -> EXECUTING | executing"}
+{"ts": "13:52:09", "req_id": "-", "stage": "STATE", "message": "EXECUTING -> IDLE | cmd_done"}
